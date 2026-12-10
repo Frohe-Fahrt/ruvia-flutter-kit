@@ -3,10 +3,10 @@ import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 
 void main() {
-  group("RuviaTheme", () {
+  group("themeData", () {
     for (final (mode, theme, colors, brightness) in [
-      ("light", RuviaTheme.light, RuviaColors.light, Brightness.light),
-      ("dark", RuviaTheme.dark, RuviaColors.dark, Brightness.dark),
+      ("light", themeData, RuviaColors.light, Brightness.light),
+      ("dark", darkThemeData, RuviaColors.dark, Brightness.dark),
     ]) {
       test("$mode maps the colour roles the brand book names", () {
         final scheme = theme.colorScheme;
@@ -40,8 +40,8 @@ void main() {
     }
 
     test("Poppins is the default family", () {
-      expect(RuviaTheme.light.textTheme.bodyLarge!.fontFamily, RuviaFonts.regular);
-      expect(RuviaTheme.light.textTheme.headlineSmall!.fontFamily, RuviaFonts.bold);
+      expect(themeData.textTheme.bodyLarge!.fontFamily, RuviaFonts.regular);
+      expect(themeData.textTheme.headlineSmall!.fontFamily, RuviaFonts.bold);
     });
   });
 
@@ -50,7 +50,7 @@ void main() {
       late RuviaColors colors;
       await tester.pumpWidget(
         MaterialApp(
-          theme: RuviaTheme.dark,
+          theme: darkThemeData,
           home: Builder(
             builder: (context) {
               colors = RuviaColors.of(context);

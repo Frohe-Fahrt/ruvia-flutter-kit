@@ -33,7 +33,6 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
       - name: Check the generated localizations are current
-        if: matrix.package == 'kit'
         run: |
           flutter gen-l10n
           git diff --exit-code -- lib/l10n

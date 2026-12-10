@@ -8,13 +8,14 @@ import "../../helpers/fake_api.dart";
 void main() {
   late FakeApi api;
   late GraphqlService graphqlService;
-  late SignInRepo repo;
+  late AuthRepo repo;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     api = FakeApi();
-    graphqlService = GraphqlService(endpoint: "http://localhost:4000/api/passenger", sessionStore: const SessionStore(), httpClient: MockClient(api.handle));
-    repo = SignInRepo(graphqlService);
+    RuviaConstants.apiBaseUrl = "http://localhost:4000/api/passenger";
+    graphqlService = GraphqlService(httpClient: MockClient(api.handle));
+    repo = AuthRepo(graphqlService);
   });
 
   tearDown(() => graphqlService.close());
@@ -28,8 +29,9 @@ void main() {
         }),
       );
 
-      final expiresAt = await repo.requestSignInCode(email: "  christian.froh+fahrgast@googlemail.com ");
+      final expiresAt = await repo.requestSignInCode("  christian.froh+fahrgast@googlemail.com ");
 
+      expect(api.requests.single.sentOperationName, "RequestSignInCode");
       expect(api.requests.single.variables, {
         "input": {"email": "christian.froh+fahrgast@googlemail.com"},
       });
@@ -39,7 +41,7 @@ void main() {
     test("passes on the API's error", () async {
       api.answer("RequestSignInCode", (_) => errorResponse("TooManyRequestsError", fields: {"retryAfter": 60}));
 
-      await expectLater(repo.requestSignInCode(email: "a@b.de"), throwsA(isA<TooManyRequestsError>()));
+      await expectLater(repo.requestSignInCode("a@b.de"), throwsA(isA<TooManyRequestsError>()));
     });
   });
 
@@ -61,6 +63,7 @@ void main() {
 
       final session = await repo.signIn(email: " christian.froh+fahrgast@googlemail.com", code: " 123456 ");
 
+      expect(api.requests.single.sentOperationName, "SignIn");
       expect(api.requests.single.variables, {
         "input": {"email": "christian.froh+fahrgast@googlemail.com", "code": "123456"},
       });
@@ -85,19 +88,7 @@ void main() {
       );
 
       expect(await repo.signOut(), isTrue);
-    });
-  });
-
-  group("me", () {
-    test("returns the signed-in user", () async {
-      api.answer(
-        "Me",
-        (_) => dataResponse({
-          "me": {"id": "u-1", "email": "christian.froh+fahrgast@googlemail.com", "name": "Paula Fahrgast"},
-        }),
-      );
-
-      expect(await repo.me(), const User(id: "u-1", email: "christian.froh+fahrgast@googlemail.com", name: "Paula Fahrgast"));
+      expect(api.requests.single.sentOperationName, "SignOut");
     });
   });
 }

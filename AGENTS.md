@@ -12,11 +12,12 @@ Load each skill whose When fits the work before starting it, and name them in ev
 
 ## Rules
 
-- Everything in the code is English: names, docs, comments, tests, commit messages and PR descriptions. German appears only as copy in `lib/l10n/app_de.arb`.
+- Everything in the code is English: names, docs, comments, tests, commit messages and PR descriptions. German appears only as copy in `lib/l10n/app_de.arb` and `example/lib/l10n/app_de.arb`.
 - RUVIA is built new. No code and no domain model come from FahrtenFinder; only the mechanics of the GraphQL client served as a template.
 - The design tokens come from the approved design system, mirrored in `design/tokens.json`. A token changes there and in `lib/config/` together; `test/config/design_tokens_test.dart` fails until both agree.
 - Widgets read colours through `RuviaColors.of(context)`, so they follow light and dark; `Palette` holds the raw values.
 - The kit talks to the RUVIA API only through `GraphqlService`, and knows nothing of it beyond the GraphQL schema.
+- The structure follows fahrtenfinder_dashboard, the template of the RUVIA Flutter apps: repos over the one `GraphqlService`, the core cubit `ViewerCubit`, screen cubits that take only `mainCubit`. The kit's screen cubits reach the app's `MainCubit` through `RuviaMainCubit`; its screens navigate only through the callbacks the app passes in. `example/` is built like an app (`mainCommon`, `Constants`, `MainCubit`, go_router).
 - `flutter analyze`, `dart format --line-length 160` and `flutter test` pass, in the kit and in `example/`, before any change is done. CI runs the same checks.
 - A release is a tag `vX.Y.Z` on `main`, with its entry in `CHANGELOG.md`. A change that breaks an app's use of the kit raises the minor version while the kit is below 1.0.
 
@@ -28,5 +29,5 @@ flutter gen-l10n          # after editing an ARB file; commit the generated file
 flutter analyze
 dart format --line-length 160 lib test
 flutter test
-cd example && flutter run -d ios --dart-define=RUVIA_API_URL=http://localhost:4000/api/passenger
+cd example && flutter run -d ios                       # local API; --target=lib/main_stg.dart for staging
 ```

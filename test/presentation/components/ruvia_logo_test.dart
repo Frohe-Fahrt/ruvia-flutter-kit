@@ -6,7 +6,7 @@ import "../../helpers/screen_test_harness.dart";
 
 void main() {
   group("RuviaLogo", () {
-    for (final (mode, theme, colors) in [("light", RuviaTheme.light, RuviaColors.light), ("dark", RuviaTheme.dark, RuviaColors.dark)]) {
+    for (final (mode, theme, colors) in [("light", themeData, RuviaColors.light), ("dark", darkThemeData, RuviaColors.dark)]) {
       testWidgets("writes RU in ink and VIA in green in the $mode theme", (tester) async {
         await pumpComponent(tester, const RuviaLogo(), theme: theme);
 
