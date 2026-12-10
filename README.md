@@ -91,7 +91,7 @@ cd example
 flutter run -d ios --dart-define=RUVIA_API_URL=http://localhost:4000/api/passenger
 ```
 
-In the browser the app and the API must share an origin, because the API sends no CORS headers yet: serve `example/build/web` and the API behind one local proxy, or start Chrome with `--disable-web-security` for a quick look.
+In the browser the app and the API must share an origin, because the API sends no CORS headers yet: build with `RUVIA_API_URL` pointing at a local proxy, and let that proxy serve `example/build/web` and forward `/api` to the API.
 
 ## Develop
 

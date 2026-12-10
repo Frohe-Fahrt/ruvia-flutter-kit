@@ -21,7 +21,7 @@ class ExampleApp extends StatelessWidget {
     return BlocProvider(
       create: (_) => SignInCubit(signInRepo: signInRepo)..init(),
       child: MaterialApp(
-        title: "RUVIA",
+        title: "RUVIA Kit",
         theme: RuviaTheme.light,
         darkTheme: RuviaTheme.dark,
         supportedLocales: RuviaKitLocalizations.supportedLocales,
@@ -62,43 +62,52 @@ class _SignedIn extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final colors = RuviaColors.of(context);
 
+    final compact = MediaQuery.sizeOf(context).width < RuviaSize.compactWindowMaxWidth;
+
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(RuviaSpacing.space4),
-          child: BlocBuilder<SignInCubit, SignInState>(
-            builder: (context, signInState) {
-              final user = signInState.user;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: RuviaSpacing.space8),
-                  const Align(alignment: Alignment.centerLeft, child: RuviaLogo()),
-                  const SizedBox(height: RuviaSpacing.space12),
-                  // The example's own text is not translated: it is a developer tool.
-                  Text("Signed in", style: textTheme.headlineSmall),
-                  const SizedBox(height: RuviaSpacing.space2),
-                  if (user == null)
-                    const Align(alignment: Alignment.centerLeft, child: Spinner.inline())
-                  else
-                    Text(
-                      "${user.name ?? ""}\n${user.email}",
-                      key: const Key("signedInUser"),
-                      style: textTheme.bodyLarge?.copyWith(color: colors.inkMuted),
-                    ),
-                  const Spacer(),
-                  SizedBox(
-                    width: double.infinity,
-                    child: RuviaButton.secondary(
-                      key: const Key("signOutButton"),
-                      label: "Sign out",
-                      loading: signInState.loadingId == "signingOut",
-                      onPressed: () => context.read<SignInCubit>().signOut(),
-                    ),
-                  ),
-                ],
-              );
-            },
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: RuviaSize.contentMaxWidth),
+            child: Padding(
+              padding: const EdgeInsets.all(RuviaSpacing.space4),
+              child: BlocBuilder<SignInCubit, SignInState>(
+                builder: (context, signInState) {
+                  final user = signInState.user;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: RuviaSpacing.space8),
+                      const Align(alignment: Alignment.centerLeft, child: RuviaLogo()),
+                      const SizedBox(height: RuviaSpacing.space12),
+                      // The example's own text is not translated: it is a developer tool.
+                      Text("Signed in", style: textTheme.headlineSmall),
+                      const SizedBox(height: RuviaSpacing.space2),
+                      if (user == null)
+                        const Align(alignment: Alignment.centerLeft, child: Spinner.inline())
+                      else
+                        Text(
+                          "${user.name ?? ""}\n${user.email}",
+                          key: const Key("signedInUser"),
+                          style: textTheme.bodyLarge?.copyWith(color: colors.inkMuted),
+                        ),
+                      // Like the sign-in screen: at the bottom on a phone, under the text elsewhere.
+                      if (compact) const Spacer() else const SizedBox(height: RuviaSpacing.space6),
+                      SizedBox(
+                        width: double.infinity,
+                        child: RuviaButton.secondary(
+                          key: const Key("signOutButton"),
+                          label: "Sign out",
+                          loading: signInState.loadingId == "signingOut",
+                          onPressed: () => context.read<SignInCubit>().signOut(),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
