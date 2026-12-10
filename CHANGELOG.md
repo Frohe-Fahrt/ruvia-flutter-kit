@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- `ViewerRepo.me` also loads the user's platform role and memberships: `User` has `platformRole` (`PlatformRole`, empty for most users) and `memberships`, each with its `Role`, `Organisation` (name and `OrganisationKind`) and `Tenant`. The enums name themselves through `getName(context)`, in English and German. Apps that build a `User` themselves keep working: both fields are optional.
+
 ## 0.2.0
 
 Breaking: the kit follows the apps' Flutter conventions, with fahrtenfinder_dashboard as the template.
