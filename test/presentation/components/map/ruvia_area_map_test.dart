@@ -40,6 +40,23 @@ void main() {
       expect(map.attributionButtonColor, RuviaColors.light.inkMuted);
     });
 
+    testWidgets("zooms with pinches and the mouse wheel in an app", (tester) async {
+      await pumpComponent(tester, sized(const RuviaAreaMap()));
+
+      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).zoomGesturesEnabled, isTrue);
+    });
+
+    testWidgets("leaves the mouse wheel to the page in a browser, and zooms with a double click", (tester) async {
+      RuviaAreaMap.debugRunsOnWeb = true;
+      addTearDown(() => RuviaAreaMap.debugRunsOnWeb = false);
+
+      await pumpComponent(tester, sized(const RuviaAreaMap()));
+
+      final map = tester.widget<MapLibreMap>(find.byType(MapLibreMap));
+      expect(map.zoomGesturesEnabled, isFalse);
+      expect(map.doubleClickZoomEnabled, isTrue);
+    });
+
     testWidgets("has zoom buttons named in German", (tester) async {
       await pumpComponent(tester, sized(const RuviaAreaMap()));
 
@@ -128,7 +145,7 @@ void main() {
       expect(platform.layers["ruvia-points"]!.properties["circle-stroke-color"], "#c8553d");
     });
 
-    testWidgets("frames every area and point", (tester) async {
+    testWidgets("frames every area and point, above the attribution", (tester) async {
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(areas: [parchim, bowTie], points: [crossing]));
 
       expect(platform.cameraMoves.last, [
@@ -140,7 +157,7 @@ void main() {
         32.0,
         32.0,
         32.0,
-        32.0,
+        48.0,
       ]);
     });
 
