@@ -6,6 +6,7 @@ import "package:ruvia_kit_example/config/api_environment.dart";
 import "package:ruvia_kit_example/config/app_routes.dart";
 import "package:ruvia_kit_example/config/constants.dart";
 import "package:ruvia_kit_example/config/go_router.dart";
+import "package:ruvia_kit_example/l10n/app_localizations.dart";
 import "package:ruvia_kit_example/logic/cubit/main_cubit.dart";
 import "package:ruvia_kit_example/logic/services/bloc_observer.dart";
 
@@ -69,8 +70,9 @@ class _MyAppState extends State<MyApp> {
       title: "RUVIA Kit",
       theme: themeData,
       darkTheme: darkThemeData,
-      supportedLocales: RuviaKitLocalizations.supportedLocales,
+      supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
+        AppLocalizations.delegate,
         RuviaKitLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

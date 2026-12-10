@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit_example/l10n/app_localizations.dart";
 import "package:ruvia_kit_example/logic/cubit/main_cubit.dart";
 
 /// Who is signed in, and signing out.
@@ -14,6 +15,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final colors = RuviaColors.of(context);
     final compact = MediaQuery.sizeOf(context).width < RuviaSize.compactWindowMaxWidth;
@@ -32,8 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: RuviaSpacing.space8),
                   const Align(alignment: Alignment.centerLeft, child: RuviaLogo()),
                   const SizedBox(height: RuviaSpacing.space12),
-                  // The example's own text is not translated: it is a developer tool.
-                  Text("Signed in", style: textTheme.headlineSmall),
+                  Text(l10n.homeTitle, style: textTheme.headlineSmall),
                   const SizedBox(height: RuviaSpacing.space2),
                   BlocBuilder<ViewerCubit, ViewerState>(
                     builder: (context, viewerState) {
@@ -55,7 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: double.infinity,
                         child: RuviaButton.secondary(
                           key: const Key("homeLogoutButton"),
-                          label: "Sign out",
+                          label: l10n.homeSignOut,
                           loading: mainState.loadingId == "loggingOut",
                           onPressed: () => context.read<MainCubit>().logout(),
                         ),

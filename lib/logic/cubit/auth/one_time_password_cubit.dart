@@ -65,7 +65,8 @@ class OneTimePasswordCubit extends Cubit<OneTimePasswordState> {
 
     await _loadViewer();
     await mainCubit.updateAuthenticated(value: true);
-    emit(state.copyWith(loadingId: ""));
+    // The code is used up: without a new one, the step cannot be opened again.
+    emit(const OneTimePasswordState());
     return true;
   }
 

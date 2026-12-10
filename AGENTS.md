@@ -12,7 +12,7 @@ Load each skill whose When fits the work before starting it, and name them in ev
 
 ## Rules
 
-- Everything in the code is English: names, docs, comments, tests, commit messages and PR descriptions. German appears only as copy in `lib/l10n/app_de.arb`.
+- Everything in the code is English: names, docs, comments, tests, commit messages and PR descriptions. German appears only as copy in `lib/l10n/app_de.arb` and `example/lib/l10n/app_de.arb`.
 - RUVIA is built new. No code and no domain model come from FahrtenFinder; only the mechanics of the GraphQL client served as a template.
 - The design tokens come from the approved design system, mirrored in `design/tokens.json`. A token changes there and in `lib/config/` together; `test/config/design_tokens_test.dart` fails until both agree.
 - Widgets read colours through `RuviaColors.of(context)`, so they follow light and dark; `Palette` holds the raw values.

@@ -8,8 +8,9 @@ Breaking: the kit follows the apps' Flutter conventions, with fahrtenfinder_dash
 - `SignInRepo` is split into `AuthRepo` (`requestSignInCode`, `signIn`, `signOut`) and `ViewerRepo` (`me`).
 - `SignInCubit` is replaced by the core cubit `ViewerCubit` and the screen cubits `LoginCubit` and `OneTimePasswordCubit`, which take the app's `MainCubit` through the interface `RuviaMainCubit`. Restoring the session, signing out and an ended session move to the app's `MainCubit`.
 - `SignInScreen` is split into `LoginScreen` and `OneTimePasswordScreen`, two routes of the app; they navigate through the callbacks `onCodeSent`, `onSignedIn` and `onChangeEmail`.
+- `OneTimePasswordCubit` clears its state once signed in, so a route guard on `codeExpiresAt` keeps the used code step closed.
 - `RuviaTheme.light` and `.dark` are now `themeData` and `darkThemeData`.
-- The example app is built like an app: flavors, `mainCommon`, `Constants`, `MainCubit`, go_router and a global `BlocObserver`.
+- The example app is built like an app: flavors, `mainCommon`, `Constants`, `MainCubit`, go_router, a global `BlocObserver` and its own copy in English and German.
 
 ## 0.1.0
 

@@ -126,6 +126,15 @@ void main() {
       expect(cubit.state.loadingId, "");
     });
 
+    test("leaves no code step behind once signed in", () async {
+      when(() => authRepo.signIn(email: "a@b.de", code: "123456")).thenAnswer((_) async => _session());
+      when(() => viewerRepo.me()).thenAnswer((_) async => _user());
+
+      await cubit.signIn("123456");
+
+      expect(cubit.state, const OneTimePasswordState());
+    });
+
     test("shows the loading id while the code is checked", () async {
       final answer = Completer<Session>();
       when(

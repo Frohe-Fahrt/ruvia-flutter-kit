@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "homeTitle": "Signed in",
+  "@homeTitle": { "description": "HomeScreen: title" },
+  "homeSignOut": "Sign out",
+  "@homeSignOut": { "description": "HomeScreen: button" }
+}

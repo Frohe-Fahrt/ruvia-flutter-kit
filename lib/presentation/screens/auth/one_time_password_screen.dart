@@ -54,13 +54,15 @@ class _OneTimePasswordScreenState extends State<OneTimePasswordScreen> {
     final l10n = RuviaKitLocalizations.of(context)!;
 
     return BlocConsumer<OneTimePasswordCubit, OneTimePasswordState>(
-      listenWhen: (previous, current) => previous.codeExpiresAt != current.codeExpiresAt,
+      listenWhen: (previous, current) => current.codeExpiresAt != null && previous.codeExpiresAt != current.codeExpiresAt,
       // A new code starts the step afresh: an empty field, and no call for six digits
       // left over from the last one.
       listener: (context, oneTimePasswordState) {
         _codeController.clear();
         _formKey.currentState?.reset();
       },
+      // Once signed in the step is cleared; the screen keeps its last look while the app moves on.
+      buildWhen: (previous, current) => current.codeExpiresAt != null,
       builder: (context, oneTimePasswordState) {
         final codeExpiresAt = oneTimePasswordState.codeExpiresAt;
         if (codeExpiresAt == null) return const Scaffold();

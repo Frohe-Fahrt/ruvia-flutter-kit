@@ -62,10 +62,10 @@ MaterialApp.router(
   routerConfig: routerConfig,
   theme: themeData,
   darkTheme: darkThemeData,
-  supportedLocales: RuviaKitLocalizations.supportedLocales,
+  supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: const [
-    RuviaKitLocalizations.delegate,
     AppLocalizations.delegate,
+    RuviaKitLocalizations.delegate,
     GlobalMaterialLocalizations.delegate,
     GlobalWidgetsLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
@@ -83,6 +83,7 @@ OneTimePasswordScreen(
 ```
 
 - `LoginScreen` sends the code, sets up the `OneTimePasswordCubit` and calls `onCodeSent`. `OneTimePasswordScreen` signs in, loads the viewer into the `ViewerCubit`, calls `mainCubit.updateAuthenticated(value: true)`, then `onSignedIn`.
+- `OneTimePasswordCubit.state.codeExpiresAt` is set when a code is sent and cleared once signed in: the app's router opens the code route only while it is set, as `example/lib/config/go_router.dart` does.
 - Each app talks to its own API: `/api/portal`, `/api/driver` or `/api/passenger`. A user who may not use that API gets "This code does not match", as the API refuses the sign-in.
 - When the API refuses to refresh the session, `GraphqlService` ends it and `sessionChanges` emits null; the app's `MainCubit` signs out, and the login says the session has ended.
 

@@ -81,10 +81,21 @@ void main() {
     await pumpScreen(tester);
 
     await tester.enterText(codeField(), "123456");
-    await tester.pumpAndSettle();
+    await _pumpPastSignIn(tester);
 
     verify(() => authRepo.signIn(email: "christian.froh+fahrgast@googlemail.com", code: "123456")).called(1);
     expect(signIns, 1);
+  });
+
+  testWidgets("keeps showing the step while the app moves on after the sign-in", (tester) async {
+    await pumpScreen(tester);
+
+    await tester.enterText(codeField(), "123456");
+    await _pumpPastSignIn(tester);
+
+    expect(cubit.state.codeExpiresAt, isNull);
+    expect(find.text("Wir haben einen Code an christian.froh+fahrgast@googlemail.com geschickt. Er gilt bis 10:10 Uhr."), findsOneWidget);
+    expect(find.text("123456"), findsOneWidget);
   });
 
   testWidgets("shows a spinner in the button while the code is checked", (tester) async {
@@ -102,14 +113,14 @@ void main() {
 
     expect(find.descendant(of: find.byKey(const Key("oneTimePasswordSubmitButton")), matching: find.byType(Spinner)), findsOneWidget);
     answer.complete(_session());
-    await tester.pumpAndSettle();
+    await _pumpPastSignIn(tester);
   });
 
   testWidgets("keeps digits only, six at most", (tester) async {
     await pumpScreen(tester);
 
     await tester.enterText(codeField(), "12a3 45678");
-    await tester.pumpAndSettle();
+    await _pumpPastSignIn(tester);
 
     verify(
       () => authRepo.signIn(
@@ -229,6 +240,12 @@ void main() {
     expect(error.bottom, lessThanOrEqualTo(874 - 336));
     expect(error.overlaps(tester.getRect(find.byKey(const Key("oneTimePasswordSubmitButton")))), isFalse);
   });
+}
+
+/// The button keeps its spinner while the app moves on, so the screen never settles after a sign-in.
+Future<void> _pumpPastSignIn(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
 }
 
 Session _session() =>

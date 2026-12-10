@@ -60,6 +60,17 @@ void main() {
     expect(find.text("Paula Fahrgast\nchristian.froh+fahrgast@googlemail.com"), findsOneWidget);
   });
 
+  testWidgets("speaks the device's language on home", (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale("de")];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => _session());
+
+    await pumpApp(tester);
+
+    expect(find.text("Angemeldet"), findsOneWidget);
+    expect(find.text("Abmelden"), findsOneWidget);
+  });
+
   testWidgets("signs in by email and code, and goes home", (tester) async {
     when(() => graphqlService.restoreSession()).thenAnswer((_) async => null);
     when(() => authRepo.requestSignInCode(any())).thenAnswer((_) async => DateTime(2026, 12, 10, 10, 10));
@@ -124,6 +135,27 @@ void main() {
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.textContaining("Your session has ended"), findsNothing);
+  });
+
+  testWidgets("keeps the used code step closed after signing in and out", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => null);
+    when(() => authRepo.requestSignInCode(any())).thenAnswer((_) async => DateTime(2026, 12, 10, 10, 10));
+    when(() => authRepo.signIn(email: "a@b.de", code: "123456")).thenAnswer((_) async => _session());
+    when(() => authRepo.signOut()).thenAnswer((_) async => true);
+    await pumpApp(tester);
+    await tester.enterText(find.byKey(const Key("loginEmailField")), "a@b.de");
+    await tester.tap(find.byKey(const Key("loginSendCodeButton")));
+    await tester.pumpAndSettle();
+    await tester.enterText(codeField(), "123456");
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key("homeLogoutButton")));
+    await tester.pumpAndSettle();
+
+    routerConfig.goNamed(AppRoutes.oneTimePassword.name);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(OneTimePasswordScreen), findsNothing);
   });
 
   testWidgets("goes back to the login with a notice when the session runs out", (tester) async {
