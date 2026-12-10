@@ -22,7 +22,7 @@ dependencies:
   ruvia_kit:
     git:
       url: git@github.com:Frohe-Fahrt/ruvia-flutter-kit.git
-      ref: v0.4.1
+      ref: v0.4.2
 ```
 
 The app's `MainCubit` implements `RuviaMainCubit`: it holds `authRepo`, `viewerRepo` and `viewerCubit`, and `updateAuthenticated` marks the app signed in. It also does what the dashboard's `MainCubit` does: `appStarted` restores the stored session and loads the viewer, `logout` signs out, and a session that ends without a logout (`graphqlService.sessionChanges` emits null) signs the app out with a notice. `example/lib/logic/cubit/main_cubit.dart` is the template.
