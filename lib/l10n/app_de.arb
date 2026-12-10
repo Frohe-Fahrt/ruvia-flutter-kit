@@ -26,5 +26,7 @@
   "organisationKindOperator": "Verkehrsunternehmen",
   "organisationKindUndefined": "Organisation",
   "platformRolePlatformAdmin": "Plattform-Administration",
-  "platformRoleUndefined": "Andere Plattformrolle"
+  "platformRoleUndefined": "Andere Plattformrolle",
+  "mapZoomIn": "Vergrößern",
+  "mapZoomOut": "Verkleinern"
 }

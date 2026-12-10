@@ -1,4 +1,4 @@
-/// RUVIA's shared Flutter kit: the design system, the GraphQL client and sign-in.
+/// RUVIA's shared Flutter kit: the design system, the GraphQL client, sign-in and the area map.
 library;
 
 export "config/palette.dart";
@@ -28,6 +28,8 @@ export "logic/repos/viewer_repo.dart";
 export "logic/services/graphql_service.dart";
 export "logic/services/session_store.dart";
 export "presentation/components/auth/auth_step_layout.dart";
+export "presentation/components/map/ruvia_area_map.dart";
+export "presentation/components/map/ruvia_map_area.dart";
 export "presentation/components/ruvia_button.dart";
 export "presentation/components/ruvia_field.dart";
 export "presentation/components/ruvia_logo.dart";

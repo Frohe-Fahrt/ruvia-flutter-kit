@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- `RuviaAreaMap`: a map of OpenFreeMap through MapLibre (`maplibre_gl`), Positron in the light theme and Dark in the dark one, that draws service areas (`RuviaMapArea`, regular or faulty) as outlined surfaces and places (`RuviaMapPoint`) as rings, frames them, and has zoom buttons and the map data's attribution. Outlines come from the rings, so a polygon that crosses itself still shows.
+- `package:ruvia_kit/testing.dart` with `useMapPlaceholder()`, for widget tests of screens with a map.
+- Apps on iOS need iOS 15.5, the minimum of MapLibre Native. On the web the map loads maplibre-gl-js from unpkg.com.
+
 ## 0.3.0
 
 - `ViewerRepo.me` also loads the user's platform role and memberships: `User` has `platformRole` (`PlatformRole`, empty for most users) and `memberships`, each with its `Role`, `Organisation` (name and `OrganisationKind`) and `Tenant`. The enums name themselves through `getName(context)`, in English and German. Apps that build a `User` themselves keep working: both fields are optional.

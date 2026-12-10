@@ -1,0 +1,34 @@
+import "package:equatable/equatable.dart";
+
+/// How a [RuviaMapArea] is drawn.
+enum RuviaMapAreaType {
+  /// An area as it is: a surface in primary with a solid outline.
+  regular,
+
+  /// A surface with a problem: in error, with a dashed outline.
+  faulty,
+}
+
+/// A surface to draw on a `RuviaAreaMap`: [geometry] is a GeoJSON Polygon or
+/// MultiPolygon in WGS 84, positions as `[longitude, latitude]`.
+class RuviaMapArea extends Equatable {
+  final Map<String, dynamic> geometry;
+  final RuviaMapAreaType type;
+
+  const RuviaMapArea({required this.geometry, this.type = RuviaMapAreaType.regular});
+
+  @override
+  List<Object?> get props => [geometry, type];
+}
+
+/// A place to point at on a `RuviaAreaMap`, such as where a polygon crosses itself:
+/// drawn as a ring in error.
+class RuviaMapPoint extends Equatable {
+  final double latitude;
+  final double longitude;
+
+  const RuviaMapPoint({required this.latitude, required this.longitude});
+
+  @override
+  List<Object?> get props => [latitude, longitude];
+}

@@ -1,6 +1,6 @@
 # ruvia-flutter-kit
 
-The shared Flutter package of the RUVIA apps (portal, driver, passenger): the design system, the GraphQL client and sign-in by email code. Each app adds it as a git dependency pinned to a tag.
+The shared Flutter package of the RUVIA apps (portal, driver, passenger): the design system, the GraphQL client, sign-in by email code and the area map. Each app adds it as a git dependency pinned to a tag.
 
 ## Skills
 

@@ -253,6 +253,18 @@ abstract class RuviaKitLocalizations {
   /// In en, this message translates to:
   /// **'Other platform role'**
   String get platformRoleUndefined;
+
+  /// Map: the button that zooms in
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get mapZoomIn;
+
+  /// Map: the button that zooms out
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get mapZoomOut;
 }
 
 class _RuviaKitLocalizationsDelegate extends LocalizationsDelegate<RuviaKitLocalizations> {

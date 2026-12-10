@@ -1,6 +1,6 @@
 name: ruvia_kit
-description: "RUVIA's shared Flutter kit: design system, GraphQL client and sign-in."
-version: 0.2.0
+description: "RUVIA's shared Flutter kit: design system, GraphQL client, sign-in and the area map."
+version: 0.4.0
 publish_to: none
 
 environment:
@@ -20,6 +20,7 @@ dependencies:
   http: ^1.6.0
   intl: ^0.20.3
   keyboard_dismisser: ^3.0.0
+  maplibre_gl: ^0.28.1
 
 dev_dependencies:
   flutter_test:

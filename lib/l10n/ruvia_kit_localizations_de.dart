@@ -102,4 +102,10 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
 
   @override
   String get platformRoleUndefined => 'Andere Plattformrolle';
+
+  @override
+  String get mapZoomIn => 'Vergrößern';
+
+  @override
+  String get mapZoomOut => 'Verkleinern';
 }

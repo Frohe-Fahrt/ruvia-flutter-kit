@@ -1,10 +1,11 @@
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit_example/config/demo_area.dart";
 import "package:ruvia_kit_example/l10n/app_localizations.dart";
 import "package:ruvia_kit_example/logic/cubit/main_cubit.dart";
 
-/// Who is signed in, and signing out.
+/// Who is signed in, a demo service area on the map, and signing out.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -18,7 +19,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final colors = RuviaColors.of(context);
-    final compact = MediaQuery.sizeOf(context).width < RuviaSize.compactWindowMaxWidth;
 
     return Scaffold(
       body: SafeArea(
@@ -48,8 +48,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     },
                   ),
-                  // Like the sign-in steps: at the bottom on a phone, under the text elsewhere.
-                  if (compact) const Spacer() else const SizedBox(height: RuviaSpacing.space6),
+                  const SizedBox(height: RuviaSpacing.space6),
+                  const Expanded(
+                    child: RuviaAreaMap(areas: demoAreas, points: demoPoints),
+                  ),
+                  const SizedBox(height: RuviaSpacing.space6),
                   BlocBuilder<MainCubit, MainState>(
                     builder: (context, mainState) {
                       return SizedBox(

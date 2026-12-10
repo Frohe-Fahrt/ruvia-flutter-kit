@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mocktail/mocktail.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 import "package:ruvia_kit_example/config/app_routes.dart";
 import "package:ruvia_kit_example/config/go_router.dart";
 import "package:ruvia_kit_example/main_common.dart";
@@ -24,6 +25,7 @@ void main() {
   setUpAll(() => registerFallbackValue(_session()));
 
   setUp(() {
+    addTearDown(useMapPlaceholder());
     authRepo = MockAuthRepo();
     viewerRepo = MockViewerRepo();
     graphqlService = MockGraphqlService();
@@ -58,6 +60,16 @@ void main() {
     await pumpApp(tester);
 
     expect(find.text("Paula Fahrgast\nchristian.froh+fahrgast@googlemail.com"), findsOneWidget);
+  });
+
+  testWidgets("shows the demo service area on home", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => _session());
+
+    await pumpApp(tester);
+
+    final map = tester.widget<RuviaAreaMap>(find.byType(RuviaAreaMap));
+    expect(map.areas.map((area) => area.type), [RuviaMapAreaType.regular, RuviaMapAreaType.faulty]);
+    expect(map.points, [const RuviaMapPoint(latitude: 53.41, longitude: 12.03)]);
   });
 
   testWidgets("speaks the device's language on home", (tester) async {
