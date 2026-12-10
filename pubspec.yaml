@@ -1,6 +1,6 @@
 name: ruvia_kit
 description: "RUVIA's shared Flutter kit: design system, GraphQL client, sign-in and the area map."
-version: 0.4.1
+version: 0.4.2
 publish_to: none
 
 environment:

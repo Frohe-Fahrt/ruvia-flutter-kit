@@ -39,14 +39,10 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const String _outlinesSource = "ruvia-area-outlines";
   static const String _pointsSource = "ruvia-points";
   static const CameraPosition _germany = CameraPosition(target: LatLng(51.16, 10.45), zoom: 5);
-  // On the web the attribution is a bar along the bottom, about 34 px high with its
-  // margin, so an area's lower edge is framed above it.
-  static const EdgeInsets _framePadding = EdgeInsets.fromLTRB(
-    RuviaSpacing.space8,
-    RuviaSpacing.space8,
-    RuviaSpacing.space8,
-    RuviaSpacing.space8 + RuviaSpacing.space4,
-  );
+  // On the web the attribution is a bar along the bottom. On a map as narrow as a phone
+  // it wraps to two lines, about 54 px high with its margin, so an area's lower edge is
+  // framed above it.
+  static const EdgeInsets _framePadding = EdgeInsets.fromLTRB(RuviaSpacing.space8, RuviaSpacing.space8, RuviaSpacing.space8, RuviaSpacing.space8 * 2);
 
   MapLibreMapController? _controller;
   bool _styleLoaded = false;

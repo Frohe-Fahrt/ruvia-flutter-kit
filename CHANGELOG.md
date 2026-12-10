@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- `RuviaAreaMap` frames its areas and points 64 px above its lower edge. On the web, on a map as narrow as a phone, the attribution wraps to two lines and still hid an area's lower edge.
+
 ## 0.4.1
 
 - `RuviaAreaMap` frames its areas and points above the map data's attribution, which on the web is a bar along the bottom and hid an area's lower edge.
