@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [kit, example]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package == 'kit' && '.' || 'example' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.2
+          channel: stable
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Check the generated localizations are current
+        if: matrix.package == 'kit'
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/l10n
+      - name: Analyze
+        run: flutter analyze
+      - name: Check formatting
+        run: dart format --line-length 160 --output=none --set-exit-if-changed lib test
+      - name: Test
+        run: flutter test
