@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter/semantics.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 
@@ -62,9 +63,110 @@ void main() {
       );
 
       final error = find.text("Dieser Code passt nicht.");
+      final box = find.byType(TextField);
       expect(error, findsOneWidget);
       expect(tester.widget<Text>(error).style!.color, RuviaColors.light.errorText);
-      expect(tester.getTopLeft(error).dy, greaterThan(tester.getBottomLeft(find.byType(EditableText)).dy));
+      expect(tester.getTopLeft(error).dx, tester.getTopLeft(box).dx, reason: "flush left, like the label");
+      expect(tester.getTopLeft(error).dy, tester.getBottomLeft(box).dy + 4);
+      expect(tester.getSize(box).height, 48, reason: "the error adds no room inside the box");
+    });
+
+    testWidgets("lets a screen reader read out its error as it appears", (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller, errorText: "Dieser Code passt nicht."),
+        ),
+      );
+
+      final field = tester.getSemantics(find.byType(TextField));
+      expect(field, isSemantics(label: "Code\nDieser Code passt nicht.", isTextField: true, isLiveRegion: true));
+      expect(field.getSemanticsData().validationResult, SemanticsValidationResult.invalid);
+      semantics.dispose();
+    });
+
+    testWidgets("tells a screen reader it is valid without an error", (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller),
+        ),
+      );
+
+      expect(tester.getSemantics(find.byType(TextField)).getSemanticsData().validationResult, isNot(SemanticsValidationResult.invalid));
+      semantics.dispose();
+    });
+
+    testWidgets("turns its border red with an error", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller, errorText: "Dieser Code passt nicht."),
+        ),
+      );
+
+      final decorator = tester.widget<InputDecorator>(find.byType(InputDecorator));
+      expect(decorator.decoration.error, isNotNull);
+    });
+
+    testWidgets("shows its helper below the field in ink-muted", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller, helperText: "Wir haben Ihnen einen neuen Code geschickt."),
+        ),
+      );
+
+      expect(tester.widget<Text>(find.text("Wir haben Ihnen einen neuen Code geschickt.")).style!.color, RuviaColors.light.inkMuted);
+      expect(tester.widget<InputDecorator>(find.byType(InputDecorator)).decoration.error, isNull);
+    });
+
+    testWidgets("shows the validator's error on validate, and hides it once the input is valid", (tester) async {
+      final formKey = GlobalKey<FormState>();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: Form(
+            key: formKey,
+            child: RuviaField(label: "Code", controller: controller, validator: (code) => code!.length == 6 ? null : "Sechs Ziffern"),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), "123");
+      expect(formKey.currentState!.validate(), isFalse);
+      await tester.pump();
+      expect(find.text("Sechs Ziffern"), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), "123456");
+      await tester.pump();
+      expect(find.text("Sechs Ziffern"), findsNothing);
+    });
+
+    testWidgets("validates what the controller holds, also after it was cleared", (tester) async {
+      final formKey = GlobalKey<FormState>();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: Form(
+            key: formKey,
+            child: RuviaField(label: "Code", controller: controller, validator: (code) => code!.isEmpty ? "Leer" : null),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), "123");
+      controller.clear();
+
+      expect(formKey.currentState!.validate(), isFalse);
     });
 
     testWidgets("reports what is typed", (tester) async {

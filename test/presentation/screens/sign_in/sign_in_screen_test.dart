@@ -221,6 +221,21 @@ void main() {
       expect(tester.widget<EditableText>(codeField()).controller.text, "");
     });
 
+    testWidgets("drops the call for six digits once a new code is on its way", (tester) async {
+      await pumpScreen(tester);
+      await enterEmail(tester, "a@b.de");
+      await tester.enterText(codeField(), "123");
+      await tester.tap(find.byKey(const Key("signInSubmitButton")));
+      await tester.pumpAndSettle();
+      when(() => signInRepo.requestSignInCode(email: any(named: "email"))).thenAnswer((_) async => DateTime(2026, 12, 10, 10, 20));
+
+      await tester.tap(find.byKey(const Key("signInResendCodeButton")));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Bitte alle sechs Ziffern eingeben."), findsNothing);
+      expect(find.text("Wir haben Ihnen einen neuen Code geschickt."), findsOneWidget);
+    });
+
     testWidgets("goes back to the email, keeping it, by button", (tester) async {
       await pumpScreen(tester);
       await enterEmail(tester, "a@b.de");
@@ -257,6 +272,46 @@ void main() {
         expect(find.text("Andere E-Mail-Adresse"), findsOneWidget);
       });
     }
+
+    testWidgets("keeps the error under the code field in view, clear of the buttons, above the keyboard", (tester) async {
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpScreen(tester);
+      await enterEmail(tester, "christian.froh+fahrgast@googlemail.com");
+      tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(codeField(), "111");
+      await tester.tap(find.byKey(const Key("signInSubmitButton")));
+      await tester.pumpAndSettle();
+
+      final error = tester.getRect(find.text("Bitte alle sechs Ziffern eingeben."));
+      expect(error.bottom, lessThanOrEqualTo(874 - 336));
+      expect(error.overlaps(tester.getRect(find.byKey(const Key("signInSubmitButton")))), isFalse);
+    });
+
+    testWidgets("pins the button to the bottom on a phone", (tester) async {
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pumpScreen(tester);
+
+      // 874 high, less the 8 + 8 gaps below the last button.
+      expect(tester.getBottomLeft(find.byKey(const Key("signInSendCodeButton"))).dy, 874 - 16);
+    });
+
+    testWidgets("puts the button right under the field in a browser window", (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pumpScreen(tester);
+
+      final field = tester.getRect(find.byType(TextField));
+      expect(tester.getTopLeft(find.byKey(const Key("signInSendCodeButton"))).dy, field.bottom + 24);
+    });
 
     testWidgets("is at most 480 wide on a tablet", (tester) async {
       tester.view.physicalSize = const Size(1024, 768);

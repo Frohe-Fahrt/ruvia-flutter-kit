@@ -65,4 +65,8 @@ class RuviaSize {
 
   /// Content wider than this is centred, on tablets and in the browser.
   static const double contentMaxWidth = 480;
+
+  /// A window narrower than this is a phone (Material's compact window class), where
+  /// screens pin their main actions to the bottom, within reach of the thumb.
+  static const double compactWindowMaxWidth = 600;
 }
