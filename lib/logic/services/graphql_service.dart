@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:graphql/client.dart";
 import "package:http/http.dart" as http;
+import "package:ruvia_kit/config/ruvia_constants.dart";
 import "package:ruvia_kit/logic/exceptions.dart";
 import "package:ruvia_kit/logic/models/session.dart";
 import "package:ruvia_kit/logic/services/session_store.dart";
@@ -14,8 +15,9 @@ import "package:ruvia_kit/logic/services/session_store.dart";
 /// refresh token for a new pair; one exchange runs at a time. When the API refuses
 /// the refresh token, the session ends: [sessionChanges] emits null and the request
 /// throws [SessionExpiredError].
+///
+/// It sends to [RuviaConstants.apiBaseUrl], which the app sets before creating it.
 class GraphqlService {
-  final String endpoint;
   final SessionStore sessionStore;
 
   /// How long before the access token expires it is refreshed.
@@ -32,25 +34,27 @@ class GraphqlService {
 
   static const int _queryRetries = 2;
 
-  static const String _refreshSessionMutation = """
-    mutation RefreshSession(\$input: RefreshSessionInput!) {
-      refreshSession(input: \$input) {
+  static const String _refreshSessionMutation = r"""
+    mutation RefreshSession($input: RefreshSessionInput!) {
+      refreshSession(input: $input) {
         session { accessToken accessTokenExpiresAt refreshToken expiresAt }
       }
     }
   """;
 
   GraphqlService({
-    required this.endpoint,
-    required this.sessionStore,
+    this.sessionStore = const SessionStore(),
     http.Client? httpClient,
     Duration requestTimeout = const Duration(seconds: 15),
     this.refreshMargin = const Duration(seconds: 30),
     this.retryDelay = const Duration(seconds: 2),
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
+    final apiBaseUrl = RuviaConstants.apiBaseUrl;
+    if (apiBaseUrl == null) throw StateError("Set RuviaConstants.apiBaseUrl in mainCommon before creating the GraphqlService.");
+
     _client = GraphQLClient(
-      link: HttpLink(endpoint, httpClient: httpClient),
+      link: HttpLink(apiBaseUrl, httpClient: httpClient),
       cache: GraphQLCache(),
       queryRequestTimeout: requestTimeout,
     );
@@ -90,12 +94,12 @@ class GraphqlService {
   }
 
   /// Sends a query; one that gets no answer is sent again twice.
-  Future<QueryResult> performQuery(String query, {Map<String, dynamic> variables = const {}}) async {
+  Future<QueryResult> performQuery(String query, {Map<String, dynamic> variables = const {}, String? operationName}) async {
     var retries = 0;
 
     while (true) {
       try {
-        return await _send(query, variables, isMutation: false);
+        return await _send(query, variables, operationName: operationName, isMutation: false);
       } on NetworkError {
         if (retries == _queryRetries) rethrow;
         retries++;
@@ -105,24 +109,24 @@ class GraphqlService {
   }
 
   /// Sends a mutation once: sending a code or signing in twice is not harmless.
-  Future<QueryResult> performMutation(String mutation, {Map<String, dynamic> variables = const {}}) {
-    return _send(mutation, variables, isMutation: true);
+  Future<QueryResult> performMutation(String mutation, {Map<String, dynamic> variables = const {}, String? operationName}) {
+    return _send(mutation, variables, operationName: operationName, isMutation: true);
   }
 
   Future<void> close() => _sessionChanges.close();
 
-  Future<QueryResult> _send(String document, Map<String, dynamic> variables, {required bool isMutation}) async {
+  Future<QueryResult> _send(String document, Map<String, dynamic> variables, {required String? operationName, required bool isMutation}) async {
     await _refreshIfExpiring();
     final accessToken = _session?.accessToken;
 
     try {
-      return await _execute(document, variables, isMutation: isMutation, accessToken: accessToken);
+      return await _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: accessToken);
     } on UnauthenticatedError {
       if (accessToken == null) rethrow;
       // Another request may have refreshed the session meanwhile; refresh only when
       // the refused token is still the current one.
       if (_session?.accessToken == accessToken) await _refresh();
-      return _execute(document, variables, isMutation: isMutation, accessToken: _session?.accessToken);
+      return _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: _session?.accessToken);
     }
   }
 
@@ -146,6 +150,7 @@ class GraphqlService {
         {
           "input": {"refreshToken": session.refreshToken},
         },
+        operationName: "RefreshSession",
         isMutation: true,
         accessToken: null,
       );
@@ -156,14 +161,24 @@ class GraphqlService {
     }
   }
 
-  Future<QueryResult> _execute(String document, Map<String, dynamic> variables, {required bool isMutation, required String? accessToken}) async {
+  Future<QueryResult> _execute(
+    String document,
+    Map<String, dynamic> variables, {
+    required String? operationName,
+    required bool isMutation,
+    required String? accessToken,
+  }) async {
     final context = Context.fromList([
       HttpLinkHeaders(headers: {if (accessToken != null) "Authorization": "Bearer $accessToken"}),
     ]);
 
     final result = isMutation
-        ? await _client.mutate(MutationOptions(document: gql(document), variables: variables, fetchPolicy: FetchPolicy.noCache, context: context))
-        : await _client.query(QueryOptions(document: gql(document), variables: variables, fetchPolicy: FetchPolicy.noCache, context: context));
+        ? await _client.mutate(
+            MutationOptions(document: gql(document), operationName: operationName, variables: variables, fetchPolicy: FetchPolicy.noCache, context: context),
+          )
+        : await _client.query(
+            QueryOptions(document: gql(document), operationName: operationName, variables: variables, fetchPolicy: FetchPolicy.noCache, context: context),
+          );
 
     _throwOnError(result);
     return result;

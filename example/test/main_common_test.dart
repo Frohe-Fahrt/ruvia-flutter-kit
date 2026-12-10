@@ -1,0 +1,146 @@
+import "dart:async";
+
+import "package:flutter/material.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:mocktail/mocktail.dart";
+import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit_example/config/app_routes.dart";
+import "package:ruvia_kit_example/config/go_router.dart";
+import "package:ruvia_kit_example/main_common.dart";
+import "package:ruvia_kit_example/presentation/screens/home_screen.dart";
+
+class MockAuthRepo extends Mock implements AuthRepo {}
+
+class MockViewerRepo extends Mock implements ViewerRepo {}
+
+class MockGraphqlService extends Mock implements GraphqlService {}
+
+void main() {
+  late MockAuthRepo authRepo;
+  late MockViewerRepo viewerRepo;
+  late MockGraphqlService graphqlService;
+  late StreamController<Session?> sessionChanges;
+
+  setUpAll(() => registerFallbackValue(_session()));
+
+  setUp(() {
+    authRepo = MockAuthRepo();
+    viewerRepo = MockViewerRepo();
+    graphqlService = MockGraphqlService();
+    sessionChanges = StreamController<Session?>.broadcast();
+    when(() => authRepo.graphqlService).thenReturn(graphqlService);
+    when(() => graphqlService.sessionChanges).thenAnswer((_) => sessionChanges.stream);
+    when(() => graphqlService.startSession(any())).thenAnswer((_) async {});
+    when(() => graphqlService.endSession()).thenAnswer((_) async => sessionChanges.add(null));
+    when(() => viewerRepo.me()).thenAnswer((_) async => _user());
+  });
+
+  tearDown(() => sessionChanges.close());
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    await tester.pumpWidget(AppProviders(authRepo: authRepo, viewerRepo: viewerRepo, child: const MyApp()));
+    await tester.pumpAndSettle();
+  }
+
+  Finder codeField() => find.descendant(of: find.byKey(const Key("oneTimePasswordCodeField")), matching: find.byType(EditableText));
+
+  testWidgets("opens the login without a stored session", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => null);
+
+    await pumpApp(tester);
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets("opens home with who is signed in with a stored session", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => _session());
+
+    await pumpApp(tester);
+
+    expect(find.text("Paula Fahrgast\nchristian.froh+fahrgast@googlemail.com"), findsOneWidget);
+  });
+
+  testWidgets("signs in by email and code, and goes home", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => null);
+    when(() => authRepo.requestSignInCode(any())).thenAnswer((_) async => DateTime(2026, 12, 10, 10, 10));
+    when(() => authRepo.signIn(email: "christian.froh+fahrgast@googlemail.com", code: "123456")).thenAnswer((_) async => _session());
+    await pumpApp(tester);
+
+    await tester.enterText(find.byKey(const Key("loginEmailField")), "christian.froh+fahrgast@googlemail.com");
+    await tester.tap(find.byKey(const Key("loginSendCodeButton")));
+    await tester.pumpAndSettle();
+    expect(find.byType(OneTimePasswordScreen), findsOneWidget);
+
+    await tester.enterText(codeField(), "123456");
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text("Paula Fahrgast\nchristian.froh+fahrgast@googlemail.com"), findsOneWidget);
+  });
+
+  testWidgets("keeps to the login when the code step is opened without a code sent", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => null);
+    await pumpApp(tester);
+
+    routerConfig.goNamed(AppRoutes.oneTimePassword.name);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(OneTimePasswordScreen), findsNothing);
+  });
+
+  testWidgets("keeps a signed-in user away from the login", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => _session());
+    await pumpApp(tester);
+
+    routerConfig.goNamed(AppRoutes.login.name);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets("goes back from the code to the email, keeping it", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => null);
+    when(() => authRepo.requestSignInCode(any())).thenAnswer((_) async => DateTime(2026, 12, 10, 10, 10));
+    await pumpApp(tester);
+    await tester.enterText(find.byKey(const Key("loginEmailField")), "a@b.de");
+    await tester.tap(find.byKey(const Key("loginSendCodeButton")));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key("oneTimePasswordChangeEmailButton")));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OneTimePasswordScreen), findsNothing);
+    expect(find.text("a@b.de"), findsOneWidget);
+  });
+
+  testWidgets("signs out and goes back to the login", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => _session());
+    when(() => authRepo.signOut()).thenAnswer((_) async => true);
+    await pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key("homeLogoutButton")));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.textContaining("Your session has ended"), findsNothing);
+  });
+
+  testWidgets("goes back to the login with a notice when the session runs out", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => _session());
+    await pumpApp(tester);
+
+    // The stream was opened in setUp, outside the test's fake clock: let it deliver.
+    sessionChanges.add(null);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.textContaining("Your session has ended"), findsOneWidget);
+  });
+}
+
+Session _session() =>
+    Session(accessToken: "access-1", accessTokenExpiresAt: DateTime(2026, 12, 10, 10, 15), refreshToken: "refresh-1", expiresAt: DateTime(2027, 2, 8, 10));
+
+User _user() => const User(id: "u-1", email: "christian.froh+fahrgast@googlemail.com", name: "Paula Fahrgast");

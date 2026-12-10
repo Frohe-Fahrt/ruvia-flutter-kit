@@ -92,109 +92,109 @@ abstract class RuviaKitLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('de'), Locale('en')];
 
-  /// SignInScreen, email step: title
+  /// LoginScreen: title
   ///
   /// In en, this message translates to:
   /// **'Sign in'**
   String get signInEmailTitle;
 
-  /// SignInScreen, email step: what happens next
+  /// LoginScreen: what happens next
   ///
   /// In en, this message translates to:
   /// **'Enter your email address and we will send you a code to sign in.'**
   String get signInEmailIntro;
 
-  /// SignInScreen, email step: field label
+  /// LoginScreen: field label
   ///
   /// In en, this message translates to:
   /// **'Email address'**
   String get signInEmailLabel;
 
-  /// SignInScreen, email step: button
+  /// LoginScreen: button
   ///
   /// In en, this message translates to:
   /// **'Send code'**
   String get signInSendCode;
 
-  /// SignInScreen, email step: the email is empty or not an email address
+  /// LoginScreen: the email is empty or not an email address
   ///
   /// In en, this message translates to:
   /// **'Please enter your full email address.'**
   String get signInInvalidEmail;
 
-  /// SignInScreen: too many codes were asked for
+  /// LoginScreen and OneTimePasswordScreen: too many codes were asked for
   ///
   /// In en, this message translates to:
   /// **'{minutes, plural, =1{You can ask for a new code in 1 minute.} other{You can ask for a new code in {minutes} minutes.}}'**
   String signInTooManyRequests(int minutes);
 
-  /// SignInScreen: the API could not send the code
+  /// LoginScreen and OneTimePasswordScreen: the API could not send the code
   ///
   /// In en, this message translates to:
   /// **'We could not send the email just now. Please try again in a moment.'**
   String get signInEmailNotSent;
 
-  /// SignInScreen: the request got no answer
+  /// LoginScreen and OneTimePasswordScreen: the request got no answer
   ///
   /// In en, this message translates to:
   /// **'No connection. Please check your internet and try again.'**
   String get signInNoConnection;
 
-  /// SignInScreen, email step: the session ended without signing out
+  /// LoginScreen: the session ended without signing out
   ///
   /// In en, this message translates to:
   /// **'Your session has ended. Please sign in again.'**
   String get signInSessionExpired;
 
-  /// SignInScreen, code step: title
+  /// OneTimePasswordScreen: title
   ///
   /// In en, this message translates to:
   /// **'Enter code'**
   String get signInCodeTitle;
 
-  /// SignInScreen, code step: where the code went and until when it works
+  /// OneTimePasswordScreen: where the code went and until when it works
   ///
   /// In en, this message translates to:
   /// **'We sent a code to {email}. It is valid until {time}.'**
   String signInCodeIntro(String email, String time);
 
-  /// SignInScreen, code step: field label
+  /// OneTimePasswordScreen: field label
   ///
   /// In en, this message translates to:
   /// **'Code'**
   String get signInCodeLabel;
 
-  /// SignInScreen, code step: button
+  /// OneTimePasswordScreen: button
   ///
   /// In en, this message translates to:
   /// **'Sign in'**
   String get signInSubmit;
 
-  /// SignInScreen, code step: fewer than six digits
+  /// OneTimePasswordScreen: fewer than six digits
   ///
   /// In en, this message translates to:
   /// **'Please enter all six digits.'**
   String get signInIncompleteCode;
 
-  /// SignInScreen, code step: the API refused the code
+  /// OneTimePasswordScreen: the API refused the code
   ///
   /// In en, this message translates to:
   /// **'This code does not match. Please enter the code from the latest email.'**
   String get signInInvalidCode;
 
-  /// SignInScreen, code step: a new code is on its way
+  /// OneTimePasswordScreen: a new code is on its way
   ///
   /// In en, this message translates to:
   /// **'We sent you a new code.'**
   String get signInCodeResent;
 
-  /// SignInScreen, code step: button
+  /// OneTimePasswordScreen: button
   ///
   /// In en, this message translates to:
   /// **'Send a new code'**
   String get signInResendCode;
 
-  /// SignInScreen, code step: button back to the email step
+  /// OneTimePasswordScreen: button back to the LoginScreen
   ///
   /// In en, this message translates to:
   /// **'Use a different email address'**

@@ -8,7 +8,7 @@ import "package:ruvia_kit/ruvia_kit.dart";
 Future<void> pumpLocalizedScreen(WidgetTester tester, Widget child, {ThemeData? theme, Locale locale = const Locale("de")}) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: theme ?? RuviaTheme.light,
+      theme: theme ?? themeData,
       locale: locale,
       supportedLocales: RuviaKitLocalizations.supportedLocales,
       localizationsDelegates: const [

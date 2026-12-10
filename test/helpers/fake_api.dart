@@ -15,7 +15,9 @@ class FakeApi {
   Future<http.Response> handle(http.Request request) async {
     final body = jsonDecode(request.body) as Map<String, dynamic>;
     final recorded = RecordedRequest(
+      url: request.url.toString(),
       operationName: RegExp(r"(?:query|mutation)\s+(\w+)").firstMatch(body["query"] as String)?.group(1),
+      sentOperationName: body["operationName"] as String?,
       variables: (body["variables"] as Map?)?.cast<String, dynamic>() ?? const {},
       authorization: request.headers["Authorization"],
     );
@@ -27,11 +29,23 @@ class FakeApi {
 }
 
 class RecordedRequest {
+  final String url;
+
+  /// The operation the document declares.
   final String? operationName;
+
+  /// The operation name sent beside the document.
+  final String? sentOperationName;
   final Map<String, dynamic> variables;
   final String? authorization;
 
-  const RecordedRequest({required this.operationName, required this.variables, required this.authorization});
+  const RecordedRequest({
+    required this.url,
+    required this.operationName,
+    required this.sentOperationName,
+    required this.variables,
+    required this.authorization,
+  });
 }
 
 http.Response jsonResponse(Map<String, dynamic> body) => http.Response(jsonEncode(body), 200, headers: {"content-type": "application/json"});

@@ -4,10 +4,13 @@ The shared Flutter package of the RUVIA apps: the design system, the GraphQL cli
 
 | Part | What it gives an app |
 | --- | --- |
-| Design system | `RuviaTheme.light` and `.dark`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, and the components `Spinner`, `RuviaButton`, `RuviaField` and `RuviaLogo`. |
+| Design system | `themeData` and `darkThemeData`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, and the components `Spinner`, `RuviaButton`, `RuviaField` and `RuviaLogo`. |
 | GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors. |
-| Sign-in | `SignInRepo`, `SignInCubit` and `SignInScreen`: email, code, signed in; the session kept in secure storage. |
+| Repos | `AuthRepo` (sign-in code, sign-in, sign-out) and `ViewerRepo` (`me`). |
+| Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
 | Copy | `RuviaKitLocalizations`, English and German. |
+
+The kit follows the apps' Flutter conventions (`flutter-conventions-guide`), with fahrtenfinder_dashboard as the template: three cubit tiers, `mainCommon`, `Constants`, go_router. The kit has no app of its own, so its screen cubits take the app's `MainCubit` through the interface `RuviaMainCubit`, and its screens hand navigation back to the app through callbacks.
 
 ## Use it in an app
 
@@ -18,36 +21,70 @@ dependencies:
   ruvia_kit:
     git:
       url: git@github.com:Frohe-Fahrt/ruvia-flutter-kit.git
-      ref: v0.1.0
+      ref: v0.2.0
 ```
 
-Wire one `GraphqlService` for the app's API, give the theme and the kit's localizations to the app, and route on `SignInState`:
+The app's `MainCubit` implements `RuviaMainCubit`: it holds `authRepo`, `viewerRepo` and `viewerCubit`, and `updateAuthenticated` marks the app signed in. It also does what the dashboard's `MainCubit` does: `appStarted` restores the stored session and loads the viewer, `logout` signs out, and a session that ends without a logout (`graphqlService.sessionChanges` emits null) signs the app out with a notice. `example/lib/logic/cubit/main_cubit.dart` is the template.
+
+`mainCommon` sets the API before it creates the one `GraphqlService`, then provides the cubits in tier order:
 
 ```dart
-final graphqlService = GraphqlService(endpoint: apiUrl, sessionStore: const SessionStore());
-final signInRepo = SignInRepo(graphqlService);
+Future<void> mainCommon({required String flavor}) async {
+  Constants.apiEnvironment = ApiEnvironment.fromParameter(flavor);
+  RuviaConstants.apiBaseUrl = Constants.apiEnvironment!.apiBaseUrl;
 
-BlocProvider(
-  create: (_) => SignInCubit(signInRepo: signInRepo)..init(),
-  child: MaterialApp.router(
-    theme: RuviaTheme.light,
-    darkTheme: RuviaTheme.dark,
-    supportedLocales: RuviaKitLocalizations.supportedLocales,
-    localizationsDelegates: const [
-      RuviaKitLocalizations.delegate,
-      AppLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    routerConfig: router,
-  ),
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final GraphqlService graphqlService = GraphqlService();
+  final AuthRepo authRepo = AuthRepo(graphqlService);
+  final ViewerRepo viewerRepo = ViewerRepo(graphqlService);
+
+  runApp(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<ViewerCubit>(create: (ctx) => ViewerCubit()),
+        BlocProvider<MainCubit>(
+          create: (ctx) => MainCubit(authRepo: authRepo, viewerRepo: viewerRepo, viewerCubit: BlocProvider.of<ViewerCubit>(ctx)),
+        ),
+        BlocProvider<LoginCubit>(create: (ctx) => LoginCubit(mainCubit: BlocProvider.of<MainCubit>(ctx))),
+        BlocProvider<OneTimePasswordCubit>(create: (ctx) => OneTimePasswordCubit(mainCubit: BlocProvider.of<MainCubit>(ctx))),
+      ],
+      child: const MyApp(),
+    ),
+  );
+}
+```
+
+`MyApp` gives the theme and the kit's localizations to `MaterialApp.router`, and the routes hand the screens their way on:
+
+```dart
+MaterialApp.router(
+  routerConfig: routerConfig,
+  theme: themeData,
+  darkTheme: darkThemeData,
+  supportedLocales: RuviaKitLocalizations.supportedLocales,
+  localizationsDelegates: const [
+    RuviaKitLocalizations.delegate,
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+);
+
+LoginScreen(
+  sessionExpired: context.read<MainCubit>().state.sessionExpired,
+  onCodeSent: () => context.pushNamed(AppRoutes.oneTimePassword.name),
+);
+OneTimePasswordScreen(
+  onSignedIn: () => context.goNamed(AppRoutes.home.name),
+  onChangeEmail: () => context.pop(),
 );
 ```
 
-- Until `sessionChecked` is true the app shows a splash; then `signedIn` decides between `SignInScreen` and the app. The screen never navigates itself.
+- `LoginScreen` sends the code, sets up the `OneTimePasswordCubit` and calls `onCodeSent`. `OneTimePasswordScreen` signs in, loads the viewer into the `ViewerCubit`, calls `mainCubit.updateAuthenticated(value: true)`, then `onSignedIn`.
 - Each app talks to its own API: `/api/portal`, `/api/driver` or `/api/passenger`. A user who may not use that API gets "This code does not match", as the API refuses the sign-in.
-- When the API refuses to refresh the session, `GraphqlService` ends it, the cubit signs out and the sign-in screen says the session has ended.
+- When the API refuses to refresh the session, `GraphqlService` ends it and `sessionChanges` emits null; the app's `MainCubit` signs out, and the login says the session has ended.
 
 ## How the session works
 
@@ -84,14 +121,17 @@ Poppins (Regular, Medium, SemiBold, Bold) comes from [google/fonts](https://gith
 
 ## Run the example
 
-The example signs in to a RUVIA API and shows who signed in. Start the API first (`mix phx.server` in ruvia-api, port 4000); in development it writes each sign-in code to its log.
+The example is built like an app: `main.dart` (the local API) and `main_stg.dart` (staging) call `mainCommon`, and `MainCubit`, go_router and the global `BlocObserver` follow the dashboard. It signs in to the passenger API and shows who signed in.
+
+Start the API first (`mix phx.server` in ruvia-api, port 4000); in development it writes each sign-in code to its log.
 
 ```bash
 cd example
-flutter run -d ios --dart-define=RUVIA_API_URL=http://localhost:4000/api/passenger
+flutter run -d ios
+flutter run -d ios --target=lib/main_stg.dart
 ```
 
-In the browser the app and the API must share an origin, because the API sends no CORS headers yet: build with `RUVIA_API_URL` pointing at a local proxy, and let that proxy serve `example/build/web` and forward `/api` to the API.
+`--dart-define=RUVIA_API_URL=...` points either flavor at another API. In the browser the app and the API must share an origin, because the API sends no CORS headers yet: build with `RUVIA_API_URL` pointing at a local proxy, and let that proxy serve `example/build/web` and forward `/api` to the API.
 
 ## Develop
 

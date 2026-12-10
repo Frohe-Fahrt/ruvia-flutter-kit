@@ -19,18 +19,37 @@ void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     api = FakeApi();
-    service = GraphqlService(
-      endpoint: "http://localhost:4000/api/passenger",
-      sessionStore: const SessionStore(),
-      httpClient: MockClient(api.handle),
-      retryDelay: Duration.zero,
-      now: () => now,
-    );
+    RuviaConstants.apiBaseUrl = "http://localhost:4000/api/passenger";
+    service = GraphqlService(httpClient: MockClient(api.handle), retryDelay: Duration.zero, now: () => now);
   });
 
   tearDown(() => service.close());
 
+  group("GraphqlService", () {
+    test("says what is missing when the app has not set the API", () {
+      RuviaConstants.apiBaseUrl = null;
+
+      expect(() => GraphqlService(), throwsA(isA<StateError>().having((error) => error.message, "message", contains("RuviaConstants.apiBaseUrl"))));
+    });
+  });
+
   group("performQuery", () {
+    test("sends to the API the app set in RuviaConstants", () async {
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.performQuery(_meQuery);
+
+      expect(api.requests.single.url, "http://localhost:4000/api/passenger");
+    });
+
+    test("sends the operation name it is given", () async {
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.performQuery(_meQuery, operationName: "Me");
+
+      expect(api.requests.single.sentOperationName, "Me");
+    });
+
     test("returns the data", () async {
       api.answer("Me", (_) => dataResponse({"me": _me()}));
 
@@ -93,6 +112,14 @@ void main() {
 
       await expectLater(service.performMutation(_signOutMutation), throwsA(isA<NetworkError>()));
       expect(api.requests, hasLength(1));
+    });
+
+    test("sends the operation name it is given", () async {
+      api.answer("SignOut", (_) => dataResponse({"signOut": null}));
+
+      await service.performMutation(_signOutMutation, operationName: "SignOut");
+
+      expect(api.requests.single.sentOperationName, "SignOut");
     });
 
     test("sends the variables", () async {
@@ -189,6 +216,7 @@ void main() {
       await service.performQuery(_meQuery);
 
       expect(api.operations, ["RefreshSession", "Me"]);
+      expect(api.requests.first.sentOperationName, "RefreshSession");
       expect(api.requests.first.authorization, isNull);
       expect(api.requests.first.variables, {
         "input": {"refreshToken": "refresh-old"},

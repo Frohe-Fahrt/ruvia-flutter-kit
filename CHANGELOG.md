@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+Breaking: the kit follows the apps' Flutter conventions, with fahrtenfinder_dashboard as the template.
+
+- `GraphqlService()` takes no endpoint: it sends to `RuviaConstants.apiBaseUrl`, which the app sets in `mainCommon`. Queries and mutations take an `operationName`.
+- `SignInRepo` is split into `AuthRepo` (`requestSignInCode`, `signIn`, `signOut`) and `ViewerRepo` (`me`).
+- `SignInCubit` is replaced by the core cubit `ViewerCubit` and the screen cubits `LoginCubit` and `OneTimePasswordCubit`, which take the app's `MainCubit` through the interface `RuviaMainCubit`. Restoring the session, signing out and an ended session move to the app's `MainCubit`.
+- `SignInScreen` is split into `LoginScreen` and `OneTimePasswordScreen`, two routes of the app; they navigate through the callbacks `onCodeSent`, `onSignedIn` and `onChangeEmail`.
+- `RuviaTheme.light` and `.dark` are now `themeData` and `darkThemeData`.
+- The example app is built like an app: flavors, `mainCommon`, `Constants`, `MainCubit`, go_router and a global `BlocObserver`.
+
 ## 0.1.0
 
 - Design system from the approved RUVIA design: light and dark themes, colour and text-style theme extensions, spacing, radius and size constants, Poppins in four weights, and the `Spinner`, `RuviaButton`, `RuviaField` and `RuviaLogo` components.

@@ -53,7 +53,7 @@ void main() {
       expect(styles.map((style) => style["name"]).toSet(), _textStyles.keys.toSet());
     });
 
-    for (final (mode, theme) in [("light", RuviaTheme.light), ("dark", RuviaTheme.dark)]) {
+    for (final (mode, theme) in [("light", themeData), ("dark", darkThemeData)]) {
       test("the $mode theme sets size, line height, spacing and weight of each style", () {
         for (final token in styles) {
           final name = token["name"] as String;
@@ -71,7 +71,7 @@ void main() {
     }
 
     test("numbers use tabular figures", () {
-      expect(RuviaTheme.light.extension<RuviaTextStyles>()!.number.fontFeatures, contains(const FontFeature.tabularFigures()));
+      expect(themeData.extension<RuviaTextStyles>()!.number.fontFeatures, contains(const FontFeature.tabularFigures()));
     });
   });
 
