@@ -1,0 +1,352 @@
+import "dart:async";
+
+import "package:flutter_secure_storage/flutter_secure_storage.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:http/http.dart" as http;
+import "package:http/testing.dart";
+import "package:ruvia_kit/ruvia_kit.dart";
+
+import "../../helpers/fake_api.dart";
+
+const String _meQuery = "query Me { me { id email name } }";
+const String _signOutMutation = "mutation SignOut { signOut { signedOutAt } }";
+
+void main() {
+  final now = DateTime.utc(2026, 12, 10, 9);
+  late FakeApi api;
+  late GraphqlService service;
+
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    api = FakeApi();
+    service = GraphqlService(
+      endpoint: "http://localhost:4000/api/passenger",
+      sessionStore: const SessionStore(),
+      httpClient: MockClient(api.handle),
+      retryDelay: Duration.zero,
+      now: () => now,
+    );
+  });
+
+  tearDown(() => service.close());
+
+  group("performQuery", () {
+    test("returns the data", () async {
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      final result = await service.performQuery(_meQuery);
+
+      expect(result.data!["me"]["email"], "christian.froh+fahrgast@googlemail.com");
+    });
+
+    test("sends no Authorization header without a session", () async {
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.performQuery(_meQuery);
+
+      expect(api.requests.single.authorization, isNull);
+    });
+
+    test("sends the access token with a session", () async {
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+      await service.startSession(_session(now, accessToken: "access-1"));
+
+      await service.performQuery(_meQuery);
+
+      expect(api.requests.single.authorization, "Bearer access-1");
+    });
+
+    test("sends a query that got no answer twice more, then throws NetworkError", () async {
+      api.answer("Me", (_) => throw http.ClientException("offline"));
+
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<NetworkError>()));
+      expect(api.requests, hasLength(3));
+    });
+
+    test("returns the answer of a retry", () async {
+      var calls = 0;
+      api.answer("Me", (_) => ++calls == 1 ? throw http.ClientException("offline") : dataResponse({"me": _me()}));
+
+      final result = await service.performQuery(_meQuery);
+
+      expect(result.data!["me"]["id"], "u-1");
+      expect(api.requests, hasLength(2));
+    });
+
+    test("throws NetworkError when the answer is not GraphQL", () async {
+      api.answer("Me", (_) => http.Response("<html>Bad gateway</html>", 502));
+
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<NetworkError>()));
+    });
+
+    test("does not send an API error again", () async {
+      api.answer("Me", (_) => errorResponse("ForbiddenError", fields: {"action": "read"}));
+
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<ForbiddenError>()));
+      expect(api.requests, hasLength(1));
+    });
+  });
+
+  group("performMutation", () {
+    test("sends a mutation that got no answer only once", () async {
+      api.answer("SignOut", (_) => throw http.ClientException("offline"));
+
+      await expectLater(service.performMutation(_signOutMutation), throwsA(isA<NetworkError>()));
+      expect(api.requests, hasLength(1));
+    });
+
+    test("sends the variables", () async {
+      api.answer("SignOut", (_) => dataResponse({"signOut": null}));
+
+      await service.performMutation(_signOutMutation, variables: {"a": 1});
+
+      expect(api.requests.single.variables, {"a": 1});
+    });
+  });
+
+  group("API errors", () {
+    test("InvalidSignInCodeError", () async {
+      api.answer("Me", (_) => errorResponse("InvalidSignInCodeError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<InvalidSignInCodeError>()));
+    });
+
+    test("TooManyRequestsError with the seconds to wait", () async {
+      api.answer("Me", (_) => errorResponse("TooManyRequestsError", fields: {"retryAfter": 1740}));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<TooManyRequestsError>().having((error) => error.retryAfter, "retryAfter", 1740)));
+    });
+
+    test("ForbiddenError with the action", () async {
+      api.answer("Me", (_) => errorResponse("ForbiddenError", fields: {"action": "list_users"}));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<ForbiddenError>().having((error) => error.action, "action", "list_users")));
+    });
+
+    test("NotFoundError with the resource", () async {
+      api.answer("Me", (_) => errorResponse("NotFoundError", fields: {"resourceType": "Tenant", "resourceId": "t-1"}));
+      await expectLater(
+        service.performQuery(_meQuery),
+        throwsA(isA<NotFoundError>().having((error) => error.resourceType, "resourceType", "Tenant").having((error) => error.resourceId, "resourceId", "t-1")),
+      );
+    });
+
+    test("ValidationError with the field and its reasons", () async {
+      api.answer(
+        "Me",
+        (_) => errorResponse(
+          "ValidationError",
+          fields: {
+            "field": "email",
+            "reasons": ["has invalid format"],
+          },
+        ),
+      );
+      await expectLater(
+        service.performQuery(_meQuery),
+        throwsA(isA<ValidationError>().having((error) => error.field, "field", "email").having((error) => error.reasons, "reasons", ["has invalid format"])),
+      );
+    });
+
+    test("EmailDeliveryError", () async {
+      api.answer("Me", (_) => errorResponse("EmailDeliveryError", fields: {"reason": "rejected"}));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<EmailDeliveryError>()));
+    });
+
+    test("InvalidRefreshTokenError", () async {
+      api.answer("Me", (_) => errorResponse("InvalidRefreshTokenError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<InvalidRefreshTokenError>()));
+    });
+
+    test("an unknown code becomes UnhandledError, naming the code", () async {
+      api.answer("Me", (_) => errorResponse("BrandNewError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<UnhandledError>().having((error) => error.errorCode, "errorCode", "BrandNewError")));
+    });
+
+    test("an error without a code becomes UnhandledError", () async {
+      api.answer(
+        "Me",
+        (_) => jsonResponse({
+          "errors": [
+            {"message": "boom"},
+          ],
+        }),
+      );
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<UnhandledError>().having((error) => error.message, "message", "boom")));
+    });
+
+    test("UnauthenticatedError without a session is thrown as it is", () async {
+      api.answer("Me", (_) => errorResponse("UnauthenticatedError"));
+
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<UnauthenticatedError>()));
+      expect(api.operations, ["Me"]);
+    });
+  });
+
+  group("refresh", () {
+    test("exchanges the refresh token before a request when the access token expires within 30 seconds", () async {
+      await service.startSession(_session(now, accessToken: "old", refreshToken: "refresh-old", accessTokenValidFor: const Duration(seconds: 29)));
+      api.answer("RefreshSession", (_) => dataResponse({"refreshSession": _sessionPayload(now, accessToken: "new", refreshToken: "refresh-new")}));
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.performQuery(_meQuery);
+
+      expect(api.operations, ["RefreshSession", "Me"]);
+      expect(api.requests.first.authorization, isNull);
+      expect(api.requests.first.variables, {
+        "input": {"refreshToken": "refresh-old"},
+      });
+      expect(api.requests.last.authorization, "Bearer new");
+      expect(service.session!.refreshToken, "refresh-new");
+      expect(await const SessionStore().read(), service.session);
+    });
+
+    test("keeps an access token that is valid for longer", () async {
+      await service.startSession(_session(now, accessToken: "old", accessTokenValidFor: const Duration(seconds: 31)));
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.performQuery(_meQuery);
+
+      expect(api.operations, ["Me"]);
+    });
+
+    test("refreshes once after UnauthenticatedError and sends the request again", () async {
+      await service.startSession(_session(now, accessToken: "revoked"));
+      api.answer("RefreshSession", (_) => dataResponse({"refreshSession": _sessionPayload(now, accessToken: "new")}));
+      api.answer("Me", (request) => request.authorization == "Bearer new" ? dataResponse({"me": _me()}) : errorResponse("UnauthenticatedError"));
+
+      final result = await service.performQuery(_meQuery);
+
+      expect(result.data!["me"]["id"], "u-1");
+      expect(api.operations, ["Me", "RefreshSession", "Me"]);
+    });
+
+    test("throws UnauthenticatedError when the request is refused after the refresh too", () async {
+      await service.startSession(_session(now, accessToken: "revoked"));
+      api.answer("RefreshSession", (_) => dataResponse({"refreshSession": _sessionPayload(now, accessToken: "new")}));
+      api.answer("Me", (_) => errorResponse("UnauthenticatedError"));
+
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<UnauthenticatedError>()));
+      expect(api.operations, ["Me", "RefreshSession", "Me"]);
+    });
+
+    test("ends the session and throws SessionExpiredError when the API refuses the refresh token", () async {
+      await service.startSession(_session(now, accessTokenValidFor: Duration.zero));
+      final changes = <Session?>[];
+      final subscription = service.sessionChanges.listen(changes.add);
+      api.answer("RefreshSession", (_) => errorResponse("InvalidRefreshTokenError"));
+
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<SessionExpiredError>()));
+      await pumpEventQueue();
+
+      expect(service.session, isNull);
+      expect(await const SessionStore().read(), isNull);
+      expect(changes, [null]);
+      expect(api.operations, ["RefreshSession"]);
+      await subscription.cancel();
+    });
+
+    test("keeps the session when the refresh got no answer", () async {
+      final session = _session(now, accessTokenValidFor: Duration.zero);
+      await service.startSession(session);
+      api.answer("RefreshSession", (_) => throw http.ClientException("offline"));
+
+      await expectLater(service.performMutation(_signOutMutation), throwsA(isA<NetworkError>()));
+
+      expect(service.session, session);
+    });
+
+    test("runs one refresh for requests sent at the same time", () async {
+      await service.startSession(_session(now, accessTokenValidFor: Duration.zero));
+      final refreshAnswered = Completer<void>();
+      api.answer("RefreshSession", (_) async {
+        await refreshAnswered.future;
+        return dataResponse({"refreshSession": _sessionPayload(now, accessToken: "new")});
+      });
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      final requests = [service.performQuery(_meQuery), service.performQuery(_meQuery)];
+      await pumpEventQueue();
+      refreshAnswered.complete();
+      await Future.wait(requests);
+
+      expect(api.operations.where((operation) => operation == "RefreshSession"), hasLength(1));
+      expect(api.requests.where((request) => request.operationName == "Me").map((request) => request.authorization), ["Bearer new", "Bearer new"]);
+    });
+  });
+
+  group("restoreSession", () {
+    test("loads the stored session", () async {
+      final session = _session(now);
+      await const SessionStore().write(session);
+
+      expect(await service.restoreSession(), session);
+      expect(service.session, session);
+    });
+
+    test("returns null when nothing is stored", () async {
+      expect(await service.restoreSession(), isNull);
+    });
+
+    test("drops a stored session that can no longer be refreshed", () async {
+      await const SessionStore().write(_session(now, validFor: const Duration(seconds: -1)));
+
+      expect(await service.restoreSession(), isNull);
+      expect(service.session, isNull);
+      expect(await const SessionStore().read(), isNull);
+    });
+  });
+
+  group("startSession", () {
+    test("stores the session and tells listeners", () async {
+      final changes = <Session?>[];
+      final subscription = service.sessionChanges.listen(changes.add);
+      final session = _session(now);
+
+      await service.startSession(session);
+      await pumpEventQueue();
+
+      expect(service.session, session);
+      expect(await const SessionStore().read(), session);
+      expect(changes, [session]);
+      await subscription.cancel();
+    });
+  });
+
+  group("endSession", () {
+    test("forgets the session and tells listeners", () async {
+      await service.startSession(_session(now));
+      final changes = <Session?>[];
+      final subscription = service.sessionChanges.listen(changes.add);
+
+      await service.endSession();
+      await pumpEventQueue();
+
+      expect(service.session, isNull);
+      expect(await const SessionStore().read(), isNull);
+      expect(changes, [null]);
+      await subscription.cancel();
+    });
+  });
+}
+
+Map<String, dynamic> _me() => {"id": "u-1", "email": "christian.froh+fahrgast@googlemail.com", "name": "Paula Fahrgast"};
+
+Map<String, dynamic> _sessionPayload(DateTime now, {String accessToken = "access", String refreshToken = "refresh"}) => {
+  "session": {
+    "accessToken": accessToken,
+    "accessTokenExpiresAt": now.add(const Duration(minutes: 15)).toIso8601String(),
+    "refreshToken": refreshToken,
+    "expiresAt": now.add(const Duration(days: 60)).toIso8601String(),
+  },
+};
+
+Session _session(
+  DateTime now, {
+  String accessToken = "access",
+  String refreshToken = "refresh",
+  Duration accessTokenValidFor = const Duration(minutes: 15),
+  Duration validFor = const Duration(days: 60),
+}) => Session(
+  accessToken: accessToken,
+  accessTokenExpiresAt: now.add(accessTokenValidFor).toLocal(),
+  refreshToken: refreshToken,
+  expiresAt: now.add(validFor).toLocal(),
+);

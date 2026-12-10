@@ -1,0 +1,21 @@
+{
+  "@@locale": "de",
+  "signInEmailTitle": "Anmelden",
+  "signInEmailIntro": "Geben Sie Ihre E-Mail-Adresse ein. Wir schicken Ihnen einen Code zum Anmelden.",
+  "signInEmailLabel": "E-Mail-Adresse",
+  "signInSendCode": "Code senden",
+  "signInInvalidEmail": "Bitte die vollständige E-Mail-Adresse eingeben.",
+  "signInTooManyRequests": "{minutes, plural, =1{Sie können in 1 Minute einen neuen Code anfordern.} other{Sie können in {minutes} Minuten einen neuen Code anfordern.}}",
+  "signInEmailNotSent": "Wir konnten die E-Mail gerade nicht senden. Bitte versuchen Sie es gleich noch einmal.",
+  "signInNoConnection": "Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal.",
+  "signInSessionExpired": "Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich neu an.",
+  "signInCodeTitle": "Code eingeben",
+  "signInCodeIntro": "Wir haben einen Code an {email} geschickt. Er gilt bis {time} Uhr.",
+  "signInCodeLabel": "Code",
+  "signInSubmit": "Anmelden",
+  "signInIncompleteCode": "Bitte alle sechs Ziffern eingeben.",
+  "signInInvalidCode": "Dieser Code passt nicht. Bitte den Code aus der neuesten E-Mail eingeben.",
+  "signInCodeResent": "Wir haben Ihnen einen neuen Code geschickt.",
+  "signInResendCode": "Neuen Code senden",
+  "signInChangeEmail": "Andere E-Mail-Adresse"
+}

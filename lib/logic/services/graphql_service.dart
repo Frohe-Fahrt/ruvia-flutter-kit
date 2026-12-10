@@ -1,0 +1,200 @@
+import "dart:async";
+
+import "package:graphql/client.dart";
+import "package:http/http.dart" as http;
+import "package:ruvia_kit/logic/exceptions.dart";
+import "package:ruvia_kit/logic/models/session.dart";
+import "package:ruvia_kit/logic/services/session_store.dart";
+
+/// The one way to the RUVIA API: it sends queries and mutations, keeps the session
+/// alive and turns the API's error codes into [RuviaApiError]s.
+///
+/// With a session, every request carries its access token. Shortly before the token
+/// expires, and once after an [UnauthenticatedError], the service exchanges the
+/// refresh token for a new pair; one exchange runs at a time. When the API refuses
+/// the refresh token, the session ends: [sessionChanges] emits null and the request
+/// throws [SessionExpiredError].
+class GraphqlService {
+  final String endpoint;
+  final SessionStore sessionStore;
+
+  /// How long before the access token expires it is refreshed.
+  final Duration refreshMargin;
+
+  /// The pause before a query that got no answer is sent again.
+  final Duration retryDelay;
+
+  final DateTime Function() _now;
+  final StreamController<Session?> _sessionChanges = StreamController<Session?>.broadcast();
+  late final GraphQLClient _client;
+  Session? _session;
+  Future<void>? _refreshing;
+
+  static const int _queryRetries = 2;
+
+  static const String _refreshSessionMutation = """
+    mutation RefreshSession(\$input: RefreshSessionInput!) {
+      refreshSession(input: \$input) {
+        session { accessToken accessTokenExpiresAt refreshToken expiresAt }
+      }
+    }
+  """;
+
+  GraphqlService({
+    required this.endpoint,
+    required this.sessionStore,
+    http.Client? httpClient,
+    Duration requestTimeout = const Duration(seconds: 15),
+    this.refreshMargin = const Duration(seconds: 30),
+    this.retryDelay = const Duration(seconds: 2),
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now {
+    _client = GraphQLClient(
+      link: HttpLink(endpoint, httpClient: httpClient),
+      cache: GraphQLCache(),
+      queryRequestTimeout: requestTimeout,
+    );
+  }
+
+  /// The current session, or null when nobody is signed in.
+  Session? get session => _session;
+
+  /// Emits the new session after a sign-in or a refresh, and null when it ends.
+  Stream<Session?> get sessionChanges => _sessionChanges.stream;
+
+  /// Loads the stored session. One that can no longer be refreshed is dropped.
+  Future<Session?> restoreSession() async {
+    final stored = await sessionStore.read();
+    if (stored == null || stored.expiresAt.isBefore(_now())) {
+      await sessionStore.delete();
+      _session = null;
+      return null;
+    }
+
+    _session = stored;
+    return stored;
+  }
+
+  /// Makes [session] the current one and stores it.
+  Future<void> startSession(Session session) async {
+    _session = session;
+    await sessionStore.write(session);
+    _sessionChanges.add(session);
+  }
+
+  /// Forgets the session here and in storage.
+  Future<void> endSession() async {
+    _session = null;
+    await sessionStore.delete();
+    _sessionChanges.add(null);
+  }
+
+  /// Sends a query; one that gets no answer is sent again twice.
+  Future<QueryResult> performQuery(String query, {Map<String, dynamic> variables = const {}}) async {
+    var retries = 0;
+
+    while (true) {
+      try {
+        return await _send(query, variables, isMutation: false);
+      } on NetworkError {
+        if (retries == _queryRetries) rethrow;
+        retries++;
+        await Future<void>.delayed(retryDelay);
+      }
+    }
+  }
+
+  /// Sends a mutation once: sending a code or signing in twice is not harmless.
+  Future<QueryResult> performMutation(String mutation, {Map<String, dynamic> variables = const {}}) {
+    return _send(mutation, variables, isMutation: true);
+  }
+
+  Future<void> close() => _sessionChanges.close();
+
+  Future<QueryResult> _send(String document, Map<String, dynamic> variables, {required bool isMutation}) async {
+    await _refreshIfExpiring();
+    final accessToken = _session?.accessToken;
+
+    try {
+      return await _execute(document, variables, isMutation: isMutation, accessToken: accessToken);
+    } on UnauthenticatedError {
+      if (accessToken == null) rethrow;
+      // Another request may have refreshed the session meanwhile; refresh only when
+      // the refused token is still the current one.
+      if (_session?.accessToken == accessToken) await _refresh();
+      return _execute(document, variables, isMutation: isMutation, accessToken: _session?.accessToken);
+    }
+  }
+
+  Future<void> _refreshIfExpiring() async {
+    final session = _session;
+    if (session == null || session.accessTokenExpiresAt.isAfter(_now().add(refreshMargin))) return;
+    await _refresh();
+  }
+
+  Future<void> _refresh() {
+    return _refreshing ??= _refreshSession().whenComplete(() => _refreshing = null);
+  }
+
+  Future<void> _refreshSession() async {
+    final session = _session;
+    if (session == null) throw const SessionExpiredError("There is no session to refresh.");
+
+    try {
+      final result = await _execute(
+        _refreshSessionMutation,
+        {
+          "input": {"refreshToken": session.refreshToken},
+        },
+        isMutation: true,
+        accessToken: null,
+      );
+      await startSession(Session.fromMap(result.data!["refreshSession"]["session"]));
+    } on InvalidRefreshTokenError {
+      await endSession();
+      throw const SessionExpiredError("The session has ended; sign in again.");
+    }
+  }
+
+  Future<QueryResult> _execute(String document, Map<String, dynamic> variables, {required bool isMutation, required String? accessToken}) async {
+    final context = Context.fromList([
+      HttpLinkHeaders(headers: {if (accessToken != null) "Authorization": "Bearer $accessToken"}),
+    ]);
+
+    final result = isMutation
+        ? await _client.mutate(MutationOptions(document: gql(document), variables: variables, fetchPolicy: FetchPolicy.noCache, context: context))
+        : await _client.query(QueryOptions(document: gql(document), variables: variables, fetchPolicy: FetchPolicy.noCache, context: context));
+
+    _throwOnError(result);
+    return result;
+  }
+
+  void _throwOnError(QueryResult result) {
+    final exception = result.exception;
+    if (exception == null) return;
+    if (exception.graphqlErrors.isNotEmpty) throw _apiError(exception.graphqlErrors.first);
+    throw NetworkError(exception.linkException?.toString() ?? exception.toString());
+  }
+
+  static RuviaApiError _apiError(GraphQLError error) {
+    final extensions = error.extensions ?? const <String, dynamic>{};
+    final fields = (extensions["fields"] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
+    final message = error.message;
+
+    return switch (extensions["errorCode"]) {
+      "InvalidSignInCodeError" => InvalidSignInCodeError(message),
+      "TooManyRequestsError" => TooManyRequestsError(message, retryAfter: (fields["retryAfter"] as num?)?.toInt() ?? 0),
+      "InvalidRefreshTokenError" => InvalidRefreshTokenError(message),
+      "UnauthenticatedError" => UnauthenticatedError(message),
+      "ForbiddenError" => ForbiddenError(message, action: fields["action"]?.toString()),
+      "NotFoundError" => NotFoundError(message, resourceType: fields["resourceType"]?.toString(), resourceId: fields["resourceId"]?.toString()),
+      "ValidationError" => ValidationError(
+        message,
+        field: fields["field"]?.toString() ?? "",
+        reasons: [for (final reason in (fields["reasons"] as List?) ?? const []) reason.toString()],
+      ),
+      "EmailDeliveryError" => EmailDeliveryError(message),
+      final Object? errorCode => UnhandledError(message, errorCode: errorCode?.toString()),
+    };
+  }
+}
