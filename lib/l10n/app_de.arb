@@ -17,5 +17,14 @@
   "signInInvalidCode": "Dieser Code passt nicht. Bitte den Code aus der neuesten E-Mail eingeben.",
   "signInCodeResent": "Wir haben Ihnen einen neuen Code geschickt.",
   "signInResendCode": "Neuen Code senden",
-  "signInChangeEmail": "Andere E-Mail-Adresse"
+  "signInChangeEmail": "Andere E-Mail-Adresse",
+  "roleDispatcher": "Disposition",
+  "roleOperatorAdmin": "Betriebsleitung",
+  "roleDriver": "Fahrdienst",
+  "roleUndefined": "Andere Rolle",
+  "organisationKindAuthority": "Auftraggeber",
+  "organisationKindOperator": "Verkehrsunternehmen",
+  "organisationKindUndefined": "Organisation",
+  "platformRolePlatformAdmin": "Plattform-Administration",
+  "platformRoleUndefined": "Andere Plattformrolle"
 }

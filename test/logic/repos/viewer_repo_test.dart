@@ -21,15 +21,34 @@ void main() {
   tearDown(() => graphqlService.close());
 
   group("me", () {
-    test("returns the signed-in user", () async {
+    test("returns the signed-in user with their memberships", () async {
       api.answer(
         "Me",
         (_) => dataResponse({
-          "me": {"id": "u-1", "email": "christian.froh+fahrgast@googlemail.com", "name": "Paula Fahrgast"},
+          "me": {
+            "id": "u-1",
+            "email": "christian.froh+disponent@googlemail.com",
+            "name": "Anja Petersen",
+            "platformRole": null,
+            "memberships": [
+              {
+                "id": "m-1",
+                "role": "DISPATCHER",
+                "organisation": {"id": "o-1", "name": "Landkreis Elbhausen", "kind": "AUTHORITY"},
+                "tenant": {"id": "t-1", "name": "VLP"},
+              },
+            ],
+          },
         }),
       );
 
-      expect(await repo.me(), const User(id: "u-1", email: "christian.froh+fahrgast@googlemail.com", name: "Paula Fahrgast"));
+      final user = await repo.me();
+
+      expect(user.name, "Anja Petersen");
+      expect(user.platformRole, isNull);
+      expect(user.memberships.single.role, Role.dispatcher);
+      expect(user.memberships.single.organisation, const Organisation(id: "o-1", name: "Landkreis Elbhausen", kind: OrganisationKind.authority));
+      expect(user.memberships.single.tenant, const Tenant(id: "t-1", name: "VLP"));
       expect(api.requests.single.sentOperationName, "Me");
     });
   });
