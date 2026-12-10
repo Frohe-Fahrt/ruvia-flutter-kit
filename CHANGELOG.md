@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- `RuviaAreaMap` frames its areas and points above the map data's attribution, which on the web is a bar along the bottom and hid an area's lower edge.
+- On the web the mouse wheel scrolls the page around `RuviaAreaMap` instead of zooming the map as well; the zoom buttons and a double click zoom. Apps keep pinch and wheel zoom.
+
 ## 0.4.0
 
 - `RuviaAreaMap`: a map of OpenFreeMap through MapLibre (`maplibre_gl`), Positron in the light theme and Dark in the dark one, that draws service areas (`RuviaMapArea`, regular or faulty) as outlined surfaces and places (`RuviaMapPoint`) as rings, frames them, and has zoom buttons and the map data's attribution. Outlines come from the rings, so a polygon that crosses itself still shows.

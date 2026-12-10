@@ -22,7 +22,7 @@ dependencies:
   ruvia_kit:
     git:
       url: git@github.com:Frohe-Fahrt/ruvia-flutter-kit.git
-      ref: v0.4.0
+      ref: v0.4.1
 ```
 
 The app's `MainCubit` implements `RuviaMainCubit`: it holds `authRepo`, `viewerRepo` and `viewerCubit`, and `updateAuthenticated` marks the app signed in. It also does what the dashboard's `MainCubit` does: `appStarted` restores the stored session and loads the viewer, `logout` signs out, and a session that ends without a logout (`graphqlService.sessionChanges` emits null) signs the app out with a notice. `example/lib/logic/cubit/main_cubit.dart` is the template.
@@ -90,7 +90,7 @@ OneTimePasswordScreen(
 
 ## The area map
 
-`RuviaAreaMap(areas: [...], points: [...])` fills the space it is given. It draws OpenFreeMap's Positron style, Dark in the dark theme, and frames every area and point; zoom buttons sit top right, the map data's attribution bottom right. It draws no more than it is given: picking, drawing or editing areas is not part of it.
+`RuviaAreaMap(areas: [...], points: [...])` fills the space it is given. It draws OpenFreeMap's Positron style, Dark in the dark theme, and frames every area and point above the map data's attribution, bottom right; zoom buttons sit top right. On the web the mouse wheel scrolls the page, and the buttons and a double click zoom. It draws no more than it is given: picking, drawing or editing areas is not part of it.
 
 ```dart
 SizedBox(

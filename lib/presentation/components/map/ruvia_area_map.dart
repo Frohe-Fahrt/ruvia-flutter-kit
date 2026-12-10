@@ -8,17 +8,22 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 
 /// A map of OpenFreeMap (Positron, or Dark in the dark theme) that draws [areas] as
-/// outlined surfaces and [points] as rings, and frames all of them. Zoom buttons sit in
-/// its top right corner, the map data's attribution in its bottom right.
+/// outlined surfaces and [points] as rings, and frames all of them above the map data's
+/// attribution in its bottom right. Zoom buttons sit in its top right corner.
 ///
 /// It fills its constraints, so give it a size. On the web the map is
-/// maplibre-gl-js, which the plugin loads from unpkg.com.
+/// maplibre-gl-js, which the plugin loads from unpkg.com, and the mouse wheel scrolls
+/// the page around it: the buttons and a double click zoom.
 class RuviaAreaMap extends StatefulWidget {
   /// The OpenFreeMap style in the light theme.
   static const String lightStyle = "https://tiles.openfreemap.org/styles/positron";
 
   /// The OpenFreeMap style in the dark theme.
   static const String darkStyle = "https://tiles.openfreemap.org/styles/dark";
+
+  /// Whether the map runs in a browser; tests set it to see the web's map.
+  @visibleForTesting
+  static bool debugRunsOnWeb = kIsWeb;
 
   final List<RuviaMapArea> areas;
   final List<RuviaMapPoint> points;
@@ -34,7 +39,14 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const String _outlinesSource = "ruvia-area-outlines";
   static const String _pointsSource = "ruvia-points";
   static const CameraPosition _germany = CameraPosition(target: LatLng(51.16, 10.45), zoom: 5);
-  static const double _framePadding = RuviaSpacing.space8;
+  // On the web the attribution is a bar along the bottom, about 34 px high with its
+  // margin, so an area's lower edge is framed above it.
+  static const EdgeInsets _framePadding = EdgeInsets.fromLTRB(
+    RuviaSpacing.space8,
+    RuviaSpacing.space8,
+    RuviaSpacing.space8,
+    RuviaSpacing.space8 + RuviaSpacing.space4,
+  );
 
   MapLibreMapController? _controller;
   bool _styleLoaded = false;
@@ -73,6 +85,9 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
             onStyleLoadedCallback: _onStyleLoaded,
             rotateGesturesEnabled: false,
             tiltGesturesEnabled: false,
+            // In a browser the wheel would zoom the map and scroll the page at once.
+            zoomGesturesEnabled: !RuviaAreaMap.debugRunsOnWeb,
+            doubleClickZoomEnabled: true,
             compassEnabled: false,
             logoEnabled: false,
             annotationOrder: const [],
@@ -150,7 +165,9 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   Future<void> _frame(MapLibreMapController controller) async {
     final bounds = boundsOf(widget.areas, widget.points);
     if (bounds == null) return;
-    await controller.moveCamera(CameraUpdate.newLatLngBounds(bounds, left: _framePadding, top: _framePadding, right: _framePadding, bottom: _framePadding));
+    await controller.moveCamera(
+      CameraUpdate.newLatLngBounds(bounds, left: _framePadding.left, top: _framePadding.top, right: _framePadding.right, bottom: _framePadding.bottom),
+    );
   }
 
   static List<Object> _byType(Object regular, Object faulty) => [
