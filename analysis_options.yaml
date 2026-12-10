@@ -1,0 +1,19 @@
+include: package:flutter_lints/flutter.yaml
+
+formatter:
+  page_width: 160
+
+analyzer:
+  exclude:
+    - build/**
+    - example/build/**
+    - lib/l10n/ruvia_kit_localizations*.dart
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_print
+    - prefer_const_constructors
+    - prefer_final_locals
+    - require_trailing_commas
+    - unawaited_futures
