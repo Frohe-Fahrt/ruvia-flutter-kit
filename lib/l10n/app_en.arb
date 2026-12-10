@@ -59,5 +59,9 @@
   "platformRolePlatformAdmin": "Platform admin",
   "@platformRolePlatformAdmin": { "description": "Platform role: runs the RUVIA platform" },
   "platformRoleUndefined": "Other platform role",
-  "@platformRoleUndefined": { "description": "Platform role: one this version of the app does not know yet" }
+  "@platformRoleUndefined": { "description": "Platform role: one this version of the app does not know yet" },
+  "mapZoomIn": "Zoom in",
+  "@mapZoomIn": { "description": "Map: the button that zooms in" },
+  "mapZoomOut": "Zoom out",
+  "@mapZoomOut": { "description": "Map: the button that zooms out" }
 }

@@ -1,6 +1,6 @@
 # ruvia_kit
 
-The shared Flutter package of the RUVIA apps: the design system, the GraphQL client and sign-in by email code. The portal, the driver app and the passenger app use it; `example/` shows it on its own.
+The shared Flutter package of the RUVIA apps: the design system, the GraphQL client, sign-in by email code and the area map. The portal, the driver app and the passenger app use it; `example/` shows it on its own.
 
 | Part | What it gives an app |
 | --- | --- |
@@ -8,6 +8,7 @@ The shared Flutter package of the RUVIA apps: the design system, the GraphQL cli
 | GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors. |
 | Repos | `AuthRepo` (sign-in code, sign-in, sign-out) and `ViewerRepo` (`me`: the signed-in `User` with their platform role and memberships, each a `Role` in an `Organisation` of a `Tenant`). |
 | Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
+| Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty) and places to point at (`RuviaMapPoint`). |
 | Copy | `RuviaKitLocalizations`, English and German. |
 
 The kit follows the apps' Flutter conventions (`flutter-conventions-guide`), with fahrtenfinder_dashboard as the template: three cubit tiers, `mainCommon`, `Constants`, go_router. The kit has no app of its own, so its screen cubits take the app's `MainCubit` through the interface `RuviaMainCubit`, and its screens hand navigation back to the app through callbacks.
@@ -21,7 +22,7 @@ dependencies:
   ruvia_kit:
     git:
       url: git@github.com:Frohe-Fahrt/ruvia-flutter-kit.git
-      ref: v0.2.0
+      ref: v0.4.0
 ```
 
 The app's `MainCubit` implements `RuviaMainCubit`: it holds `authRepo`, `viewerRepo` and `viewerCubit`, and `updateAuthenticated` marks the app signed in. It also does what the dashboard's `MainCubit` does: `appStarted` restores the stored session and loads the viewer, `logout` signs out, and a session that ends without a logout (`graphqlService.sessionChanges` emits null) signs the app out with a notice. `example/lib/logic/cubit/main_cubit.dart` is the template.
@@ -86,6 +87,28 @@ OneTimePasswordScreen(
 - `OneTimePasswordCubit.state.codeExpiresAt` is set when a code is sent and cleared once signed in: the app's router opens the code route only while it is set, as `example/lib/config/go_router.dart` does.
 - Each app talks to its own API: `/api/portal`, `/api/driver` or `/api/passenger`. A user who may not use that API gets "This code does not match", as the API refuses the sign-in.
 - When the API refuses to refresh the session, `GraphqlService` ends it and `sessionChanges` emits null; the app's `MainCubit` signs out, and the login says the session has ended.
+
+## The area map
+
+`RuviaAreaMap(areas: [...], points: [...])` fills the space it is given. It draws OpenFreeMap's Positron style, Dark in the dark theme, and frames every area and point; zoom buttons sit top right, the map data's attribution bottom right. It draws no more than it is given: picking, drawing or editing areas is not part of it.
+
+```dart
+SizedBox(
+  height: 320,
+  child: RuviaAreaMap(
+    areas: [
+      RuviaMapArea(geometry: feature.geometry),
+      RuviaMapArea(geometry: faulty.geometry, type: RuviaMapAreaType.faulty),
+    ],
+    points: [RuviaMapPoint(latitude: 53.41, longitude: 12.03)],
+  ),
+);
+```
+
+- An area's `geometry` is a GeoJSON Polygon or MultiPolygon in WGS 84, as the API gives it. A regular area is a surface in primary with a solid outline; a faulty one is in error with a dashed outline; a point is a ring in error.
+- The outlines are drawn from the rings themselves, so a polygon that crosses itself into no area at all, which MapLibre would drop as a surface, still shows.
+- On iOS the map needs iOS 15.5 (`platform :ios, '15.5'` in the app's Podfile, and the same deployment target in Xcode). On the web it is maplibre-gl-js, which the plugin loads from unpkg.com, and the tiles come from tiles.openfreemap.org: a Content-Security-Policy must allow both.
+- Widget tests have no native map: `addTearDown(useMapPlaceholder())` from `package:ruvia_kit/testing.dart` makes every map an empty box.
 
 ## How the session works
 
