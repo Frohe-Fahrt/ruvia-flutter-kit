@@ -1,0 +1,32 @@
+# ruvia-flutter-kit
+
+The shared Flutter package of the RUVIA apps (portal, driver, passenger): the design system, the GraphQL client and sign-in by email code. Each app adds it as a git dependency pinned to a tag.
+
+## Skills
+
+| Skill | When | Install |
+| --- | --- | --- |
+| `flutter-conventions-guide:flutter-conventions-guide` | Writing or editing Dart code, ARB files or tests | `claude plugin install flutter-conventions-guide@colette-club` |
+
+Load each skill whose When fits the work before starting it, and name them in every subagent brief.
+
+## Rules
+
+- Everything in the code is English: names, docs, comments, tests, commit messages and PR descriptions. German appears only as copy in `lib/l10n/app_de.arb`.
+- RUVIA is built new. No code and no domain model come from FahrtenFinder; only the mechanics of the GraphQL client served as a template.
+- The design tokens come from the approved design system, mirrored in `design/tokens.json`. A token changes there and in `lib/config/` together; `test/config/design_tokens_test.dart` fails until both agree.
+- Widgets read colours through `RuviaColors.of(context)`, so they follow light and dark; `Palette` holds the raw values.
+- The kit talks to the RUVIA API only through `GraphqlService`, and knows nothing of it beyond the GraphQL schema.
+- `flutter analyze`, `dart format --line-length 160` and `flutter test` pass, in the kit and in `example/`, before any change is done. CI runs the same checks.
+- A release is a tag `vX.Y.Z` on `main`, with its entry in `CHANGELOG.md`. A change that breaks an app's use of the kit raises the minor version while the kit is below 1.0.
+
+## Commands
+
+```bash
+flutter pub get
+flutter gen-l10n          # after editing an ARB file; commit the generated files
+flutter analyze
+dart format --line-length 160 lib test
+flutter test
+cd example && flutter run -d ios --dart-define=RUVIA_API_URL=http://localhost:4000/api/passenger
+```

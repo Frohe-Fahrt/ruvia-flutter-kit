@@ -1,0 +1,78 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'ruvia_kit_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for German (`de`).
+class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
+  RuviaKitLocalizationsDe([String locale = 'de']) : super(locale);
+
+  @override
+  String get signInEmailTitle => 'Anmelden';
+
+  @override
+  String get signInEmailIntro => 'Geben Sie Ihre E-Mail-Adresse ein. Wir schicken Ihnen einen Code zum Anmelden.';
+
+  @override
+  String get signInEmailLabel => 'E-Mail-Adresse';
+
+  @override
+  String get signInSendCode => 'Code senden';
+
+  @override
+  String get signInInvalidEmail => 'Bitte die vollständige E-Mail-Adresse eingeben.';
+
+  @override
+  String signInTooManyRequests(int minutes) {
+    final intl.NumberFormat minutesNumberFormat = intl.NumberFormat.compact(locale: localeName);
+    final String minutesString = minutesNumberFormat.format(minutes);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Sie können in $minutesString Minuten einen neuen Code anfordern.',
+      one: 'Sie können in 1 Minute einen neuen Code anfordern.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get signInEmailNotSent => 'Wir konnten die E-Mail gerade nicht senden. Bitte versuchen Sie es gleich noch einmal.';
+
+  @override
+  String get signInNoConnection => 'Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal.';
+
+  @override
+  String get signInSessionExpired => 'Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich neu an.';
+
+  @override
+  String get signInCodeTitle => 'Code eingeben';
+
+  @override
+  String signInCodeIntro(String email, String time) {
+    return 'Wir haben einen Code an $email geschickt. Er gilt bis $time Uhr.';
+  }
+
+  @override
+  String get signInCodeLabel => 'Code';
+
+  @override
+  String get signInSubmit => 'Anmelden';
+
+  @override
+  String get signInIncompleteCode => 'Bitte alle sechs Ziffern eingeben.';
+
+  @override
+  String get signInInvalidCode => 'Dieser Code passt nicht. Bitte den Code aus der neuesten E-Mail eingeben.';
+
+  @override
+  String get signInCodeResent => 'Wir haben Ihnen einen neuen Code geschickt.';
+
+  @override
+  String get signInResendCode => 'Neuen Code senden';
+
+  @override
+  String get signInChangeEmail => 'Andere E-Mail-Adresse';
+}

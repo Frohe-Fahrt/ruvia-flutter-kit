@@ -1,0 +1,202 @@
+import "package:flutter/material.dart";
+import "package:flutter/semantics.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:ruvia_kit/ruvia_kit.dart";
+
+import "../../helpers/screen_test_harness.dart";
+
+void main() {
+  late TextEditingController controller;
+
+  setUp(() => controller = TextEditingController());
+  tearDown(() => controller.dispose());
+
+  group("RuviaField", () {
+    testWidgets("shows its label above the field, in caption and ink-muted", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "E-Mail-Adresse", controller: controller),
+        ),
+      );
+
+      final label = find.text("E-Mail-Adresse");
+      expect(tester.getBottomLeft(label).dy, lessThanOrEqualTo(tester.getTopLeft(find.byType(TextField)).dy));
+      expect(tester.widget<Text>(label).style!.color, RuviaColors.light.inkMuted);
+      expect(tester.widget<Text>(label).style!.fontSize, 12);
+    });
+
+    testWidgets("is 48 high", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "E-Mail-Adresse", controller: controller),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(TextField)).height, 48);
+    });
+
+    testWidgets("names the field by its label for screen readers", (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "E-Mail-Adresse", controller: controller),
+        ),
+      );
+
+      expect(find.bySemanticsLabel("E-Mail-Adresse"), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets("shows an error below the field in error-text", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller, errorText: "Dieser Code passt nicht."),
+        ),
+      );
+
+      final error = find.text("Dieser Code passt nicht.");
+      final box = find.byType(TextField);
+      expect(error, findsOneWidget);
+      expect(tester.widget<Text>(error).style!.color, RuviaColors.light.errorText);
+      expect(tester.getTopLeft(error).dx, tester.getTopLeft(box).dx, reason: "flush left, like the label");
+      expect(tester.getTopLeft(error).dy, tester.getBottomLeft(box).dy + 4);
+      expect(tester.getSize(box).height, 48, reason: "the error adds no room inside the box");
+    });
+
+    testWidgets("lets a screen reader read out its error as it appears", (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller, errorText: "Dieser Code passt nicht."),
+        ),
+      );
+
+      final field = tester.getSemantics(find.byType(TextField));
+      expect(field, isSemantics(label: "Code\nDieser Code passt nicht.", isTextField: true, isLiveRegion: true));
+      expect(field.getSemanticsData().validationResult, SemanticsValidationResult.invalid);
+      semantics.dispose();
+    });
+
+    testWidgets("tells a screen reader it is valid without an error", (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller),
+        ),
+      );
+
+      expect(tester.getSemantics(find.byType(TextField)).getSemanticsData().validationResult, isNot(SemanticsValidationResult.invalid));
+      semantics.dispose();
+    });
+
+    testWidgets("turns its border red with an error", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller, errorText: "Dieser Code passt nicht."),
+        ),
+      );
+
+      final decorator = tester.widget<InputDecorator>(find.byType(InputDecorator));
+      expect(decorator.decoration.error, isNotNull);
+    });
+
+    testWidgets("shows its helper below the field in ink-muted", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller, helperText: "Wir haben Ihnen einen neuen Code geschickt."),
+        ),
+      );
+
+      expect(tester.widget<Text>(find.text("Wir haben Ihnen einen neuen Code geschickt.")).style!.color, RuviaColors.light.inkMuted);
+      expect(tester.widget<InputDecorator>(find.byType(InputDecorator)).decoration.error, isNull);
+    });
+
+    testWidgets("shows the validator's error on validate, and hides it once the input is valid", (tester) async {
+      final formKey = GlobalKey<FormState>();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: Form(
+            key: formKey,
+            child: RuviaField(label: "Code", controller: controller, validator: (code) => code!.length == 6 ? null : "Sechs Ziffern"),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), "123");
+      expect(formKey.currentState!.validate(), isFalse);
+      await tester.pump();
+      expect(find.text("Sechs Ziffern"), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), "123456");
+      await tester.pump();
+      expect(find.text("Sechs Ziffern"), findsNothing);
+    });
+
+    testWidgets("validates what the controller holds, also after it was cleared", (tester) async {
+      final formKey = GlobalKey<FormState>();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: Form(
+            key: formKey,
+            child: RuviaField(label: "Code", controller: controller, validator: (code) => code!.isEmpty ? "Leer" : null),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), "123");
+      controller.clear();
+
+      expect(formKey.currentState!.validate(), isFalse);
+    });
+
+    testWidgets("reports what is typed", (tester) async {
+      final typed = <String>[];
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Code", controller: controller, onChanged: typed.add),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), "123");
+
+      expect(typed, ["123"]);
+      expect(controller.text, "123");
+    });
+
+    testWidgets("shows its icon in ink-muted at 20", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Adresse", controller: controller, icon: Icons.search),
+        ),
+      );
+
+      expect(tester.widget<Icon>(find.byIcon(Icons.search)).size, 20);
+      final iconColor = IconTheme.of(tester.element(find.byIcon(Icons.search))).color;
+      expect(iconColor, RuviaColors.light.inkMuted);
+    });
+  });
+}

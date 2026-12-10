@@ -1,0 +1,19 @@
+include: package:flutter_lints/flutter.yaml
+
+formatter:
+  page_width: 160
+
+analyzer:
+  exclude:
+    - build/**
+    - ios/**
+    - web/**
+
+linter:
+  rules:
+    always_declare_return_types: true
+    avoid_print: true
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    require_trailing_commas: true
+    unawaited_futures: true
