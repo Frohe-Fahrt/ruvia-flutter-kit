@@ -18,6 +18,7 @@ Load each skill whose When fits the work before starting it, and name them in ev
 - Widgets read colours through `RuviaColors.of(context)`, so they follow light and dark; `Palette` holds the raw values.
 - The kit talks to the RUVIA API only through `GraphqlService`, and knows nothing of it beyond the GraphQL schema.
 - The structure follows fahrtenfinder_dashboard, the template of the RUVIA Flutter apps: repos over the one `GraphqlService`, the core cubit `ViewerCubit`, screen cubits that take only `mainCubit`. The kit's screen cubits reach the app's `MainCubit` through `RuviaMainCubit`; its screens navigate only through the callbacks the app passes in. `example/` is built like an app (`mainCommon`, `Constants`, `MainCubit`, go_router).
+- Every app starts through `startRuviaApp(RuviaApiEnvironment.fromParameter(flavor, audience: ...))` in its `mainCommon`; the API addresses of the flavors live only in `RuviaApiEnvironment`.
 - `flutter analyze`, `dart format --line-length 160` and `flutter test` pass, in the kit and in `example/`, before any change is done. CI runs the same checks.
 - A release is a tag `vX.Y.Z` on `main`, with its entry in `CHANGELOG.md`. A change that breaks an app's use of the kit raises the minor version while the kit is below 1.0.
 

@@ -1,5 +1,5 @@
-import "package:ruvia_kit_example/config/api_environment.dart";
+import "package:ruvia_kit/ruvia_kit.dart";
 
 class Constants {
-  static ApiEnvironment? apiEnvironment;
+  static RuviaApiEnvironment? apiEnvironment;
 }

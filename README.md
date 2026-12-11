@@ -22,21 +22,17 @@ dependencies:
   ruvia_kit:
     git:
       url: git@github.com:Frohe-Fahrt/ruvia-flutter-kit.git
-      ref: v0.4.2
+      ref: v0.6.0
 ```
 
 The app's `MainCubit` implements `RuviaMainCubit`: it holds `authRepo`, `viewerRepo` and `viewerCubit`, and `updateAuthenticated` marks the app signed in. It also does what the dashboard's `MainCubit` does: `appStarted` restores the stored session and loads the viewer, `logout` signs out, and a session that ends without a logout (`graphqlService.sessionChanges` emits null) signs the app out with a notice. `example/lib/logic/cubit/main_cubit.dart` is the template.
 
-`mainCommon` sets the API before it creates the one `GraphqlService`, then provides the cubits in tier order:
+`mainCommon` starts the app through the kit, which creates the one `GraphqlService`, then provides the cubits in tier order:
 
 ```dart
 Future<void> mainCommon({required String flavor}) async {
-  Constants.apiEnvironment = ApiEnvironment.fromParameter(flavor);
-  RuviaConstants.apiBaseUrl = Constants.apiEnvironment!.apiBaseUrl;
-
-  WidgetsFlutterBinding.ensureInitialized();
-
-  final GraphqlService graphqlService = GraphqlService();
+  Constants.apiEnvironment = RuviaApiEnvironment.fromParameter(flavor, audience: RuviaAudience.driver);
+  final GraphqlService graphqlService = startRuviaApp(Constants.apiEnvironment!);
   final AuthRepo authRepo = AuthRepo(graphqlService);
   final ViewerRepo viewerRepo = ViewerRepo(graphqlService);
 
@@ -85,8 +81,24 @@ OneTimePasswordScreen(
 
 - `LoginScreen` sends the code, sets up the `OneTimePasswordCubit` and calls `onCodeSent`. `OneTimePasswordScreen` signs in, loads the viewer into the `ViewerCubit`, calls `mainCubit.updateAuthenticated(value: true)`, then `onSignedIn`.
 - `OneTimePasswordCubit.state.codeExpiresAt` is set when a code is sent and cleared once signed in: the app's router opens the code route only while it is set, as `example/lib/config/go_router.dart` does.
-- Each app talks to its own API: `/api/portal`, `/api/driver` or `/api/passenger`. A user who may not use that API gets "This code does not match", as the API refuses the sign-in.
+- Each app talks to its own API: `/api/portal`, `/api/driver` or `/api/passenger`. A user who may not use that API gets no email, and a code typed anyway gets "This code does not match": the API does not tell whether an account exists.
 - When the API refuses to refresh the session, `GraphqlService` ends it and `sessionChanges` emits null; the app's `MainCubit` signs out, and the login says the session has ended.
+
+## Starting an app
+
+Every RUVIA app starts the same way, so the address of its API and the order of its first steps live here once.
+
+- **Flavors.** An entry file per flavor calls `mainCommon(flavor: ...)` and nothing else: `main_stg.dart` passes `"stg"`, `main_prod.dart` `"prod"`, and a development entry `"local"`. `RuviaFlavor.fromParameter` refuses any other name. The mobile apps build the native flavors `stg` and `prod` (Android `productFlavors`, iOS schemes of the same names): `flutter run --flavor stg --target lib/main_stg.dart`.
+- **Environment.** `RuviaApiEnvironment.fromParameter(flavor, audience: ...)` gives the API of the app's audience (`RuviaAudience.portal`, `driver` or `passenger`):
+
+  | Flavor | API |
+  | --- | --- |
+  | `local` | `http://localhost:4000/api/<audience>` |
+  | `stg` | `https://ruvia-api-stg.fly.dev/api/<audience>` |
+  | `prod` | none yet: the build names it with `--dart-define=RUVIA_API_URL=<url>`, or stops at startup |
+
+  `--dart-define=RUVIA_API_URL=<url>` overrides the address for every flavor, for example a staging build against a local API. The Android emulator reaches the developer's machine at `10.0.2.2`, not `localhost`.
+- **Startup order.** `startRuviaApp(environment)` comes first in `mainCommon`: it reads the address (a production build without one stops here), points the kit at it, gives the web build addresses without a `#`, initialises the Flutter binding and returns the `GraphqlService` every repo is made with. An app that used `usePathUrlStrategy` itself drops that call.
 
 ## The area map
 

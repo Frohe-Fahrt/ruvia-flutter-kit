@@ -2,7 +2,6 @@ import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_localizations/flutter_localizations.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
-import "package:ruvia_kit_example/config/api_environment.dart";
 import "package:ruvia_kit_example/config/app_routes.dart";
 import "package:ruvia_kit_example/config/constants.dart";
 import "package:ruvia_kit_example/config/go_router.dart";
@@ -11,12 +10,8 @@ import "package:ruvia_kit_example/logic/cubit/main_cubit.dart";
 import "package:ruvia_kit_example/logic/services/bloc_observer.dart";
 
 Future<void> mainCommon({required String flavor}) async {
-  Constants.apiEnvironment = ApiEnvironment.fromParameter(flavor);
-  RuviaConstants.apiBaseUrl = Constants.apiEnvironment!.apiBaseUrl;
-
-  WidgetsFlutterBinding.ensureInitialized();
-
-  final GraphqlService graphqlService = GraphqlService();
+  Constants.apiEnvironment = RuviaApiEnvironment.fromParameter(flavor, audience: RuviaAudience.passenger);
+  final GraphqlService graphqlService = startRuviaApp(Constants.apiEnvironment!);
   final AuthRepo authRepo = AuthRepo(graphqlService);
   final ViewerRepo viewerRepo = ViewerRepo(graphqlService);
 
