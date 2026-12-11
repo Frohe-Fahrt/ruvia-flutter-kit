@@ -79,5 +79,7 @@
   "placePickerClose": "Close",
   "@placePickerClose": { "description": "PlacePicker: button that closes it without a place" },
   "placePickerZoomIn": "Zoom in closer to choose a place.",
-  "@placePickerZoomIn": { "description": "PlacePicker: the map shows too much for one address" }
+  "@placePickerZoomIn": { "description": "PlacePicker: the map shows too much for one address" },
+  "shellNavigation": "Main navigation",
+  "@shellNavigation": { "description": "AppShell: what a screen reader calls the navigation in the bar on top" }
 }

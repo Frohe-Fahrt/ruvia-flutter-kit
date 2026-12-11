@@ -1,15 +1,16 @@
 # ruvia_kit
 
-The shared Flutter package of the RUVIA apps: the design system, the GraphQL client, sign-in by email code, the area map and the address field. The portal, the driver app and the passenger app use it; `example/` shows it on its own.
+The shared Flutter package of the RUVIA apps: the design system, the GraphQL client, sign-in by email code, the area map, the address field and the frame of a signed-in app. The portal, the driver app and the passenger app use it; `example/` shows it on its own.
 
 | Part | What it gives an app |
 | --- | --- |
-| Design system | `themeData` and `darkThemeData`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, the components `Spinner`, `RuviaButton`, `RuviaField` and `RuviaLogo`, and `emailBreakingOnlyBeforeAt`, which keeps an email in a text from wrapping anywhere but before its "@". |
+| Design system | `themeData` and `darkThemeData`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, the components `Spinner`, `RuviaButton`, `RuviaField`, `RuviaCard`, `RuviaStopDot` and `RuviaLogo`, and `emailBreakingOnlyBeforeAt`, which keeps an email in a text from wrapping anywhere but before its "@". |
 | GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors (`RuviaApiError`, one class per error code the API answers with). |
 | Repos | `AuthRepo` (sign-in code, sign-in, sign-out) and `ViewerRepo` (`me`: the signed-in `User` with their roles; a `Role` is platform admin, dispatcher or driver, and a passenger has none). |
 | Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
 | Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty), places to point at (`RuviaMapPoint`) and a trip's pick-up and drop-off (`RuviaMapMarker`). |
 | Address field | `RuviaAddressField`: finds a `RuviaPlace` as the user types its address, or on `RuviaPlacePicker`, a map with a pin; both ask the app's `RuviaAddressSearch`. |
+| App frame | `RuviaAppShell`: the parts of a signed-in app and the navigation between them, at the bottom on a phone and on top in a wider window. `RuviaPage`: a page inside it, with its main action pinned to the bottom on a phone. |
 | Copy | `RuviaKitLocalizations`, English and German. |
 
 The kit follows the apps' Flutter conventions (`flutter-conventions-guide`), with fahrtenfinder_dashboard as the template: three cubit tiers, `mainCommon`, `Constants`, go_router. The kit has no app of its own, so its screen cubits take the app's `MainCubit` through the interface `RuviaMainCubit`, and its screens hand navigation back to the app through callbacks.
@@ -23,7 +24,7 @@ dependencies:
   ruvia_kit:
     git:
       url: git@github.com:Frohe-Fahrt/ruvia-flutter-kit.git
-      ref: v0.6.0
+      ref: v0.8.0
 ```
 
 The app's `MainCubit` implements `RuviaMainCubit`: it holds `authRepo`, `viewerRepo` and `viewerCubit`, and `updateAuthenticated` marks the app signed in. It also does what the dashboard's `MainCubit` does: `appStarted` restores the stored session and loads the viewer, `logout` signs out, and a session that ends without a logout (`graphqlService.sessionChanges` emits null) signs the app out with a notice. `example/lib/logic/cubit/main_cubit.dart` is the template.

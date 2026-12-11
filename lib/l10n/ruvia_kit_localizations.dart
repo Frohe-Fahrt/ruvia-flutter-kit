@@ -313,6 +313,12 @@ abstract class RuviaKitLocalizations {
   /// In en, this message translates to:
   /// **'Zoom in closer to choose a place.'**
   String get placePickerZoomIn;
+
+  /// AppShell: what a screen reader calls the navigation in the bar on top
+  ///
+  /// In en, this message translates to:
+  /// **'Main navigation'**
+  String get shellNavigation;
 }
 
 class _RuviaKitLocalizationsDelegate extends LocalizationsDelegate<RuviaKitLocalizations> {
