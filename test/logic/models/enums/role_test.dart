@@ -13,7 +13,7 @@ void main() {
     });
 
     test("reads a value it does not know as undefined", () {
-      expect(Role.fromString("OPERATOR_ADMIN"), Role.undefined);
+      expect(Role.fromString("AUDITOR"), Role.undefined);
     });
   });
 
