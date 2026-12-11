@@ -22,11 +22,6 @@
   "roleDispatcher": "Disposition in der Leitstelle",
   "roleDriver": "Fahrdienst",
   "roleUndefined": "Andere Rolle",
-  "organisationKindAuthority": "Auftraggeber",
-  "organisationKindOperator": "Verkehrsunternehmen",
-  "organisationKindUndefined": "Organisation",
-  "platformRolePlatformAdmin": "Plattform-Administration",
-  "platformRoleUndefined": "Andere Plattformrolle",
   "mapZoomIn": "Vergrößern",
   "mapZoomOut": "Verkleinern"
 }

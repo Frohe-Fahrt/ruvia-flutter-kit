@@ -89,21 +89,6 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
   String get roleUndefined => 'Andere Rolle';
 
   @override
-  String get organisationKindAuthority => 'Auftraggeber';
-
-  @override
-  String get organisationKindOperator => 'Verkehrsunternehmen';
-
-  @override
-  String get organisationKindUndefined => 'Organisation';
-
-  @override
-  String get platformRolePlatformAdmin => 'Plattform-Administration';
-
-  @override
-  String get platformRoleUndefined => 'Andere Plattformrolle';
-
-  @override
   String get mapZoomIn => 'Vergrößern';
 
   @override

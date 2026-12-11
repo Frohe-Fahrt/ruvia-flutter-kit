@@ -148,10 +148,14 @@ void main() {
     });
 
     test("NotFoundError with the resource", () async {
-      api.answer("Me", (_) => errorResponse("NotFoundError", fields: {"resourceType": "Tenant", "resourceId": "t-1"}));
+      api.answer("Me", (_) => errorResponse("NotFoundError", fields: {"resourceType": "OnDemandService", "resourceId": "s-1"}));
       await expectLater(
         service.performQuery(_meQuery),
-        throwsA(isA<NotFoundError>().having((error) => error.resourceType, "resourceType", "Tenant").having((error) => error.resourceId, "resourceId", "t-1")),
+        throwsA(
+          isA<NotFoundError>()
+              .having((error) => error.resourceType, "resourceType", "OnDemandService")
+              .having((error) => error.resourceId, "resourceId", "s-1"),
+        ),
       );
     });
 

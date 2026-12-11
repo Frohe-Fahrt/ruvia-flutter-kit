@@ -224,36 +224,6 @@ abstract class RuviaKitLocalizations {
   /// **'Other role'**
   String get roleUndefined;
 
-  /// Organisation kind: the transport authority that orders the service
-  ///
-  /// In en, this message translates to:
-  /// **'Authority'**
-  String get organisationKindAuthority;
-
-  /// Organisation kind: the transport company that runs the trips
-  ///
-  /// In en, this message translates to:
-  /// **'Operator'**
-  String get organisationKindOperator;
-
-  /// Organisation kind: one this version of the app does not know yet
-  ///
-  /// In en, this message translates to:
-  /// **'Organisation'**
-  String get organisationKindUndefined;
-
-  /// Platform role: runs the RUVIA platform
-  ///
-  /// In en, this message translates to:
-  /// **'Platform admin'**
-  String get platformRolePlatformAdmin;
-
-  /// Platform role: one this version of the app does not know yet
-  ///
-  /// In en, this message translates to:
-  /// **'Other platform role'**
-  String get platformRoleUndefined;
-
   /// Map: the button that zooms in
   ///
   /// In en, this message translates to:
