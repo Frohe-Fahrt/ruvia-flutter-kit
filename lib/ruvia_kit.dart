@@ -2,6 +2,7 @@
 library;
 
 export "config/palette.dart";
+export "config/ruvia_api_environment.dart";
 export "config/ruvia_colors.dart";
 export "config/ruvia_constants.dart";
 export "config/ruvia_dimensions.dart";
@@ -15,6 +16,8 @@ export "logic/cubit/ruvia_main_cubit.dart";
 export "logic/cubit/viewer_cubit.dart";
 export "logic/exceptions.dart";
 export "logic/models/enums/role.dart";
+export "logic/models/enums/ruvia_audience.dart";
+export "logic/models/enums/ruvia_flavor.dart";
 export "logic/models/enums/sign_in_error_type.dart";
 export "logic/models/session.dart";
 export "logic/models/user.dart";
