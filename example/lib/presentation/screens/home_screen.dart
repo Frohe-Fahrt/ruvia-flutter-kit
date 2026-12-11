@@ -5,7 +5,7 @@ import "package:ruvia_kit_example/config/demo_area.dart";
 import "package:ruvia_kit_example/l10n/app_localizations.dart";
 import "package:ruvia_kit_example/logic/cubit/main_cubit.dart";
 
-/// Who is signed in, a demo service area on the map, and signing out.
+/// Who is signed in and in which roles, a demo service area on the map, and signing out.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -41,8 +41,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       final viewer = viewerState.viewer;
                       if (viewer == null) return const Align(alignment: Alignment.centerLeft, child: Spinner.inline());
 
+                      final lines = [
+                        viewer.name ?? "",
+                        viewer.email,
+                        if (viewer.roles.isNotEmpty) [for (final role in viewer.roles) role.getName(context)].join(", "),
+                      ];
+
                       return Text(
-                        "${viewer.name ?? ""}\n${viewer.email}",
+                        lines.join("\n"),
                         key: const Key("homeViewer"),
                         style: textTheme.bodyLarge?.copyWith(color: colors.inkMuted),
                       );
