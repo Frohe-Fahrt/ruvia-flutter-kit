@@ -82,6 +82,7 @@ Each has a test in Task 2.
 ### Task 5: final review
 
 - [ ] Round 1 reviews the whole branch with `engineering-review:review-companion`; each later round reviews `git diff <last-reviewed-sha>..HEAD` with the earlier rulings as standing decisions. Every red and orange finding is fixed test-first or ruled on in the ledger. The review ends when a round is clean. Record here the commit each round reviewed up to.
+- Round 1 reviewed up to `ab1581b`: no red finding, one orange (the pull request has to name its consumers; closed by the description of pull request 12), two yellow and one question, each ruled on or deferred in the pull request's thread. Nothing was committed after it, so the round is the last.
 
 ### Task 6: pull request
 
