@@ -5,15 +5,25 @@ import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/presentation/components/ruvia_logo.dart";
 
 /// The page of a sign-in step: the logo, a title, what to do, an optional notice, the
-/// field and the buttons, at most 480 wide.
+/// field and the buttons, at most 480 wide. [introSemanticsLabel] is what a screen reader
+/// reads in place of [intro], when the two differ.
 class AuthStepLayout extends StatelessWidget {
   final String title;
   final String intro;
+  final String? introSemanticsLabel;
   final String? notice;
   final Widget field;
   final List<Widget> actions;
 
-  const AuthStepLayout({super.key, required this.title, required this.intro, required this.field, required this.actions, this.notice});
+  const AuthStepLayout({
+    super.key,
+    required this.title,
+    required this.intro,
+    required this.field,
+    required this.actions,
+    this.notice,
+    this.introSemanticsLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +57,11 @@ class AuthStepLayout extends StatelessWidget {
                           const SizedBox(height: RuviaSpacing.space12),
                           Text(title, style: textTheme.headlineSmall),
                           const SizedBox(height: RuviaSpacing.space2),
-                          Text(intro, style: textTheme.bodyLarge?.copyWith(color: colors.inkMuted)),
+                          Text(
+                            intro,
+                            semanticsLabel: introSemanticsLabel,
+                            style: textTheme.bodyLarge?.copyWith(color: colors.inkMuted),
+                          ),
                           const SizedBox(height: RuviaSpacing.space6),
                           if (notice != null) ...[
                             DecoratedBox(

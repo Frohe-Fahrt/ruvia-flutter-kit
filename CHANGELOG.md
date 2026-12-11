@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+The app shell every RUVIA app starts from, for the driver and passenger apps of RUVIA Fundament 7.
+
+- `RuviaFlavor` (`local`, `stg`, `prod`) names a build; `RuviaFlavor.fromParameter` refuses a name it does not know.
+- `RuviaAudience` (`portal`, `driver`, `passenger`) names the API an app talks to.
+- `RuviaApiEnvironment.fromParameter(flavor, audience: ...)` gives the API's address: local `http://localhost:4000/api/<audience>`, staging `https://ruvia-api-stg.fly.dev/api/<audience>`, production only from `--dart-define=RUVIA_API_URL`, which overrides every flavor. It takes the place of each app's own `ApiEnvironment`.
+- `startRuviaApp(environment)` runs the startup in one order: the address (a production build without one stops), `RuviaConstants.apiBaseUrl`, path URLs on the web, the Flutter binding, and the app's one `GraphqlService`.
+- `emailBreakingOnlyBeforeAt(email)` lets an email in a text wrap only before its "@", never after a hyphen inside it. The code step of sign-in uses it, and `AuthStepLayout` takes an `introSemanticsLabel` so a screen reader reads the address as typed.
+- Nothing is removed: an app on 0.5.0 keeps working. One that moves to `startRuviaApp` drops its own `usePathUrlStrategy` call.
+
 ## 0.5.0
 
 Breaking: a RUVIA installation serves one customer with one transport operator, so the kit knows no tenant, organisation or membership any more. It needs the API of RUVIA Fundament 11, whose `me` answers with `roles`.

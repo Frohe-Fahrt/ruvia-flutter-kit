@@ -16,7 +16,7 @@ import "package:ruvia_kit/logic/services/session_store.dart";
 /// the refresh token, the session ends: [sessionChanges] emits null and the request
 /// throws [SessionExpiredError].
 ///
-/// It sends to [RuviaConstants.apiBaseUrl], which the app sets before creating it.
+/// It sends to [RuviaConstants.apiBaseUrl], which `startRuviaApp` sets before creating it.
 class GraphqlService {
   final SessionStore sessionStore;
 
@@ -51,7 +51,7 @@ class GraphqlService {
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
     final apiBaseUrl = RuviaConstants.apiBaseUrl;
-    if (apiBaseUrl == null) throw StateError("Set RuviaConstants.apiBaseUrl in mainCommon before creating the GraphqlService.");
+    if (apiBaseUrl == null) throw StateError("Start the app with startRuviaApp, which sets RuviaConstants.apiBaseUrl, before creating the GraphqlService.");
 
     _client = GraphQLClient(
       link: HttpLink(apiBaseUrl, httpClient: httpClient),

@@ -6,6 +6,7 @@ import "package:ruvia_kit/config/ruvia_text_styles.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 import "package:ruvia_kit/logic/cubit/auth/one_time_password_cubit.dart";
 import "package:ruvia_kit/presentation/components/auth/auth_step_layout.dart";
+import "package:ruvia_kit/presentation/components/email_line_breaks.dart";
 import "package:ruvia_kit/presentation/components/ruvia_button.dart";
 import "package:ruvia_kit/presentation/components/ruvia_field.dart";
 
@@ -74,7 +75,8 @@ class _OneTimePasswordScreenState extends State<OneTimePasswordScreen> {
           child: AutofillGroup(
             child: AuthStepLayout(
               title: l10n.signInCodeTitle,
-              intro: l10n.signInCodeIntro(oneTimePasswordState.email, validUntil),
+              intro: l10n.signInCodeIntro(emailBreakingOnlyBeforeAt(oneTimePasswordState.email), validUntil),
+              introSemanticsLabel: l10n.signInCodeIntro(oneTimePasswordState.email, validUntil),
               field: RuviaField(
                 key: const Key("oneTimePasswordCodeField"),
                 label: l10n.signInCodeLabel,

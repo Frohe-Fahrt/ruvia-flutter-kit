@@ -2,6 +2,7 @@
 library;
 
 export "config/palette.dart";
+export "config/ruvia_api_environment.dart";
 export "config/ruvia_colors.dart";
 export "config/ruvia_constants.dart";
 export "config/ruvia_dimensions.dart";
@@ -15,14 +16,18 @@ export "logic/cubit/ruvia_main_cubit.dart";
 export "logic/cubit/viewer_cubit.dart";
 export "logic/exceptions.dart";
 export "logic/models/enums/role.dart";
+export "logic/models/enums/ruvia_audience.dart";
+export "logic/models/enums/ruvia_flavor.dart";
 export "logic/models/enums/sign_in_error_type.dart";
 export "logic/models/session.dart";
 export "logic/models/user.dart";
 export "logic/repos/auth_repo.dart";
 export "logic/repos/viewer_repo.dart";
 export "logic/services/graphql_service.dart";
+export "logic/services/ruvia_startup.dart";
 export "logic/services/session_store.dart";
 export "presentation/components/auth/auth_step_layout.dart";
+export "presentation/components/email_line_breaks.dart";
 export "presentation/components/map/ruvia_area_map.dart";
 export "presentation/components/map/ruvia_map_area.dart";
 export "presentation/components/ruvia_button.dart";
