@@ -57,6 +57,37 @@ void main() {
       expect(map.doubleClickZoomEnabled, isTrue);
     });
 
+    testWidgets("zooms with the mouse wheel in a browser when it fills the screen, and has square corners", (tester) async {
+      RuviaAreaMap.debugRunsOnWeb = true;
+      addTearDown(() => RuviaAreaMap.debugRunsOnWeb = false);
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(fillsScreen: true)));
+
+      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).zoomGesturesEnabled, isTrue);
+      expect(tester.widget<ClipRRect>(find.byType(ClipRRect).first).borderRadius, BorderRadius.zero);
+    });
+
+    testWidgets("has rounded corners inside a page", (tester) async {
+      await pumpComponent(tester, sized(const RuviaAreaMap()));
+
+      expect(tester.widget<ClipRRect>(find.byType(ClipRRect).first).borderRadius, BorderRadius.circular(RuviaRadius.md));
+    });
+
+    testWidgets("starts over Germany", (tester) async {
+      await pumpComponent(tester, sized(const RuviaAreaMap()));
+
+      final map = tester.widget<MapLibreMap>(find.byType(MapLibreMap));
+      expect(map.initialCameraPosition, const CameraPosition(target: LatLng(51.16, 10.45), zoom: 5));
+      expect(map.trackCameraPosition, isFalse);
+      expect(map.onCameraIdle, isNull);
+    });
+
+    testWidgets("starts at its center, at street level", (tester) async {
+      await pumpComponent(tester, sized(const RuviaAreaMap(center: RuviaMapPoint(latitude: 53.3268, longitude: 11.4999))));
+
+      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).initialCameraPosition, const CameraPosition(target: LatLng(53.3268, 11.4999), zoom: 16));
+    });
+
     testWidgets("has zoom buttons named in German", (tester) async {
       await pumpComponent(tester, sized(const RuviaAreaMap()));
 
@@ -117,7 +148,8 @@ void main() {
     testWidgets("draws the areas as surfaces, their rings as outlines and the points as rings", (tester) async {
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(areas: [parchim, bowTie], points: [crossing]));
 
-      expect(platform.sources.keys, unorderedEquals(["ruvia-areas", "ruvia-area-outlines", "ruvia-points"]));
+      expect(platform.sources.keys, unorderedEquals(["ruvia-areas", "ruvia-area-outlines", "ruvia-points", "ruvia-markers"]));
+      expect(platform.sources["ruvia-markers"]!["features"], isEmpty);
       expect(platform.sources["ruvia-areas"], areasFeatureCollection([parchim, bowTie]));
       expect((platform.sources["ruvia-area-outlines"]!["features"] as List).map((feature) => feature["geometry"]["type"]), ["LineString", "LineString"]);
       expect(platform.layers["ruvia-areas-fill"]!.sourceId, "ruvia-areas");
@@ -159,6 +191,106 @@ void main() {
         32.0,
         64.0,
       ]);
+    });
+
+    testWidgets("marks a pick-up in green and a drop-off in ink with a centre and a ring in the surface colour", (tester) async {
+      const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
+      const dropOff = RuviaMapMarker(latitude: 53.2797, longitude: 11.5647, type: RuviaMapMarkerType.dropOff);
+
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [pickUp, dropOff]));
+
+      expect(platform.sources["ruvia-markers"], markersFeatureCollection([pickUp, dropOff]));
+      expect((platform.sources["ruvia-markers"]!["features"] as List).map((feature) => feature["properties"]["type"]), ["pickUp", "dropOff"]);
+      expect(platform.layers["ruvia-markers"]!.sourceId, "ruvia-markers");
+      expect(platform.layers["ruvia-markers"]!.properties["circle-color"], [
+        "match",
+        ["get", "type"],
+        "dropOff",
+        "#1d2b4f",
+        "#2f9a74",
+      ]);
+      expect(platform.layers["ruvia-markers"]!.properties["circle-radius"], 7);
+      expect(platform.layers["ruvia-markers"]!.properties["circle-stroke-color"], "#f9fafc");
+      expect(platform.layers["ruvia-markers-centre"]!.filter, [
+        "==",
+        ["get", "type"],
+        "dropOff",
+      ]);
+      expect(platform.layers["ruvia-markers-centre"]!.properties["circle-color"], "#f9fafc");
+    });
+
+    testWidgets("frames a trip's pick-up and drop-off together", (tester) async {
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(
+          markers: [
+            RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp),
+            RuviaMapMarker(latitude: 53.2797, longitude: 11.5647, type: RuviaMapMarkerType.dropOff),
+          ],
+        ),
+      );
+
+      expect(platform.cameraMoves.last, [
+        "newLatLngBounds",
+        [
+          [closeTo(53.2797, 1e-9), closeTo(11.4999, 1e-9)],
+          [closeTo(53.3268, 1e-9), closeTo(11.5647, 1e-9)],
+        ],
+        32.0,
+        32.0,
+        32.0,
+        64.0,
+      ]);
+    });
+
+    testWidgets("frames a single place at street level", (tester) async {
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(markers: [RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp)]),
+      );
+
+      expect(platform.cameraMoves.last, [
+        "newLatLngZoom",
+        [closeTo(53.3268, 1e-9), closeTo(11.4999, 1e-9)],
+        16.0,
+      ]);
+    });
+
+    testWidgets("shows new markers without a new style, and frames them", (tester) async {
+      const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
+      const dropOff = RuviaMapMarker(latitude: 53.2797, longitude: 11.5647, type: RuviaMapMarkerType.dropOff);
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [pickUp]));
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(markers: [pickUp, dropOff])));
+      await tester.pumpAndSettle();
+
+      expect(platform.sources["ruvia-markers"], markersFeatureCollection([pickUp, dropOff]));
+      expect(platform.cameraMoves.last.first, "newLatLngBounds");
+    });
+
+    testWidgets("says where its centre is, and its zoom, whenever it comes to rest", (tester) async {
+      final centres = <RuviaMapPoint>[];
+      final zooms = <double>[];
+      final platform = await pumpLoadedMap(
+        tester,
+        RuviaAreaMap(
+          onCenterIdle: (center, zoom) {
+            centres.add(center);
+            zooms.add(zoom);
+          },
+        ),
+      );
+
+      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).trackCameraPosition, isTrue);
+      platform.restCamera(const CameraPosition(target: LatLng(53.3268, 11.4999), zoom: 16));
+      platform.restCamera(const CameraPosition(target: LatLng(53.2797, 11.5647), zoom: 15));
+      await tester.pump();
+
+      expect(centres.map((centre) => [centre.latitude, centre.longitude]), [
+        [closeTo(53.3268, 1e-9), closeTo(11.4999, 1e-9)],
+        [closeTo(53.2797, 1e-9), closeTo(11.5647, 1e-9)],
+      ]);
+      expect(zooms, [16, 15]);
     });
 
     testWidgets("stays on its first view without areas and points", (tester) async {

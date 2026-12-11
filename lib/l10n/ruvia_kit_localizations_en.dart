@@ -93,4 +93,43 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
 
   @override
   String get mapZoomOut => 'Zoom out';
+
+  @override
+  String get addressSearchNoConnection => 'No connection. Please check your internet and try again.';
+
+  @override
+  String get addressSearchUnavailable => 'The address search is not answering just now. Please try again in a moment.';
+
+  @override
+  String get addressSearchOutsideArea => 'There is no address near here.';
+
+  @override
+  String get addressSearchFailed => 'The search did not work. Please try again.';
+
+  @override
+  String get addressFieldSearching => 'Searching …';
+
+  @override
+  String get addressFieldNoMatch => 'No address matches. Please check the spelling, or choose the place on the map.';
+
+  @override
+  String get addressFieldSuggestions => 'Addresses found';
+
+  @override
+  String get addressFieldPickOnMap => 'Choose on the map';
+
+  @override
+  String get placePickerHint => 'Move the map until the pin points at the place.';
+
+  @override
+  String get placePickerLookingUp => 'Looking up the address …';
+
+  @override
+  String get placePickerTake => 'Take this place';
+
+  @override
+  String get placePickerClose => 'Close';
+
+  @override
+  String get placePickerZoomIn => 'Zoom in closer to choose a place.';
 }

@@ -8,12 +8,15 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 
 /// A map of OpenFreeMap (Positron, or Dark in the dark theme) that draws [areas] as
-/// outlined surfaces and [points] as rings, and frames all of them above the map data's
-/// attribution in its bottom right. Zoom buttons sit in its top right corner.
+/// outlined surfaces, [points] as rings and [markers] as the dots of a trip's pick-up and
+/// drop-off, and frames all of them above the map data's attribution in its bottom
+/// right; a single place is framed at street level. With nothing to frame it shows
+/// [center] at street level, or Germany. Zoom buttons sit in its top right corner.
 ///
 /// It fills its constraints, so give it a size. On the web the map is
 /// maplibre-gl-js, which the plugin loads from unpkg.com, and the mouse wheel scrolls
-/// the page around it: the buttons and a double click zoom.
+/// the page around it: the buttons and a double click zoom. A map that [fillsScreen]
+/// has no page around it: its corners are square and the wheel zooms it.
 class RuviaAreaMap extends StatefulWidget {
   /// The OpenFreeMap style in the light theme.
   static const String lightStyle = "https://tiles.openfreemap.org/styles/positron";
@@ -27,8 +30,25 @@ class RuviaAreaMap extends StatefulWidget {
 
   final List<RuviaMapArea> areas;
   final List<RuviaMapPoint> points;
+  final List<RuviaMapMarker> markers;
 
-  const RuviaAreaMap({super.key, this.areas = const [], this.points = const []});
+  /// Where the map starts when it has nothing to frame.
+  final RuviaMapPoint? center;
+
+  /// Called with the map's centre and zoom whenever the map comes to rest, as after it
+  /// was dragged or zoomed.
+  final Function(RuviaMapPoint center, double zoom)? onCenterIdle;
+  final bool fillsScreen;
+
+  const RuviaAreaMap({
+    super.key,
+    this.areas = const [],
+    this.points = const [],
+    this.markers = const [],
+    this.center,
+    this.onCenterIdle,
+    this.fillsScreen = false,
+  });
 
   @override
   State<RuviaAreaMap> createState() => _RuviaAreaMapState();
@@ -38,7 +58,11 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const String _areasSource = "ruvia-areas";
   static const String _outlinesSource = "ruvia-area-outlines";
   static const String _pointsSource = "ruvia-points";
+  static const String _markersSource = "ruvia-markers";
   static const CameraPosition _germany = CameraPosition(target: LatLng(51.16, 10.45), zoom: 5);
+
+  /// The zoom of a single place: its street and the streets around.
+  static const double _streetZoom = 16;
   // On the web the attribution is a bar along the bottom. On a map as narrow as a phone
   // it wraps to two lines, about 54 px high with its margin, so an area's lower edge is
   // framed above it.
@@ -60,7 +84,8 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   @override
   void didUpdateWidget(RuviaAreaMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final changed = !listEquals(oldWidget.areas, widget.areas) || !listEquals(oldWidget.points, widget.points);
+    final changed =
+        !listEquals(oldWidget.areas, widget.areas) || !listEquals(oldWidget.points, widget.points) || !listEquals(oldWidget.markers, widget.markers);
     if (_styleLoaded && changed) _showShapes();
   }
 
@@ -68,21 +93,25 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final colors = RuviaColors.of(context);
+    final center = widget.center;
+    final onCenterIdle = widget.onCenterIdle;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(RuviaRadius.md),
+      borderRadius: BorderRadius.circular(widget.fillsScreen ? 0 : RuviaRadius.md),
       child: Stack(
         children: [
           MapLibreMap(
             styleString: dark ? RuviaAreaMap.darkStyle : RuviaAreaMap.lightStyle,
-            initialCameraPosition: _germany,
+            initialCameraPosition: center == null ? _germany : CameraPosition(target: LatLng(center.latitude, center.longitude), zoom: _streetZoom),
             minMaxZoomPreference: const MinMaxZoomPreference(null, 18),
             onMapCreated: (controller) => _controller = controller,
             onStyleLoadedCallback: _onStyleLoaded,
             rotateGesturesEnabled: false,
             tiltGesturesEnabled: false,
             // In a browser the wheel would zoom the map and scroll the page at once.
-            zoomGesturesEnabled: !RuviaAreaMap.debugRunsOnWeb,
+            zoomGesturesEnabled: widget.fillsScreen || !RuviaAreaMap.debugRunsOnWeb,
+            trackCameraPosition: onCenterIdle != null,
+            onCameraIdle: onCenterIdle == null ? null : () => _reportCenter(onCenterIdle),
             doubleClickZoomEnabled: true,
             compassEnabled: false,
             logoEnabled: false,
@@ -111,12 +140,17 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     final colors = Theme.of(context).brightness == Brightness.dark ? RuviaColors.dark : RuviaColors.light;
     final primary = colors.primary.toHexStringRGB();
     final error = colors.error.toHexStringRGB();
+    final green = colors.green.toHexStringRGB();
+    final ink = colors.ink.toHexStringRGB();
+    final surface = colors.surface.toHexStringRGB();
     final areas = widget.areas;
     final points = widget.points;
+    final markers = widget.markers;
 
     await controller.addGeoJsonSource(_areasSource, areasFeatureCollection(areas));
     await controller.addGeoJsonSource(_outlinesSource, outlinesFeatureCollection(areas));
     await controller.addGeoJsonSource(_pointsSource, pointsFeatureCollection(points));
+    await controller.addGeoJsonSource(_markersSource, markersFeatureCollection(markers));
     await controller.addFillLayer(
       _areasSource,
       "ruvia-areas-fill",
@@ -143,10 +177,23 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       CircleLayerProperties(circleRadius: 10, circleColor: error, circleOpacity: 0.16, circleStrokeColor: error, circleStrokeWidth: 2),
       enableInteraction: false,
     );
+    await controller.addCircleLayer(
+      _markersSource,
+      "ruvia-markers",
+      CircleLayerProperties(circleRadius: RuviaSize.stop / 2, circleColor: _byMarkerType(green, ink), circleStrokeColor: surface, circleStrokeWidth: 3),
+      enableInteraction: false,
+    );
+    await controller.addCircleLayer(
+      _markersSource,
+      "ruvia-markers-centre",
+      CircleLayerProperties(circleRadius: 3, circleColor: surface),
+      filter: _ofMarkerType(RuviaMapMarkerType.dropOff),
+      enableInteraction: false,
+    );
     if (!mounted) return;
     _styleLoaded = true;
-    // Areas or points that came while the layers were being added are shown now.
-    final changed = !listEquals(areas, widget.areas) || !listEquals(points, widget.points);
+    // Shapes that came while the layers were being added are shown now.
+    final changed = !listEquals(areas, widget.areas) || !listEquals(points, widget.points) || !listEquals(markers, widget.markers);
     await (changed ? _showShapes() : _frame(controller));
   }
 
@@ -155,15 +202,26 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await controller.setGeoJsonSource(_areasSource, areasFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_outlinesSource, outlinesFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_pointsSource, pointsFeatureCollection(widget.points));
+    await controller.setGeoJsonSource(_markersSource, markersFeatureCollection(widget.markers));
     await _frame(controller);
   }
 
   Future<void> _frame(MapLibreMapController controller) async {
-    final bounds = boundsOf(widget.areas, widget.points);
+    final bounds = boundsOf(widget.areas, widget.points, markers: widget.markers);
     if (bounds == null) return;
+    // A box with no size would zoom in as far as the map goes.
+    final single = bounds.southwest == bounds.northeast;
     await controller.moveCamera(
-      CameraUpdate.newLatLngBounds(bounds, left: _framePadding.left, top: _framePadding.top, right: _framePadding.right, bottom: _framePadding.bottom),
+      single
+          ? CameraUpdate.newLatLngZoom(bounds.southwest, _streetZoom)
+          : CameraUpdate.newLatLngBounds(bounds, left: _framePadding.left, top: _framePadding.top, right: _framePadding.right, bottom: _framePadding.bottom),
     );
+  }
+
+  void _reportCenter(Function(RuviaMapPoint, double) onCenterIdle) {
+    final position = _controller?.cameraPosition;
+    if (position == null) return;
+    onCenterIdle(RuviaMapPoint(latitude: position.target.latitude, longitude: position.target.longitude), position.zoom);
   }
 
   static List<Object> _byType(Object regular, Object faulty) => [
@@ -175,6 +233,20 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   ];
 
   static List<Object> _ofType(RuviaMapAreaType type) => [
+    "==",
+    ["get", "type"],
+    type.name,
+  ];
+
+  static List<Object> _byMarkerType(Object pickUp, Object dropOff) => [
+    "match",
+    ["get", "type"],
+    RuviaMapMarkerType.dropOff.name,
+    dropOff,
+    pickUp,
+  ];
+
+  static List<Object> _ofMarkerType(RuviaMapMarkerType type) => [
     "==",
     ["get", "type"],
     type.name,

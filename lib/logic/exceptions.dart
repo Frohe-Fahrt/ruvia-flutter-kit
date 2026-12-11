@@ -64,6 +64,34 @@ class EmailDeliveryError extends RuviaApiError {
   const EmailDeliveryError(super.message);
 }
 
+/// A place lies outside the area the API serves, such as a point on the map with no
+/// address near it.
+class OutsideAreaError extends RuviaApiError {
+  const OutsideAreaError(super.message);
+}
+
+/// A service the API depends on, such as the address search or the routing, did not
+/// answer; trying again later may work.
+class ServiceUnavailableError extends RuviaApiError {
+  const ServiceUnavailableError(super.message);
+}
+
+/// No vehicle can take the trip asked for at that time.
+class NoOfferError extends RuviaApiError {
+  const NoOfferError(super.message);
+}
+
+/// The user's profile lacks what the request needs, such as the name and phone number
+/// a booking needs.
+class ProfileIncompleteError extends RuviaApiError {
+  const ProfileIncompleteError(super.message);
+}
+
+/// The booking can no longer be cancelled, as the passenger has been picked up.
+class BookingNotCancellableError extends RuviaApiError {
+  const BookingNotCancellableError(super.message);
+}
+
 /// The API failed for a reason it does not tell, or answered with an error code the
 /// kit does not know.
 class UnhandledError extends RuviaApiError {

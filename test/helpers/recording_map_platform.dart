@@ -37,6 +37,9 @@ class RecordingMapPlatform extends MapLibrePlatform {
   /// Tells the map that its style has loaded, as MapLibre does after `styleString` changed.
   void loadStyle() => onMapStyleLoadedPlatform(null);
 
+  /// Tells the map that its camera came to rest at [position], as after a drag.
+  void restCamera(CameraPosition position) => onCameraIdlePlatform(position);
+
   @override
   Widget buildView(
     Map<String, dynamic> creationParams,

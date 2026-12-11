@@ -57,11 +57,11 @@ http.Response jsonResponse(Map<String, dynamic> body) => http.Response(jsonEncod
 
 http.Response dataResponse(Map<String, dynamic> data) => jsonResponse({"data": data});
 
-http.Response errorResponse(String errorCode, {Map<String, dynamic> fields = const {}}) => jsonResponse({
+http.Response errorResponse(String errorCode, {Map<String, dynamic> fields = const {}, String? message}) => jsonResponse({
   "data": null,
   "errors": [
     {
-      "message": "$errorCode happened",
+      "message": message ?? "$errorCode happened",
       "extensions": {"errorCode": errorCode, "fields": fields},
     },
   ],

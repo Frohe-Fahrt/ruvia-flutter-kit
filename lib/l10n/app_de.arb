@@ -23,5 +23,18 @@
   "roleDriver": "Fahrdienst",
   "roleUndefined": "Andere Rolle",
   "mapZoomIn": "Vergrößern",
-  "mapZoomOut": "Verkleinern"
+  "mapZoomOut": "Verkleinern",
+  "addressSearchNoConnection": "Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal.",
+  "addressSearchUnavailable": "Die Adresssuche antwortet gerade nicht. Bitte versuchen Sie es gleich noch einmal.",
+  "addressSearchOutsideArea": "Hier ist keine Adresse in der Nähe.",
+  "addressSearchFailed": "Die Suche hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+  "addressFieldSearching": "Sucht …",
+  "addressFieldNoMatch": "Keine passende Adresse gefunden. Prüfen Sie die Schreibweise, oder wählen Sie den Ort auf der Karte.",
+  "addressFieldSuggestions": "Gefundene Adressen",
+  "addressFieldPickOnMap": "Auf der Karte wählen",
+  "placePickerHint": "Verschieben Sie die Karte, bis die Nadel auf den Ort zeigt.",
+  "placePickerLookingUp": "Adresse wird gesucht …",
+  "placePickerTake": "Diesen Ort nehmen",
+  "placePickerClose": "Schließen",
+  "placePickerZoomIn": "Zoomen Sie näher heran, um einen Ort zu wählen."
 }

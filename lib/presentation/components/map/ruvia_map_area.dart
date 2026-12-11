@@ -32,3 +32,24 @@ class RuviaMapPoint extends Equatable {
   @override
   List<Object?> get props => [latitude, longitude];
 }
+
+/// Which end of a trip a [RuviaMapMarker] marks.
+enum RuviaMapMarkerType {
+  /// Where the trip starts: a dot in green.
+  pickUp,
+
+  /// Where the trip ends: a dot in ink with a light centre.
+  dropOff,
+}
+
+/// The pick-up or the drop-off of a trip, to mark on a `RuviaAreaMap`.
+class RuviaMapMarker extends Equatable {
+  final double latitude;
+  final double longitude;
+  final RuviaMapMarkerType type;
+
+  const RuviaMapMarker({required this.latitude, required this.longitude, required this.type});
+
+  @override
+  List<Object?> get props => [latitude, longitude, type];
+}
