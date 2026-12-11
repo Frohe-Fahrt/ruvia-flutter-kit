@@ -42,6 +42,6 @@ void main() {
   });
 
   test("adds only invisible characters", () {
-    expect(emailBreakingOnlyBeforeAt("anna-lena@mail-elbhausen.de").replaceAll(RegExp("[​⁠]"), ""), "anna-lena@mail-elbhausen.de");
+    expect(emailBreakingOnlyBeforeAt("anna-lena@mail-elbhausen.de").replaceAll(RegExp("[\u200B\u2060]"), ""), "anna-lena@mail-elbhausen.de");
   });
 }

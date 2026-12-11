@@ -6,5 +6,5 @@
 /// email as its semantics label, so a screen reader gets the address as it was typed.
 String emailBreakingOnlyBeforeAt(String email) => email.replaceAll("-", "-$_wordJoiner").replaceAll("@", "$_zeroWidthSpace@");
 
-const String _wordJoiner = "⁠";
-const String _zeroWidthSpace = "​";
+const String _wordJoiner = "\u2060";
+const String _zeroWidthSpace = "\u200B";
