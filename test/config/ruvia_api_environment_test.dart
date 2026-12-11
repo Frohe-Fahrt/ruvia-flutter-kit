@@ -44,13 +44,4 @@ void main() {
       expect(() => RuviaApiEnvironment.fromParameter("staging", audience: RuviaAudience.driver), throwsArgumentError);
     });
   });
-
-  test("staging and production are true only for their own flavor", () {
-    const local = RuviaApiEnvironment(flavor: RuviaFlavor.local, audience: RuviaAudience.driver);
-    const staging = RuviaApiEnvironment(flavor: RuviaFlavor.stg, audience: RuviaAudience.driver);
-    const production = RuviaApiEnvironment(flavor: RuviaFlavor.prod, audience: RuviaAudience.driver);
-
-    expect([local.staging, staging.staging, production.staging], [false, true, false]);
-    expect([local.production, staging.production, production.production], [false, false, true]);
-  });
 }

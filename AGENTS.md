@@ -30,5 +30,6 @@ flutter gen-l10n          # after editing an ARB file; commit the generated file
 flutter analyze
 dart format --line-length 160 lib test
 flutter test
+flutter test --platform chrome test/logic/services/ruvia_startup_web_test.dart   # what only a browser shows
 cd example && flutter run -d ios                       # local API; --target=lib/main_stg.dart for staging
 ```

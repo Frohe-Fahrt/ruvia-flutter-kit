@@ -81,7 +81,7 @@ OneTimePasswordScreen(
 
 - `LoginScreen` sends the code, sets up the `OneTimePasswordCubit` and calls `onCodeSent`. `OneTimePasswordScreen` signs in, loads the viewer into the `ViewerCubit`, calls `mainCubit.updateAuthenticated(value: true)`, then `onSignedIn`.
 - `OneTimePasswordCubit.state.codeExpiresAt` is set when a code is sent and cleared once signed in: the app's router opens the code route only while it is set, as `example/lib/config/go_router.dart` does.
-- Each app talks to its own API: `/api/portal`, `/api/driver` or `/api/passenger`. A user who may not use that API gets no email, and a code typed anyway gets "This code does not match": the API does not tell whether an account exists.
+- Each app talks to its own API: `/api/portal`, `/api/driver` or `/api/passenger`. A user who may not use that API gets "This code does not match", as the API refuses the sign-in.
 - When the API refuses to refresh the session, `GraphqlService` ends it and `sessionChanges` emits null; the app's `MainCubit` signs out, and the login says the session has ended.
 
 ## Starting an app
@@ -167,7 +167,7 @@ flutter run -d ios
 flutter run -d ios --target=lib/main_stg.dart
 ```
 
-`--dart-define=RUVIA_API_URL=...` points either flavor at another API. In the browser the app and the API must share an origin, because the API sends no CORS headers yet: build with `RUVIA_API_URL` pointing at a local proxy, and let that proxy serve `example/build/web` and forward `/api` to the API.
+`--dart-define=RUVIA_API_URL=...` points either flavor at another API, in the browser too.
 
 ## Develop
 
@@ -177,6 +177,7 @@ flutter gen-l10n          # after editing lib/l10n/app_en.arb or app_de.arb
 flutter analyze
 dart format --line-length 160 lib test
 flutter test
+flutter test --platform chrome test/logic/services/ruvia_startup_web_test.dart   # what only a browser shows
 ```
 
 `lib/l10n/app_en.arb` is the source of the copy; `app_de.arb` holds the German. The generated `ruvia_kit_localizations*.dart` files are committed.

@@ -1,3 +1,2 @@
-/// Who an app is for. Each has its own API, at `/api/<name>`, whose sign-in codes and
-/// sessions work nowhere else.
+/// Who an app is for: the kit talks to that audience's API, at `/api/<name>`.
 enum RuviaAudience { portal, driver, passenger }

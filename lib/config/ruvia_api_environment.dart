@@ -12,10 +12,6 @@ class RuviaApiEnvironment {
 
   const RuviaApiEnvironment({required this.flavor, required this.audience, this.apiUrlOverride = const String.fromEnvironment("RUVIA_API_URL")});
 
-  bool get staging => flavor == RuviaFlavor.stg;
-
-  bool get production => flavor == RuviaFlavor.prod;
-
   /// The GraphQL endpoint. A production build has to name it with `RUVIA_API_URL`,
   /// as there is no production API yet; it never falls back to staging.
   String get apiBaseUrl {
