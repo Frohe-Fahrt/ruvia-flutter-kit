@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0
+
+The frame of a signed-in app, RUVIA Rufbus 4: the driver app is built from it, and the passenger app, which had its own copy, can move to it.
+
+- `RuviaAppShell` holds an app's parts and the navigation between them: a bar at the bottom on a phone, a bar on top with the logo in a window of 600 px or wider. It takes the parts as `RuviaShellItem`s (name, icon, label), the index of the one shown and the page itself, and tells the app which part was chosen (`onSelected`), so it works with any router.
+- `RuviaPage` is a page inside the shell: title, intro, sections and one main action. On a phone the action is pinned to the bottom; in a wider window it follows the sections, in a column of at most 480 px.
+- `RuviaCard` is a section of a page on the surface colour, as high as its children.
+- `RuviaStopDot` draws a stop of a trip as `RuviaAreaMap` marks it: green where passengers board, ink with a light centre where they alight.
+- New copy: `shellNavigation`, what a screen reader calls the navigation in the bar on top.
+- Nothing is removed or changed: an app on 0.7.0 keeps working.
+
 ## 0.7.0
 
 The address field and the trip markers of the passenger app, RUVIA Rufbus 3; the portal reuses them later.

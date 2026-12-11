@@ -36,5 +36,6 @@
   "placePickerLookingUp": "Adresse wird gesucht …",
   "placePickerTake": "Diesen Ort nehmen",
   "placePickerClose": "Schließen",
-  "placePickerZoomIn": "Zoomen Sie näher heran, um einen Ort zu wählen."
+  "placePickerZoomIn": "Zoomen Sie näher heran, um einen Ort zu wählen.",
+  "shellNavigation": "Hauptnavigation"
 }

@@ -132,4 +132,7 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
 
   @override
   String get placePickerZoomIn => 'Zoom in closer to choose a place.';
+
+  @override
+  String get shellNavigation => 'Main navigation';
 }
