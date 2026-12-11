@@ -42,7 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (viewer == null) return const Align(alignment: Alignment.centerLeft, child: Spinner.inline());
 
                       final lines = [
-                        viewer.name ?? "",
+                        ?viewer.name,
                         viewer.email,
                         if (viewer.roles.isNotEmpty) [for (final role in viewer.roles) role.getName(context)].join(", "),
                       ];
