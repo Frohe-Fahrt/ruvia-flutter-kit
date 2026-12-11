@@ -53,12 +53,33 @@ Map<String, dynamic> pointsFeatureCollection(List<RuviaMapPoint> points) {
   };
 }
 
-/// The smallest box around every position of [areas] and every one of [points], or
-/// null when there is none. A position that is not two numbers is skipped.
-LatLngBounds? boundsOf(List<RuviaMapArea> areas, List<RuviaMapPoint> points) {
+/// The [markers] as one GeoJSON FeatureCollection of Points, each with its type in the
+/// property `type` (`pickUp` or `dropOff`).
+Map<String, dynamic> markersFeatureCollection(List<RuviaMapMarker> markers) {
+  return {
+    "type": "FeatureCollection",
+    "features": [
+      for (final marker in markers)
+        {
+          "type": "Feature",
+          "properties": {"type": marker.type.name},
+          "geometry": {
+            "type": "Point",
+            "coordinates": [marker.longitude, marker.latitude],
+          },
+        },
+    ],
+  };
+}
+
+/// The smallest box around every position of [areas], every one of [points] and every
+/// one of [markers], or null when there is none. A position that is not two numbers is
+/// skipped.
+LatLngBounds? boundsOf(List<RuviaMapArea> areas, List<RuviaMapPoint> points, {List<RuviaMapMarker> markers = const []}) {
   final positions = [
     for (final area in areas) ..._positions(area.geometry["coordinates"]),
     for (final point in points) LatLng(point.latitude, point.longitude),
+    for (final marker in markers) LatLng(marker.latitude, marker.longitude),
   ];
   if (positions.isEmpty) return null;
 

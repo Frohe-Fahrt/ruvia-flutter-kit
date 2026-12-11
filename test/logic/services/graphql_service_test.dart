@@ -186,6 +186,37 @@ void main() {
       await expectLater(service.performQuery(_meQuery), throwsA(isA<InvalidRefreshTokenError>()));
     });
 
+    test("OutsideAreaError with the API's message", () async {
+      api.answer("Me", (_) => errorResponse("OutsideAreaError", message: "Hier ist keine Adresse in der Nähe."));
+      await expectLater(
+        service.performQuery(_meQuery),
+        throwsA(isA<OutsideAreaError>().having((error) => error.message, "message", "Hier ist keine Adresse in der Nähe.")),
+      );
+    });
+
+    test("ServiceUnavailableError", () async {
+      api.answer("Me", (_) => errorResponse("ServiceUnavailableError", fields: {"service": "geocoding", "reason": "timeout"}));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<ServiceUnavailableError>()));
+    });
+
+    test("NoOfferError with the API's message", () async {
+      api.answer("Me", (_) => errorResponse("NoOfferError", message: "Zu dieser Zeit kann kein Fahrzeug die Fahrt übernehmen."));
+      await expectLater(
+        service.performQuery(_meQuery),
+        throwsA(isA<NoOfferError>().having((error) => error.message, "message", "Zu dieser Zeit kann kein Fahrzeug die Fahrt übernehmen.")),
+      );
+    });
+
+    test("ProfileIncompleteError", () async {
+      api.answer("Me", (_) => errorResponse("ProfileIncompleteError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<ProfileIncompleteError>()));
+    });
+
+    test("BookingNotCancellableError", () async {
+      api.answer("Me", (_) => errorResponse("BookingNotCancellableError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<BookingNotCancellableError>()));
+    });
+
     test("an unknown code becomes UnhandledError, naming the code", () async {
       api.answer("Me", (_) => errorResponse("BrandNewError"));
       await expectLater(service.performQuery(_meQuery), throwsA(isA<UnhandledError>().having((error) => error.errorCode, "errorCode", "BrandNewError")));

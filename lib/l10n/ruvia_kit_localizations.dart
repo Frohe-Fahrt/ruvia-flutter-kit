@@ -235,6 +235,84 @@ abstract class RuviaKitLocalizations {
   /// In en, this message translates to:
   /// **'Zoom out'**
   String get mapZoomOut;
+
+  /// Address search: the lookup got no answer
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Please check your internet and try again.'**
+  String get addressSearchNoConnection;
+
+  /// Address search: the service behind the API did not answer
+  ///
+  /// In en, this message translates to:
+  /// **'The address search is not answering just now. Please try again in a moment.'**
+  String get addressSearchUnavailable;
+
+  /// PlacePicker: no address near the pin
+  ///
+  /// In en, this message translates to:
+  /// **'There is no address near here.'**
+  String get addressSearchOutsideArea;
+
+  /// Address search: the API refused the lookup
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not work. Please try again.'**
+  String get addressSearchFailed;
+
+  /// AddressField: under the field while the API is asked
+  ///
+  /// In en, this message translates to:
+  /// **'Searching …'**
+  String get addressFieldSearching;
+
+  /// AddressField: the API found nothing
+  ///
+  /// In en, this message translates to:
+  /// **'No address matches. Please check the spelling, or choose the place on the map.'**
+  String get addressFieldNoMatch;
+
+  /// AddressField: what a screen reader says for the list of suggestions
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses found'**
+  String get addressFieldSuggestions;
+
+  /// AddressField: button that opens the PlacePicker
+  ///
+  /// In en, this message translates to:
+  /// **'Choose on the map'**
+  String get addressFieldPickOnMap;
+
+  /// PlacePicker: what to do, above the address under the pin
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the pin points at the place.'**
+  String get placePickerHint;
+
+  /// PlacePicker: while the address under the pin is looked up
+  ///
+  /// In en, this message translates to:
+  /// **'Looking up the address …'**
+  String get placePickerLookingUp;
+
+  /// PlacePicker: button that takes the address under the pin
+  ///
+  /// In en, this message translates to:
+  /// **'Take this place'**
+  String get placePickerTake;
+
+  /// PlacePicker: button that closes it without a place
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get placePickerClose;
+
+  /// PlacePicker: the map shows too much for one address
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in closer to choose a place.'**
+  String get placePickerZoomIn;
 }
 
 class _RuviaKitLocalizationsDelegate extends LocalizationsDelegate<RuviaKitLocalizations> {

@@ -209,6 +209,11 @@ class GraphqlService {
         reasons: [for (final reason in (fields["reasons"] as List?) ?? const []) reason.toString()],
       ),
       "EmailDeliveryError" => EmailDeliveryError(message),
+      "OutsideAreaError" => OutsideAreaError(message),
+      "ServiceUnavailableError" => ServiceUnavailableError(message),
+      "NoOfferError" => NoOfferError(message),
+      "ProfileIncompleteError" => ProfileIncompleteError(message),
+      "BookingNotCancellableError" => BookingNotCancellableError(message),
       final Object? errorCode => UnhandledError(message, errorCode: errorCode?.toString()),
     };
   }

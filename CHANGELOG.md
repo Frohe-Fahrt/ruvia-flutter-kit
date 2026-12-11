@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0
+
+The address field and the trip markers of the passenger app, RUVIA Rufbus 3; the portal reuses them later.
+
+- `RuviaAddressField` finds a place as the user types its address, or on a map. It asks the app's `RuviaAddressSearch` (`addressSuggestions(text)`, `addressAt(latitude, longitude)`), which the app implements with its own repo, so the kit knows no operation of the app's API. A place is a `RuviaPlace` (label, latitude, longitude), the shape of the API's `Location`.
+- `RuviaPlacePicker` is a full-screen map with a pin in its centre; `RuviaPlacePicker.show(context, ...)` returns the address the API finds under the pin, or null.
+- `AddressSearchCubit` and `PlacePickerCubit` drive the two; `AddressSearchErrorType` names why a lookup found nothing.
+- `RuviaAreaMap` marks a trip's pick-up and drop-off (`markers`, a `RuviaMapMarker` of `RuviaMapMarkerType.pickUp` or `dropOff`), frames a single place at street level, starts at a `center` when it has nothing to frame, reports where it rests (`onCenterIdle`) and, with `fillsScreen`, zooms with the wheel on the web and has square corners.
+- New typed errors: `OutsideAreaError`, `ServiceUnavailableError`, `NoOfferError`, `ProfileIncompleteError` and `BookingNotCancellableError`, each with the API's message. Before, they came as `UnhandledError`.
+- Breaking for an app that switches over every `RuviaApiError`, which is sealed: such a `switch` must name the five new classes, or end in a wildcard. Nothing else an app uses changed.
+
 ## 0.6.0
 
 The app shell every RUVIA app starts from, for the driver and passenger apps of RUVIA Fundament 7.

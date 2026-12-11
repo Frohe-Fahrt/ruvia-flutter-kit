@@ -1,4 +1,5 @@
-/// RUVIA's shared Flutter kit: the design system, the GraphQL client, sign-in and the area map.
+/// RUVIA's shared Flutter kit: the design system, the GraphQL client, sign-in, the area map and the
+/// address field.
 library;
 
 export "config/palette.dart";
@@ -10,22 +11,28 @@ export "config/ruvia_fonts.dart";
 export "config/ruvia_text_styles.dart";
 export "config/theme_data.dart";
 export "l10n/ruvia_kit_localizations.dart";
+export "logic/cubit/address/address_search_cubit.dart";
+export "logic/cubit/address/place_picker_cubit.dart";
 export "logic/cubit/auth/login_cubit.dart";
 export "logic/cubit/auth/one_time_password_cubit.dart";
 export "logic/cubit/ruvia_main_cubit.dart";
 export "logic/cubit/viewer_cubit.dart";
 export "logic/exceptions.dart";
+export "logic/models/enums/address_search_error_type.dart";
 export "logic/models/enums/role.dart";
 export "logic/models/enums/ruvia_audience.dart";
 export "logic/models/enums/ruvia_flavor.dart";
 export "logic/models/enums/sign_in_error_type.dart";
 export "logic/models/session.dart";
+export "logic/models/ruvia_place.dart";
 export "logic/models/user.dart";
 export "logic/repos/auth_repo.dart";
 export "logic/repos/viewer_repo.dart";
 export "logic/services/graphql_service.dart";
+export "logic/services/ruvia_address_search.dart";
 export "logic/services/ruvia_startup.dart";
 export "logic/services/session_store.dart";
+export "presentation/components/address/ruvia_address_field.dart";
 export "presentation/components/auth/auth_step_layout.dart";
 export "presentation/components/email_line_breaks.dart";
 export "presentation/components/map/ruvia_area_map.dart";
@@ -34,5 +41,6 @@ export "presentation/components/ruvia_button.dart";
 export "presentation/components/ruvia_field.dart";
 export "presentation/components/ruvia_logo.dart";
 export "presentation/components/spinner.dart";
+export "presentation/screens/address/ruvia_place_picker.dart";
 export "presentation/screens/auth/login_screen.dart";
 export "presentation/screens/auth/one_time_password_screen.dart";

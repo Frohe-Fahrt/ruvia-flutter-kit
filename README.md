@@ -1,14 +1,15 @@
 # ruvia_kit
 
-The shared Flutter package of the RUVIA apps: the design system, the GraphQL client, sign-in by email code and the area map. The portal, the driver app and the passenger app use it; `example/` shows it on its own.
+The shared Flutter package of the RUVIA apps: the design system, the GraphQL client, sign-in by email code, the area map and the address field. The portal, the driver app and the passenger app use it; `example/` shows it on its own.
 
 | Part | What it gives an app |
 | --- | --- |
 | Design system | `themeData` and `darkThemeData`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, the components `Spinner`, `RuviaButton`, `RuviaField` and `RuviaLogo`, and `emailBreakingOnlyBeforeAt`, which keeps an email in a text from wrapping anywhere but before its "@". |
-| GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors. |
+| GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors (`RuviaApiError`, one class per error code the API answers with). |
 | Repos | `AuthRepo` (sign-in code, sign-in, sign-out) and `ViewerRepo` (`me`: the signed-in `User` with their roles; a `Role` is platform admin, dispatcher or driver, and a passenger has none). |
 | Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
-| Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty) and places to point at (`RuviaMapPoint`). |
+| Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty), places to point at (`RuviaMapPoint`) and a trip's pick-up and drop-off (`RuviaMapMarker`). |
+| Address field | `RuviaAddressField`: finds a `RuviaPlace` as the user types its address, or on `RuviaPlacePicker`, a map with a pin; both ask the app's `RuviaAddressSearch`. |
 | Copy | `RuviaKitLocalizations`, English and German. |
 
 The kit follows the apps' Flutter conventions (`flutter-conventions-guide`), with fahrtenfinder_dashboard as the template: three cubit tiers, `mainCommon`, `Constants`, go_router. The kit has no app of its own, so its screen cubits take the app's `MainCubit` through the interface `RuviaMainCubit`, and its screens hand navigation back to the app through callbacks.
@@ -102,7 +103,7 @@ Every RUVIA app starts the same way, so the address of its API and the order of 
 
 ## The area map
 
-`RuviaAreaMap(areas: [...], points: [...])` fills the space it is given. It draws OpenFreeMap's Positron style, Dark in the dark theme, and frames every area and point above the map data's attribution, bottom right; zoom buttons sit top right. On the web the mouse wheel scrolls the page, and the buttons and a double click zoom. It draws no more than it is given: picking, drawing or editing areas is not part of it.
+`RuviaAreaMap(areas: [...], points: [...], markers: [...])` fills the space it is given. It draws OpenFreeMap's Positron style, Dark in the dark theme, and frames every area, point and marker above the map data's attribution, bottom right; a single place it frames at street level. With nothing to frame it shows its `center` at street level, or Germany. Zoom buttons sit top right. On the web the mouse wheel scrolls the page, and the buttons and a double click zoom; a map with `fillsScreen` has no page around it, so the wheel zooms it and its corners are square. `onCenterIdle` hears the centre and the zoom each time the map comes to rest. Drawing or editing areas is not part of it.
 
 ```dart
 SizedBox(
@@ -113,14 +114,46 @@ SizedBox(
       RuviaMapArea(geometry: faulty.geometry, type: RuviaMapAreaType.faulty),
     ],
     points: [RuviaMapPoint(latitude: 53.41, longitude: 12.03)],
+    markers: [
+      RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp),
+      RuviaMapMarker(latitude: 53.2797, longitude: 11.5647, type: RuviaMapMarkerType.dropOff),
+    ],
   ),
 );
 ```
 
-- An area's `geometry` is a GeoJSON Polygon or MultiPolygon in WGS 84, as the API gives it. A regular area is a surface in primary with a solid outline; a faulty one is in error with a dashed outline; a point is a ring in error.
+- An area's `geometry` is a GeoJSON Polygon or MultiPolygon in WGS 84, as the API gives it. A regular area is a surface in primary with a solid outline; a faulty one is in error with a dashed outline; a point is a ring in error. A pick-up is a green dot, a drop-off an ink dot with a light centre, both ringed in the surface colour.
 - The outlines are drawn from the rings themselves, so a polygon that crosses itself into no area at all, which MapLibre would drop as a surface, still shows.
 - On iOS the map needs iOS 15.5 (`platform :ios, '15.5'` in the app's Podfile, and the same deployment target in Xcode). On the web it is maplibre-gl-js, which the plugin loads from unpkg.com, and the tiles come from tiles.openfreemap.org: a Content-Security-Policy must allow both.
 - Widget tests have no native map: `addTearDown(useMapPlaceholder())` from `package:ruvia_kit/testing.dart` makes every map an empty box.
+
+## The address field
+
+The kit knows no operation of an app's API. The app hands its address lookups over as a `RuviaAddressSearch`, usually a repo of its own:
+
+```dart
+class TripAddressSearch implements RuviaAddressSearch {
+  @override
+  Future<List<RuviaPlace>> addressSuggestions(String text) => tripRepo.addressSuggestions(serviceId, text);
+
+  @override
+  Future<RuviaPlace> addressAt(double latitude, double longitude) => tripRepo.addressAt(latitude, longitude);
+}
+
+RuviaAddressField(
+  label: "Abholort",
+  search: addressSearch,
+  mapTitle: "Abholort auf der Karte",
+  place: pickUp,
+  mapStart: dropOff,
+  onChanged: (place) => cubit.updatePickUp(place),
+);
+```
+
+- Typing asks `addressSuggestions` once it pauses for 300 ms, for 3 characters or more; an answer for text changed meanwhile is dropped. The suggestions show under the field; a tap or Enter takes one. Text typed after a choice takes it back, and `onChanged` hears `null`.
+- The map button opens `RuviaPlacePicker`, a full-screen map with a pin in its centre that starts at the field's place, else at `mapStart`, else over Germany. Each time the map rests close enough (zoom 14 or nearer) it asks `addressAt` for the address under the pin; "Diesen Ort nehmen" takes it. A point with no address near it (`OutsideAreaError`) cannot be taken. `RuviaPlacePicker.show(...)` opens it on its own, too.
+- A new `place` from the app, such as after pick-up and drop-off were swapped, replaces the field's text.
+- Errors read from the kit's copy: no connection, address search unavailable (`ServiceUnavailableError`), no address near, or a failed search.
 
 ## How the session works
 

@@ -93,4 +93,43 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
 
   @override
   String get mapZoomOut => 'Verkleinern';
+
+  @override
+  String get addressSearchNoConnection => 'Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal.';
+
+  @override
+  String get addressSearchUnavailable => 'Die Adresssuche antwortet gerade nicht. Bitte versuchen Sie es gleich noch einmal.';
+
+  @override
+  String get addressSearchOutsideArea => 'Hier ist keine Adresse in der Nähe.';
+
+  @override
+  String get addressSearchFailed => 'Die Suche hat nicht geklappt. Bitte versuchen Sie es noch einmal.';
+
+  @override
+  String get addressFieldSearching => 'Sucht …';
+
+  @override
+  String get addressFieldNoMatch => 'Keine passende Adresse gefunden. Prüfen Sie die Schreibweise, oder wählen Sie den Ort auf der Karte.';
+
+  @override
+  String get addressFieldSuggestions => 'Gefundene Adressen';
+
+  @override
+  String get addressFieldPickOnMap => 'Auf der Karte wählen';
+
+  @override
+  String get placePickerHint => 'Verschieben Sie die Karte, bis die Nadel auf den Ort zeigt.';
+
+  @override
+  String get placePickerLookingUp => 'Adresse wird gesucht …';
+
+  @override
+  String get placePickerTake => 'Diesen Ort nehmen';
+
+  @override
+  String get placePickerClose => 'Schließen';
+
+  @override
+  String get placePickerZoomIn => 'Zoomen Sie näher heran, um einen Ort zu wählen.';
 }
