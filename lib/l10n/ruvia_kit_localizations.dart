@@ -200,17 +200,17 @@ abstract class RuviaKitLocalizations {
   /// **'Use a different email address'**
   String get signInChangeEmail;
 
-  /// Role: dispatches the service in a dispatch centre
+  /// Role: runs the RUVIA platform
   ///
   /// In en, this message translates to:
-  /// **'Dispatcher'**
-  String get roleDispatcher;
+  /// **'Platform admin'**
+  String get rolePlatformAdmin;
 
-  /// Role: manages an operator's vehicles and drivers
+  /// Role: dispatches the service in the dispatch centre
   ///
   /// In en, this message translates to:
-  /// **'Operator admin'**
-  String get roleOperatorAdmin;
+  /// **'Dispatcher in the dispatch centre'**
+  String get roleDispatcher;
 
   /// Role: drives the vehicles
   ///
