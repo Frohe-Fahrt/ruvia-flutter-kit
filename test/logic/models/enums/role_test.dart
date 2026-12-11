@@ -7,13 +7,13 @@ import "../../../helpers/screen_test_harness.dart";
 void main() {
   group("fromString", () {
     test("reads each value the API sends", () {
+      expect(Role.fromString("PLATFORM_ADMIN"), Role.platformAdmin);
       expect(Role.fromString("DISPATCHER"), Role.dispatcher);
-      expect(Role.fromString("OPERATOR_ADMIN"), Role.operatorAdmin);
       expect(Role.fromString("DRIVER"), Role.driver);
     });
 
     test("reads a value it does not know as undefined", () {
-      expect(Role.fromString("PASSENGER"), Role.undefined);
+      expect(Role.fromString("AUDITOR"), Role.undefined);
     });
   });
 
@@ -33,8 +33,8 @@ void main() {
     }
 
     testWidgets("names each value in German", (tester) async {
-      expect(await nameOf(tester, Role.dispatcher), "Disposition");
-      expect(await nameOf(tester, Role.operatorAdmin), "Betriebsleitung");
+      expect(await nameOf(tester, Role.platformAdmin), "Plattform-Administration");
+      expect(await nameOf(tester, Role.dispatcher), "Disposition in der Leitstelle");
       expect(await nameOf(tester, Role.driver), "Fahrdienst");
       expect(await nameOf(tester, Role.undefined), "Andere Rolle");
     });

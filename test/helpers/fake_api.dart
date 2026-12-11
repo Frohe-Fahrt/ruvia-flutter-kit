@@ -16,6 +16,7 @@ class FakeApi {
     final body = jsonDecode(request.body) as Map<String, dynamic>;
     final recorded = RecordedRequest(
       url: request.url.toString(),
+      query: body["query"] as String,
       operationName: RegExp(r"(?:query|mutation)\s+(\w+)").firstMatch(body["query"] as String)?.group(1),
       sentOperationName: body["operationName"] as String?,
       variables: (body["variables"] as Map?)?.cast<String, dynamic>() ?? const {},
@@ -31,6 +32,9 @@ class FakeApi {
 class RecordedRequest {
   final String url;
 
+  /// The document sent.
+  final String query;
+
   /// The operation the document declares.
   final String? operationName;
 
@@ -41,6 +45,7 @@ class RecordedRequest {
 
   const RecordedRequest({
     required this.url,
+    required this.query,
     required this.operationName,
     required this.sentOperationName,
     required this.variables,

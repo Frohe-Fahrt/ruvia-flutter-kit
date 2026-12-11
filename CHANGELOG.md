@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+Breaking: a RUVIA installation serves one customer with one transport operator, so the kit knows no tenant, organisation or membership any more. It needs the API of RUVIA Fundament 11, whose `me` answers with `roles`.
+
+- `User` has `roles`, a list of `Role`, in place of `platformRole` and `memberships`. It is empty for a passenger. `ViewerRepo.me` reads `id`, `email`, `name` and `roles`.
+- `Role` is `platformAdmin`, `dispatcher` or `driver`; `operatorAdmin` is gone. `getName(context)` names the dispatcher together with the dispatch centre, as the portal shows the role.
+- `PlatformRole`, `OrganisationKind`, `Membership`, `Organisation` and `Tenant` are removed, with their names in the kit's copy.
+- An app that showed `viewer.platformRole` or `viewer.memberships` shows `viewer.roles`; one that took a tenant's id from a membership sends none, as the API finds the installation's tenant itself.
+
 ## 0.4.2
 
 - `RuviaAreaMap` frames its areas and points 64 px above its lower edge. On the web, on a map as narrow as a phone, the attribution wraps to two lines and still hid an area's lower edge.

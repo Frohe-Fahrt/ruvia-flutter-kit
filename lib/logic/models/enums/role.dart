@@ -1,10 +1,10 @@
 import "package:flutter/widgets.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 
-/// The role a membership gives in its organisation.
+/// What a user may do in RUVIA. A passenger has no role.
 enum Role {
+  platformAdmin("PLATFORM_ADMIN"),
   dispatcher("DISPATCHER"),
-  operatorAdmin("OPERATOR_ADMIN"),
   driver("DRIVER"),
   undefined("UNDEFINED");
 
@@ -16,8 +16,8 @@ enum Role {
     final l10n = RuviaKitLocalizations.of(context)!;
 
     return switch (this) {
+      platformAdmin => l10n.rolePlatformAdmin,
       dispatcher => l10n.roleDispatcher,
-      operatorAdmin => l10n.roleOperatorAdmin,
       driver => l10n.roleDriver,
       undefined => l10n.roleUndefined,
     };

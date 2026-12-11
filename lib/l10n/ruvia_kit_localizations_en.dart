@@ -77,31 +77,16 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   String get signInChangeEmail => 'Use a different email address';
 
   @override
-  String get roleDispatcher => 'Dispatcher';
+  String get rolePlatformAdmin => 'Platform admin';
 
   @override
-  String get roleOperatorAdmin => 'Operator admin';
+  String get roleDispatcher => 'Dispatcher in the dispatch centre';
 
   @override
   String get roleDriver => 'Driver';
 
   @override
   String get roleUndefined => 'Other role';
-
-  @override
-  String get organisationKindAuthority => 'Authority';
-
-  @override
-  String get organisationKindOperator => 'Operator';
-
-  @override
-  String get organisationKindUndefined => 'Organisation';
-
-  @override
-  String get platformRolePlatformAdmin => 'Platform admin';
-
-  @override
-  String get platformRoleUndefined => 'Other platform role';
 
   @override
   String get mapZoomIn => 'Zoom in';

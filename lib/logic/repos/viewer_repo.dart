@@ -7,18 +7,11 @@ class ViewerRepo {
 
   ViewerRepo(this.graphqlService);
 
-  /// The signed-in user, with the memberships that give them rights now.
+  /// The signed-in user, with the roles they hold now.
   Future<User> me() async {
     const String query = r"""
       query Me {
-        me {
-          id email name platformRole
-          memberships {
-            id role
-            organisation { id name kind }
-            tenant { id name }
-          }
-        }
+        me { id email name roles }
       }
     """;
     try {

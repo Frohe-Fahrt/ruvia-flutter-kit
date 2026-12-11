@@ -21,7 +21,7 @@ void main() {
   tearDown(() => graphqlService.close());
 
   group("me", () {
-    test("returns the signed-in user with their memberships", () async {
+    test("returns the signed-in user with their roles", () async {
       api.answer(
         "Me",
         (_) => dataResponse({
@@ -29,27 +29,31 @@ void main() {
             "id": "u-1",
             "email": "christian.froh+disponent@googlemail.com",
             "name": "Anja Petersen",
-            "platformRole": null,
-            "memberships": [
-              {
-                "id": "m-1",
-                "role": "DISPATCHER",
-                "organisation": {"id": "o-1", "name": "Landkreis Elbhausen", "kind": "AUTHORITY"},
-                "tenant": {"id": "t-1", "name": "VLP"},
-              },
-            ],
+            "roles": ["DISPATCHER"],
           },
         }),
       );
 
       final user = await repo.me();
 
-      expect(user.name, "Anja Petersen");
-      expect(user.platformRole, isNull);
-      expect(user.memberships.single.role, Role.dispatcher);
-      expect(user.memberships.single.organisation, const Organisation(id: "o-1", name: "Landkreis Elbhausen", kind: OrganisationKind.authority));
-      expect(user.memberships.single.tenant, const Tenant(id: "t-1", name: "VLP"));
+      expect(user, const User(id: "u-1", email: "christian.froh+disponent@googlemail.com", name: "Anja Petersen", roles: [Role.dispatcher]));
       expect(api.requests.single.sentOperationName, "Me");
+    });
+
+    test("asks for the fields the API has: id, email, name and roles", () async {
+      api.answer(
+        "Me",
+        (_) => dataResponse({
+          "me": {"id": "u-1", "email": "christian.froh+fahrgast@googlemail.com", "name": null, "roles": []},
+        }),
+      );
+
+      await repo.me();
+
+      final selection = RegExp(r"me\s*\{([^}]*)\}").firstMatch(api.requests.single.query)!.group(1)!;
+      // The GraphQL client adds __typename to every selection.
+      final fields = selection.trim().split(RegExp(r"\s+")).where((field) => field != "__typename");
+      expect(fields, ["id", "email", "name", "roles"]);
     });
   });
 }
