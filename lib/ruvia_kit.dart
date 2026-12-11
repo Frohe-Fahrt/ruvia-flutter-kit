@@ -27,6 +27,7 @@ export "logic/services/graphql_service.dart";
 export "logic/services/ruvia_startup.dart";
 export "logic/services/session_store.dart";
 export "presentation/components/auth/auth_step_layout.dart";
+export "presentation/components/email_line_breaks.dart";
 export "presentation/components/map/ruvia_area_map.dart";
 export "presentation/components/map/ruvia_map_area.dart";
 export "presentation/components/ruvia_button.dart";

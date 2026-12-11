@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:flutter/material.dart";
+import "package:flutter/rendering.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mocktail/mocktail.dart";
@@ -74,7 +75,26 @@ void main() {
     await pumpScreen(tester);
 
     expect(find.text("Code eingeben"), findsOneWidget);
-    expect(find.text("Wir haben einen Code an christian.froh+fahrgast@googlemail.com geschickt. Er gilt bis 10:10 Uhr."), findsOneWidget);
+    expect(find.bySemanticsLabel("Wir haben einen Code an christian.froh+fahrgast@googlemail.com geschickt. Er gilt bis 10:10 Uhr."), findsOneWidget);
+  });
+
+  testWidgets("breaks the email in its intro only before the @", (tester) async {
+    // The test font draws every character 16 px wide: the 448 px column holds 28 of them.
+    // A break at the hyphen would end the second line at "+fahrgast-".
+    tester.view.physicalSize = const Size(480, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    cubit.init(email: "christian.froh+fahrgast-neu@googlemail.com", codeExpiresAt: DateTime(2026, 12, 10, 10, 10));
+    await pumpScreen(tester);
+
+    final intro = find.byWidgetPredicate(
+      (widget) => widget is Text && (widget.semanticsLabel ?? "").startsWith("Wir haben einen Code an christian.froh+fahrgast-neu@"),
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(find.descendant(of: intro, matching: find.byType(RichText)));
+    final text = paragraph.text.toPlainText();
+    TextBox boxOf(int offset) => paragraph.getBoxesForSelection(TextSelection(baseOffset: offset, extentOffset: offset + 1)).single;
+    expect(boxOf(text.indexOf("-") + 1).top, boxOf(text.indexOf("-")).top);
+    expect(boxOf(text.indexOf("@")).left, lessThan(1));
   });
 
   testWidgets("signs in on its own once six digits are typed, then moves on", (tester) async {
@@ -94,7 +114,7 @@ void main() {
     await _pumpPastSignIn(tester);
 
     expect(cubit.state.codeExpiresAt, isNull);
-    expect(find.text("Wir haben einen Code an christian.froh+fahrgast@googlemail.com geschickt. Er gilt bis 10:10 Uhr."), findsOneWidget);
+    expect(find.bySemanticsLabel("Wir haben einen Code an christian.froh+fahrgast@googlemail.com geschickt. Er gilt bis 10:10 Uhr."), findsOneWidget);
     expect(find.text("123456"), findsOneWidget);
   });
 

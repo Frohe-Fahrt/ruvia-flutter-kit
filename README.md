@@ -4,7 +4,7 @@ The shared Flutter package of the RUVIA apps: the design system, the GraphQL cli
 
 | Part | What it gives an app |
 | --- | --- |
-| Design system | `themeData` and `darkThemeData`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, and the components `Spinner`, `RuviaButton`, `RuviaField` and `RuviaLogo`. |
+| Design system | `themeData` and `darkThemeData`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, the components `Spinner`, `RuviaButton`, `RuviaField` and `RuviaLogo`, and `emailBreakingOnlyBeforeAt`, which keeps an email in a text from wrapping anywhere but before its "@". |
 | GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors. |
 | Repos | `AuthRepo` (sign-in code, sign-in, sign-out) and `ViewerRepo` (`me`: the signed-in `User` with their roles; a `Role` is platform admin, dispatcher or driver, and a passenger has none). |
 | Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
