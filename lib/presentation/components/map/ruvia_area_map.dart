@@ -9,10 +9,11 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 
 /// A map of OpenFreeMap (Positron, or Dark in the dark theme) that draws [areas] as
 /// outlined surfaces, [points] as rings and [markers] as the dots of a trip's pick-up and
-/// drop-off and of its vehicle, and frames all of them above the map data's attribution
-/// in its bottom right, again whenever they change; a single place is framed at street
-/// level. With nothing to frame it shows
-/// [center] at street level, or Germany. Zoom buttons sit in its top right corner.
+/// drop-off and of vehicles, each with its label to its right, and frames all of them
+/// above the map data's attribution in its bottom right, again whenever they change, or
+/// only when [frameKey] changes; a single place is framed at street level. With nothing
+/// to frame it shows [center] at street level, or Germany. Zoom buttons sit in its top
+/// right corner.
 ///
 /// It fills its constraints, so give it a size. On the web the map is
 /// maplibre-gl-js, which the plugin loads from unpkg.com, and the mouse wheel scrolls
@@ -41,6 +42,11 @@ class RuviaAreaMap extends StatefulWidget {
   final Function(RuviaMapPoint center, double zoom)? onCenterIdle;
   final bool fillsScreen;
 
+  /// When set, the map frames its shapes the first time it has any, and again only when
+  /// [frameKey] changes: shapes that move, such as vehicles that report where they are,
+  /// keep the view the user chose. Without it the map frames them whenever they change.
+  final Object? frameKey;
+
   const RuviaAreaMap({
     super.key,
     this.areas = const [],
@@ -49,6 +55,7 @@ class RuviaAreaMap extends StatefulWidget {
     this.center,
     this.onCenterIdle,
     this.fillsScreen = false,
+    this.frameKey,
   });
 
   @override
@@ -69,8 +76,15 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   // framed above it.
   static const EdgeInsets _framePadding = EdgeInsets.fromLTRB(RuviaSpacing.space8, RuviaSpacing.space8, RuviaSpacing.space8, RuviaSpacing.space8 * 2);
 
+  /// The room a label takes to the right of its marker, as a plate such as LUP-RB 101.
+  static const double _labelWidth = RuviaSpacing.space8 * 3;
+
+  /// The font of labels; the glyphs come from the style's own server, which has it.
+  static const String _labelFont = "Noto Sans Bold";
+
   MapLibreMapController? _controller;
   bool _styleLoaded = false;
+  bool _framed = false;
   Brightness? _brightness;
 
   @override
@@ -87,7 +101,8 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     super.didUpdateWidget(oldWidget);
     final changed =
         !listEquals(oldWidget.areas, widget.areas) || !listEquals(oldWidget.points, widget.points) || !listEquals(oldWidget.markers, widget.markers);
-    if (_styleLoaded && changed) _showShapes();
+    final reframe = widget.frameKey == null ? changed : widget.frameKey != oldWidget.frameKey;
+    if (_styleLoaded && (changed || reframe)) _showShapes(frame: reframe);
   }
 
   @override
@@ -208,6 +223,28 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       filter: _ofMarkerType(RuviaMapMarkerType.vehicle),
       enableInteraction: false,
     );
+    await controller.addSymbolLayer(
+      _markersSource,
+      "ruvia-marker-labels",
+      SymbolLayerProperties(
+        textField: [Expressions.get, "label"],
+        textFont: const [_labelFont],
+        textSize: 13,
+        textColor: ink,
+        textHaloColor: surface,
+        textHaloWidth: 2,
+        textAnchor: "left",
+        textOffset: [
+          Expressions.literal,
+          [1.1, 0],
+        ],
+        // A dispatcher must see every vehicle's plate, even where two vehicles meet.
+        textAllowOverlap: true,
+        textIgnorePlacement: true,
+      ),
+      filter: const [Expressions.has, "label"],
+      enableInteraction: false,
+    );
     if (!mounted) return;
     _styleLoaded = true;
     // Shapes that came while the layers were being added are shown now.
@@ -215,24 +252,27 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await (changed ? _showShapes() : _frame(controller));
   }
 
-  Future<void> _showShapes() async {
+  Future<void> _showShapes({bool frame = true}) async {
     final controller = _controller!;
     await controller.setGeoJsonSource(_areasSource, areasFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_outlinesSource, outlinesFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_pointsSource, pointsFeatureCollection(widget.points));
     await controller.setGeoJsonSource(_markersSource, markersFeatureCollection(widget.markers));
-    await _frame(controller);
+    if (frame || !_framed) await _frame(controller);
   }
 
   Future<void> _frame(MapLibreMapController controller) async {
     final bounds = boundsOf(widget.areas, widget.points, markers: widget.markers);
     if (bounds == null) return;
+    _framed = true;
     // A box with no size would zoom in as far as the map goes.
     final single = bounds.southwest == bounds.northeast;
+    final labelled = widget.markers.any((marker) => marker.label != null);
+    final right = _framePadding.right + (labelled ? _labelWidth : 0);
     await controller.moveCamera(
       single
           ? CameraUpdate.newLatLngZoom(bounds.southwest, _streetZoom)
-          : CameraUpdate.newLatLngBounds(bounds, left: _framePadding.left, top: _framePadding.top, right: _framePadding.right, bottom: _framePadding.bottom),
+          : CameraUpdate.newLatLngBounds(bounds, left: _framePadding.left, top: _framePadding.top, right: right, bottom: _framePadding.bottom),
     );
   }
 

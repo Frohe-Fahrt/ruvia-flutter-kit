@@ -8,7 +8,7 @@ The shared Flutter package of the RUVIA apps: the design system, the GraphQL cli
 | GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors (`RuviaApiError`, one class per error code the API answers with). |
 | Repos | `AuthRepo` (sign-in code, sign-in, sign-out) and `ViewerRepo` (`me`: the signed-in `User` with their roles; a `Role` is platform admin, dispatcher or driver, and a passenger has none). |
 | Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
-| Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty), places to point at (`RuviaMapPoint`) and a trip's pick-up and drop-off (`RuviaMapMarker`). |
+| Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty), places to point at (`RuviaMapPoint`) and a trip's pick-up and drop-off or vehicles (`RuviaMapMarker`), each with an optional label such as a plate. |
 | Address field | `RuviaAddressField`: finds a `RuviaPlace` as the user types its address, or on `RuviaPlacePicker`, a map with a pin; both ask the app's `RuviaAddressSearch`. |
 | App frame | `RuviaAppShell`: the parts of a signed-in app and the navigation between them, at the bottom on a phone and on top in a wider window. `RuviaPage`: a page inside it, with its main action pinned to the bottom on a phone. |
 | Copy | `RuviaKitLocalizations`, English and German. |
@@ -104,7 +104,7 @@ Every RUVIA app starts the same way, so the address of its API and the order of 
 
 ## The area map
 
-`RuviaAreaMap(areas: [...], points: [...], markers: [...])` fills the space it is given. It draws OpenFreeMap's Positron style, Dark in the dark theme, and frames every area, point and marker above the map data's attribution, bottom right; a single place it frames at street level. With nothing to frame it shows its `center` at street level, or Germany. Zoom buttons sit top right. On the web the mouse wheel scrolls the page, and the buttons and a double click zoom; a map with `fillsScreen` has no page around it, so the wheel zooms it and its corners are square. `onCenterIdle` hears the centre and the zoom each time the map comes to rest. Drawing or editing areas is not part of it.
+`RuviaAreaMap(areas: [...], points: [...], markers: [...])` fills the space it is given. It draws OpenFreeMap's Positron style, Dark in the dark theme, and frames every area, point and marker above the map data's attribution, bottom right; a single place it frames at street level. With nothing to frame it shows its `center` at street level, or Germany. Zoom buttons sit top right. On the web the mouse wheel scrolls the page, and the buttons and a double click zoom; a map with `fillsScreen` has no page around it, so the wheel zooms it and its corners are square. `onCenterIdle` hears the centre and the zoom each time the map comes to rest. A marker's `label`, such as a vehicle's plate, is written to its right, and the frame leaves room for it. With a `frameKey` the map frames its shapes the first time it has any and again only when the key changes, so markers that move with every poll keep the view the user zoomed to; pass the key of what is shown, such as the selected ride. Drawing or editing areas is not part of it.
 
 ```dart
 SizedBox(
@@ -118,7 +118,9 @@ SizedBox(
     markers: [
       RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp),
       RuviaMapMarker(latitude: 53.2797, longitude: 11.5647, type: RuviaMapMarkerType.dropOff),
+      RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle, label: "LUP-RB 101"),
     ],
+    frameKey: selectedRideId,
   ),
 );
 ```

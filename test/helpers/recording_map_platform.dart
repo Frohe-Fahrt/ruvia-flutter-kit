@@ -125,5 +125,18 @@ class RecordingMapPlatform extends MapLibrePlatform {
   }) async => layers[layerId] = (sourceId: sourceId, properties: properties, filter: filter);
 
   @override
+  Future<void> addSymbolLayer(
+    String sourceId,
+    String layerId,
+    Map<String, dynamic> properties, {
+    String? belowLayerId,
+    String? sourceLayer,
+    double? minzoom,
+    double? maxzoom,
+    dynamic filter,
+    required bool enableInteraction,
+  }) async => layers[layerId] = (sourceId: sourceId, properties: properties, filter: filter);
+
+  @override
   Never noSuchMethod(Invocation invocation) => throw UnimplementedError("RecordingMapPlatform does not answer ${invocation.memberName}.");
 }

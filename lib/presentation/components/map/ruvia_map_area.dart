@@ -51,8 +51,11 @@ class RuviaMapMarker extends Equatable {
   final double longitude;
   final RuviaMapMarkerType type;
 
-  const RuviaMapMarker({required this.latitude, required this.longitude, required this.type});
+  /// A short text the map writes to the right of the marker, such as a vehicle's plate.
+  final String? label;
+
+  const RuviaMapMarker({required this.latitude, required this.longitude, required this.type, this.label});
 
   @override
-  List<Object?> get props => [latitude, longitude, type];
+  List<Object?> get props => [latitude, longitude, type, label];
 }
