@@ -169,6 +169,7 @@ const Map<String, double> _sizes = {
   "size-icon-sm": RuviaSize.iconSmall,
   "size-avatar": RuviaSize.avatar,
   "size-stop": RuviaSize.stop,
+  "size-vehicle": RuviaSize.vehicle,
   "stroke-icon": RuviaSize.strokeIcon,
   "stroke-route": RuviaSize.strokeRoute,
 };

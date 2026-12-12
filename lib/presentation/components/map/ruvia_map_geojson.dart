@@ -54,7 +54,7 @@ Map<String, dynamic> pointsFeatureCollection(List<RuviaMapPoint> points) {
 }
 
 /// The [markers] as one GeoJSON FeatureCollection of Points, each with its type in the
-/// property `type` (`pickUp` or `dropOff`).
+/// property `type` (`pickUp`, `dropOff` or `vehicle`).
 Map<String, dynamic> markersFeatureCollection(List<RuviaMapMarker> markers) {
   return {
     "type": "FeatureCollection",

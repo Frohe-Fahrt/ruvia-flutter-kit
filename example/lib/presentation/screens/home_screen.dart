@@ -56,7 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: RuviaSpacing.space6),
                   const Expanded(
-                    child: RuviaAreaMap(areas: demoAreas, points: demoPoints),
+                    child: RuviaAreaMap(areas: demoAreas, points: demoPoints, markers: demoMarkers),
                   ),
                   const SizedBox(height: RuviaSpacing.space6),
                   BlocBuilder<MainCubit, MainState>(

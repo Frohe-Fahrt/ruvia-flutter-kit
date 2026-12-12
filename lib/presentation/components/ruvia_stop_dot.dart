@@ -2,9 +2,10 @@ import "package:flutter/material.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
+import "package:ruvia_kit/presentation/components/ruvia_vehicle_dot.dart";
 
 /// The dot of a trip's stop, as `RuviaAreaMap` marks it: green where passengers board,
-/// ink with a light centre where they alight.
+/// ink with a light centre where they alight. Of the vehicle it is a `RuviaVehicleDot`.
 class RuviaStopDot extends StatelessWidget {
   final RuviaMapMarkerType type;
 
@@ -13,23 +14,40 @@ class RuviaStopDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = RuviaColors.of(context);
-    final pickUp = type == RuviaMapMarkerType.pickUp;
+
+    return switch (type) {
+      RuviaMapMarkerType.pickUp => _Dot(color: colors.green),
+      RuviaMapMarkerType.dropOff => _Dot(color: colors.ink, centre: colors.surface),
+      RuviaMapMarkerType.vehicle => const RuviaVehicleDot(),
+    };
+  }
+}
+
+class _Dot extends StatelessWidget {
+  final Color color;
+  final Color? centre;
+
+  const _Dot({required this.color, this.centre});
+
+  @override
+  Widget build(BuildContext context) {
+    final centre = this.centre;
 
     return Container(
       width: RuviaSize.stop,
       height: RuviaSize.stop,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: pickUp ? colors.green : colors.ink,
+        color: color,
         shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: colors.surface, spreadRadius: 3)],
+        boxShadow: [BoxShadow(color: RuviaColors.of(context).surface, spreadRadius: 3)],
       ),
-      child: pickUp
+      child: centre == null
           ? null
           : Container(
               width: 6,
               height: 6,
-              decoration: BoxDecoration(color: colors.surface, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: centre, shape: BoxShape.circle),
             ),
     );
   }

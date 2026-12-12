@@ -9,8 +9,9 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 
 /// A map of OpenFreeMap (Positron, or Dark in the dark theme) that draws [areas] as
 /// outlined surfaces, [points] as rings and [markers] as the dots of a trip's pick-up and
-/// drop-off, and frames all of them above the map data's attribution in its bottom
-/// right; a single place is framed at street level. With nothing to frame it shows
+/// drop-off and of its vehicle, and frames all of them above the map data's attribution
+/// in its bottom right, again whenever they change; a single place is framed at street
+/// level. With nothing to frame it shows
 /// [center] at street level, or Germany. Zoom buttons sit in its top right corner.
 ///
 /// It fills its constraints, so give it a size. On the web the map is
@@ -141,6 +142,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     final primary = colors.primary.toHexStringRGB();
     final error = colors.error.toHexStringRGB();
     final green = colors.green.toHexStringRGB();
+    final gold = colors.gold.toHexStringRGB();
     final ink = colors.ink.toHexStringRGB();
     final surface = colors.surface.toHexStringRGB();
     final areas = widget.areas;
@@ -181,6 +183,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       _markersSource,
       "ruvia-markers",
       CircleLayerProperties(circleRadius: RuviaSize.stop / 2, circleColor: _byMarkerType(green, ink), circleStrokeColor: surface, circleStrokeWidth: 3),
+      filter: _notOfMarkerType(RuviaMapMarkerType.vehicle),
       enableInteraction: false,
     );
     await controller.addCircleLayer(
@@ -188,6 +191,21 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       "ruvia-markers-centre",
       CircleLayerProperties(circleRadius: 3, circleColor: surface),
       filter: _ofMarkerType(RuviaMapMarkerType.dropOff),
+      enableInteraction: false,
+    );
+    // The vehicle comes last, so it shows above a stop it reaches.
+    await controller.addCircleLayer(
+      _markersSource,
+      "ruvia-vehicle",
+      CircleLayerProperties(circleRadius: RuviaSize.vehicle / 2, circleColor: gold, circleStrokeColor: surface, circleStrokeWidth: 3),
+      filter: _ofMarkerType(RuviaMapMarkerType.vehicle),
+      enableInteraction: false,
+    );
+    await controller.addCircleLayer(
+      _markersSource,
+      "ruvia-vehicle-centre",
+      CircleLayerProperties(circleRadius: 3, circleColor: ink),
+      filter: _ofMarkerType(RuviaMapMarkerType.vehicle),
       enableInteraction: false,
     );
     if (!mounted) return;
@@ -248,6 +266,12 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
 
   static List<Object> _ofMarkerType(RuviaMapMarkerType type) => [
     "==",
+    ["get", "type"],
+    type.name,
+  ];
+
+  static List<Object> _notOfMarkerType(RuviaMapMarkerType type) => [
+    "!=",
     ["get", "type"],
     type.name,
   ];

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0
+
+The vehicle on the map, for the passenger's live status of RUVIA Rufbus 6.
+
+- `RuviaMapMarkerType.vehicle` marks where a ride's vehicle is on a `RuviaAreaMap`: a dot in gold with an ink centre, larger than a stop (`RuviaSize.vehicle`, 18 px) and drawn above the stops. The map frames it with the other markers, and again whenever it moves.
+- `RuviaVehicleDot` is the same dot beside a ride's live status; `RuviaStopDot` draws it for the vehicle's type.
+- New design token `size-vehicle`.
+- Breaking for an app that switches over every `RuviaMapMarkerType`: such a `switch` must name `vehicle`, or end in a wildcard. Nothing else an app uses changed.
+
 ## 0.8.0
 
 The frame of a signed-in app, RUVIA Rufbus 4: the driver app is built from it, and the passenger app, which had its own copy, can move to it.

@@ -58,6 +58,9 @@ class RuviaSize {
   /// A stop of the trip timeline.
   static const double stop = 14;
 
+  /// The vehicle of a ride, on the map and beside its live status.
+  static const double vehicle = 18;
+
   static const double strokeIcon = 1.5;
 
   /// The line of the trip timeline; 5 on the map.
