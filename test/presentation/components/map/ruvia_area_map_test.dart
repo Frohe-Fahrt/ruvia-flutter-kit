@@ -251,6 +251,7 @@ void main() {
         "ruvia-markers-centre",
         "ruvia-vehicle",
         "ruvia-vehicle-centre",
+        "ruvia-marker-labels",
       ]);
     });
 
@@ -291,6 +292,105 @@ void main() {
         [closeTo(53.2797, 1e-9), closeTo(11.4900, 1e-9)],
         [closeTo(53.3300, 1e-9), closeTo(11.5647, 1e-9)],
       ]);
+    });
+
+    testWidgets("writes each marker's label to its right in ink on the surface colour, above every marker", (tester) async {
+      const vehicle = RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle, label: "LUP-RB 101");
+
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [vehicle]));
+
+      final labels = platform.layers["ruvia-marker-labels"]!;
+      expect(labels.sourceId, "ruvia-markers");
+      expect(labels.filter, ["has", "label"]);
+      expect(labels.properties["text-field"], ["get", "label"]);
+      expect(labels.properties["text-font"], ["Noto Sans Bold"]);
+      expect(labels.properties["text-size"], 13);
+      expect(labels.properties["text-color"], "#1d2b4f");
+      expect(labels.properties["text-halo-color"], "#f9fafc");
+      expect(labels.properties["text-halo-width"], 2);
+      expect(labels.properties["text-anchor"], "left");
+      expect(labels.properties["text-offset"], [
+        "literal",
+        [1.1, 0],
+      ]);
+      expect(labels.properties["text-allow-overlap"], isTrue);
+      expect(labels.properties["text-ignore-placement"], isTrue);
+      expect(platform.layers.keys.last, "ruvia-marker-labels");
+    });
+
+    testWidgets("shows a marker's new label where the marker stays", (tester) async {
+      const renamed = RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle, label: "LUP-RB 102");
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(
+          markers: [RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle, label: "LUP-RB 101")],
+        ),
+      );
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(markers: [renamed])));
+      await tester.pumpAndSettle();
+
+      expect(platform.sources["ruvia-markers"], markersFeatureCollection([renamed]));
+    });
+
+    testWidgets("frames labelled markers with room for their labels on the right", (tester) async {
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(
+          markers: [
+            RuviaMapMarker(latitude: 53.3500, longitude: 11.4800, type: RuviaMapMarkerType.vehicle, label: "LUP-RB 101"),
+            RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle, label: "LUP-RB 102"),
+          ],
+        ),
+      );
+
+      expect(platform.cameraMoves.last.sublist(2), [32.0, 32.0, 128.0, 64.0]);
+    });
+
+    testWidgets("with a frame key, keeps its view while markers move, and frames them again when the key changes", (tester) async {
+      const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
+      const moved = RuviaMapMarker(latitude: 53.3300, longitude: 11.4900, type: RuviaMapMarkerType.vehicle);
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(
+          frameKey: "vehicles",
+          markers: [
+            pickUp,
+            RuviaMapMarker(latitude: 53.3500, longitude: 11.4800, type: RuviaMapMarkerType.vehicle),
+          ],
+        ),
+      );
+      final moves = platform.cameraMoves.length;
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(frameKey: "vehicles", markers: [pickUp, moved])));
+      await tester.pumpAndSettle();
+
+      expect(platform.sources["ruvia-markers"], markersFeatureCollection([pickUp, moved]));
+      expect(platform.cameraMoves, hasLength(moves));
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(frameKey: "ride", markers: [pickUp, moved])));
+      await tester.pumpAndSettle();
+
+      expect(platform.cameraMoves, hasLength(moves + 1));
+      expect(platform.cameraMoves.last[1], [
+        [closeTo(53.3268, 1e-9), closeTo(11.4900, 1e-9)],
+        [closeTo(53.3300, 1e-9), closeTo(11.4999, 1e-9)],
+      ]);
+    });
+
+    testWidgets("with a frame key, frames the first shapes that come after it showed none", (tester) async {
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles"));
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(frameKey: "vehicles", areas: [parchim])));
+      await tester.pumpAndSettle();
+
+      expect(platform.cameraMoves, hasLength(1));
+      expect((platform.cameraMoves.single[1] as List).first, [closeTo(53.40, 1e-9), closeTo(11.78, 1e-9)]);
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(frameKey: "vehicles", areas: [bowTie])));
+      await tester.pumpAndSettle();
+
+      expect(platform.cameraMoves, hasLength(1));
     });
 
     testWidgets("frames a trip's pick-up and drop-off together", (tester) async {

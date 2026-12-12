@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0
+
+The control centre's live map, RUVIA Leitstelle 1: every vehicle on the road with its plate, on a map that keeps its view while the vehicles move.
+
+- `RuviaMapMarker.label` is a short text the map writes to the right of a marker, in ink on a halo of the surface colour (Noto Sans Bold, 13 px, from the style's own glyphs), such as a vehicle's plate. Labels never hide each other, and the frame leaves room for them on the right.
+- `RuviaAreaMap.frameKey`: with a key, the map frames its shapes the first time it has any and again only when the key changes, so markers that move with every poll keep the view the user chose. Without one it frames whenever the shapes change, as before.
+- Nothing is removed or changed: an app on 0.9.0 keeps working.
+
 ## 0.9.0
 
 The vehicle on the map, for the passenger's live status of RUVIA Rufbus 6.

@@ -120,6 +120,37 @@ void main() {
     });
   });
 
+  group("markersFeatureCollection", () {
+    test("puts each marker into a point with its type and, when it has one, its label", () {
+      final collection = markersFeatureCollection([
+        const RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp),
+        const RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle, label: "LUP-RB 101"),
+      ]);
+
+      expect(collection, {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {"type": "pickUp"},
+            "geometry": {
+              "type": "Point",
+              "coordinates": [11.4999, 53.3268],
+            },
+          },
+          {
+            "type": "Feature",
+            "properties": {"type": "vehicle", "label": "LUP-RB 101"},
+            "geometry": {
+              "type": "Point",
+              "coordinates": [11.5300, 53.3000],
+            },
+          },
+        ],
+      });
+    });
+  });
+
   group("boundsOf", () {
     test("is null without areas and points", () {
       expect(boundsOf([], []), isNull);
