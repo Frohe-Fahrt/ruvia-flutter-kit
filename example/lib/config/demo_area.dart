@@ -37,3 +37,10 @@ const List<RuviaMapArea> demoAreas = [
 
 /// Where the faulty demo area crosses itself.
 const List<RuviaMapPoint> demoPoints = [RuviaMapPoint(latitude: 53.41, longitude: 12.03)];
+
+/// A made-up trip in the demo area: its pick-up, its drop-off and the vehicle on its way.
+const List<RuviaMapMarker> demoMarkers = [
+  RuviaMapMarker(latitude: 53.428, longitude: 11.835, type: RuviaMapMarkerType.pickUp),
+  RuviaMapMarker(latitude: 53.455, longitude: 11.885, type: RuviaMapMarkerType.dropOff),
+  RuviaMapMarker(latitude: 53.416, longitude: 11.872, type: RuviaMapMarkerType.vehicle),
+];

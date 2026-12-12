@@ -28,6 +28,13 @@ void main() {
         expect(decorationOf(tester, find.byType(Container).last).color, colors.surface);
         expect(tester.getSize(find.byType(Container).last), const Size(6, 6));
       });
+
+      testWidgets("is the vehicle's dot for the vehicle in the $mode theme", (tester) async {
+        await pumpComponent(tester, const RuviaStopDot(type: RuviaMapMarkerType.vehicle), theme: theme);
+
+        expect(find.byType(RuviaVehicleDot), findsOneWidget);
+        expect(decorationOf(tester, find.byType(Container).first).color, colors.gold);
+      });
     }
   });
 }

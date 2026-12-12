@@ -42,6 +42,7 @@ export "presentation/components/ruvia_card.dart";
 export "presentation/components/ruvia_field.dart";
 export "presentation/components/ruvia_logo.dart";
 export "presentation/components/ruvia_stop_dot.dart";
+export "presentation/components/ruvia_vehicle_dot.dart";
 export "presentation/components/shell/ruvia_app_shell.dart";
 export "presentation/components/shell/ruvia_page.dart";
 export "presentation/components/spinner.dart";

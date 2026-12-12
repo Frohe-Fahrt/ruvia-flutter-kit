@@ -211,12 +211,86 @@ void main() {
       ]);
       expect(platform.layers["ruvia-markers"]!.properties["circle-radius"], 7);
       expect(platform.layers["ruvia-markers"]!.properties["circle-stroke-color"], "#f9fafc");
+      expect(platform.layers["ruvia-markers"]!.filter, [
+        "!=",
+        ["get", "type"],
+        "vehicle",
+      ]);
       expect(platform.layers["ruvia-markers-centre"]!.filter, [
         "==",
         ["get", "type"],
         "dropOff",
       ]);
       expect(platform.layers["ruvia-markers-centre"]!.properties["circle-color"], "#f9fafc");
+    });
+
+    testWidgets("marks the vehicle in gold with an ink centre, larger than a stop and above the stops", (tester) async {
+      const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
+      const vehicle = RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle);
+
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [pickUp, vehicle]));
+
+      expect((platform.sources["ruvia-markers"]!["features"] as List).map((feature) => feature["properties"]["type"]), ["pickUp", "vehicle"]);
+      final vehicleLayer = platform.layers["ruvia-vehicle"]!;
+      expect(vehicleLayer.sourceId, "ruvia-markers");
+      expect(vehicleLayer.filter, [
+        "==",
+        ["get", "type"],
+        "vehicle",
+      ]);
+      expect(vehicleLayer.properties["circle-color"], "#f2b134");
+      expect(vehicleLayer.properties["circle-radius"], 9);
+      expect(vehicleLayer.properties["circle-stroke-color"], "#f9fafc");
+      expect(vehicleLayer.properties["circle-stroke-width"], 3);
+      final centre = platform.layers["ruvia-vehicle-centre"]!;
+      expect(centre.filter, vehicleLayer.filter);
+      expect(centre.properties["circle-color"], "#1d2b4f");
+      expect(centre.properties["circle-radius"], 3);
+      expect(platform.layers.keys.toList().sublist(platform.layers.keys.toList().indexOf("ruvia-markers")), [
+        "ruvia-markers",
+        "ruvia-markers-centre",
+        "ruvia-vehicle",
+        "ruvia-vehicle-centre",
+      ]);
+    });
+
+    testWidgets("frames the vehicle with the trip, and again when it moves", (tester) async {
+      const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
+      const dropOff = RuviaMapMarker(latitude: 53.2797, longitude: 11.5647, type: RuviaMapMarkerType.dropOff);
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(
+          markers: [
+            pickUp,
+            dropOff,
+            RuviaMapMarker(latitude: 53.3500, longitude: 11.4800, type: RuviaMapMarkerType.vehicle),
+          ],
+        ),
+      );
+
+      expect(platform.cameraMoves.last[1], [
+        [closeTo(53.2797, 1e-9), closeTo(11.4800, 1e-9)],
+        [closeTo(53.3500, 1e-9), closeTo(11.5647, 1e-9)],
+      ]);
+
+      await pumpComponent(
+        tester,
+        sized(
+          const RuviaAreaMap(
+            markers: [
+              pickUp,
+              dropOff,
+              RuviaMapMarker(latitude: 53.3300, longitude: 11.4900, type: RuviaMapMarkerType.vehicle),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(platform.cameraMoves.last[1], [
+        [closeTo(53.2797, 1e-9), closeTo(11.4900, 1e-9)],
+        [closeTo(53.3300, 1e-9), closeTo(11.5647, 1e-9)],
+      ]);
     });
 
     testWidgets("frames a trip's pick-up and drop-off together", (tester) async {
