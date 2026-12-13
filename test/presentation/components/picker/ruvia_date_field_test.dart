@@ -325,6 +325,29 @@ void main() {
       expect(quickDay("ruviaQuickDayToday"), findsNothing);
     });
 
+    testWidgets("stand on their own below another field, and write the day as the field does", (tester) async {
+      await pumpLocalizedScreen(
+        tester,
+        Scaffold(
+          body: SizedBox(
+            width: 400,
+            child: RuviaQuickDays(controller: controller, onChanged: changes.add),
+          ),
+        ),
+      );
+      final tomorrow = DateUtils.addDaysToDate(today(), 1);
+
+      await tester.tap(quickDay("ruviaQuickDayTomorrow"));
+      await tester.pump();
+
+      expect(RuviaDateField.parse(tester.element(quickDay("ruviaQuickDayTomorrow")), controller.text), tomorrow);
+      expect(changes, [controller.text]);
+      expect(
+        tester.getSemantics(quickDay("ruviaQuickDayTomorrow")),
+        isSemantics(isButton: true, isSelected: true, hasSelectedState: true, isEnabled: true, hasEnabledState: true, hasTapAction: true),
+      );
+    });
+
     testWidgets("reads each to a screen reader with its name and day", (tester) async {
       await pumpField(tester, quickDays: true);
 

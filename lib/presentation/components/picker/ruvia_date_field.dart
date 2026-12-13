@@ -39,8 +39,8 @@ class RuviaDateField extends StatelessWidget {
   /// mouse, in place of the wheels.
   final bool calendar;
 
-  /// Whether buttons below the field take today, tomorrow and the day after, those of
-  /// them from [firstDate] to [lastDate]. Not in a [dense] field.
+  /// Whether [RuviaQuickDays] below the field take today, tomorrow and the day after,
+  /// those of them from [firstDate] to [lastDate]. Not in a [dense] field.
   final bool quickDays;
 
   /// Whether the field may be left empty: then a button in it empties it again.
@@ -143,37 +143,71 @@ class RuviaDateField extends StatelessWidget {
           children: [
             box,
             const SizedBox(height: RuviaSpacing.space2),
-            _buildQuickDays(context),
+            RuviaQuickDays(controller: controller, firstDate: firstDate, lastDate: lastDate, enabled: enabled, onChanged: onChanged),
           ],
         );
       },
     );
   }
+}
 
-  Widget _buildQuickDays(BuildContext context) {
+/// Buttons that take today, tomorrow and the day after into a [RuviaDateField]'s
+/// [controller], as the field writes days, and call [onChanged] with it: "Heute",
+/// "Morgen" and "Übermorgen", each with its day, the one the controller holds marked.
+///
+/// `RuviaDateField(quickDays: true)` shows them below the field; a form that puts the
+/// field beside another, too narrow for the three, places them below both itself.
+class RuviaQuickDays extends StatelessWidget {
+  final TextEditingController controller;
+
+  /// The days that may be taken; the others' buttons are disabled.
+  final DateTime? firstDate;
+  final DateTime? lastDate;
+  final bool enabled;
+  final Function(String)? onChanged;
+
+  const RuviaQuickDays({super.key, required this.controller, this.firstDate, this.lastDate, this.enabled = true, this.onChanged});
+
+  void _write(String text) {
+    if (text == controller.text) return;
+
+    controller.text = text;
+    onChanged?.call(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = RuviaKitLocalizations.of(context)!;
+    final first = DateUtils.dateOnly(firstDate ?? RuviaDateField.firstDay);
+    final last = DateUtils.dateOnly(lastDate ?? RuviaDateField.lastDay);
     final today = DateUtils.dateOnly(DateTime.now());
-    final chosen = parse(context, controller.text);
     final days = [
       ("ruviaQuickDayToday", l10n.pickerToday, today),
       ("ruviaQuickDayTomorrow", l10n.pickerTomorrow, DateUtils.addDaysToDate(today, 1)),
       ("ruviaQuickDayAfterTomorrow", l10n.pickerDayAfterTomorrow, DateUtils.addDaysToDate(today, 2)),
     ];
 
-    return Row(
-      spacing: RuviaSpacing.space2,
-      children: [
-        for (final (key, name, day) in days)
-          Expanded(
-            child: _QuickDay(
-              key: Key(key),
-              name: name,
-              day: day,
-              chosen: chosen != null && DateUtils.isSameDay(chosen, day),
-              onPressed: enabled && !day.isBefore(_first) && !day.isAfter(_last) ? () => _write(format(context, day)) : null,
-            ),
-          ),
-      ],
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final chosen = RuviaDateField.parse(context, controller.text);
+
+        return Row(
+          spacing: RuviaSpacing.space2,
+          children: [
+            for (final (key, name, day) in days)
+              Expanded(
+                child: _QuickDay(
+                  key: Key(key),
+                  name: name,
+                  day: day,
+                  chosen: chosen != null && DateUtils.isSameDay(chosen, day),
+                  onPressed: enabled && !day.isBefore(first) && !day.isAfter(last) ? () => _write(RuviaDateField.format(context, day)) : null,
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
