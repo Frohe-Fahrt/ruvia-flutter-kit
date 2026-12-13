@@ -29,6 +29,7 @@ void main() {
   Widget field({
     RuviaPlace? place,
     RuviaPlace? mapStart,
+    List<RuviaMapArea> mapAreas = const [],
     String? errorText,
     String? helperText,
     bool enabled = true,
@@ -42,6 +43,7 @@ void main() {
         mapTitle: mapTitle,
         place: place,
         mapStart: mapStart,
+        mapAreas: mapAreas,
         errorText: errorText,
         helperText: helperText,
         enabled: enabled,
@@ -216,6 +218,31 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.widget<RuviaAreaMap>(find.byType(RuviaAreaMap)).center, const RuviaMapPoint(latitude: 53.2801, longitude: 11.5662));
+    });
+
+    testWidgets("draws its map areas on the map", (tester) async {
+      const ludwigslust = RuviaMapArea(
+        geometry: {
+          "type": "MultiPolygon",
+          "coordinates": [
+            [
+              [
+                [11.45, 53.30],
+                [11.55, 53.30],
+                [11.55, 53.35],
+                [11.45, 53.30],
+              ],
+            ],
+          ],
+        },
+      );
+      await pumpField(tester, field(mapAreas: const [ludwigslust]));
+
+      await tester.tap(find.byTooltip("Auf der Karte wählen"));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<RuviaPlacePicker>(find.byType(RuviaPlacePicker)).areas, const [ludwigslust]);
+      expect(tester.widget<RuviaAreaMap>(find.byType(RuviaAreaMap)).areas, const [ludwigslust]);
     });
 
     testWidgets("keeps its place when the map is closed without one", (tester) async {

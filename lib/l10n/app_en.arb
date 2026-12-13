@@ -104,6 +104,8 @@
   "@addressFieldPickOnMap": { "description": "AddressField: button that opens the PlacePicker" },
   "placePickerHint": "Move the map until the pin points at the place.",
   "@placePickerHint": { "description": "PlacePicker: what to do, above the address under the pin" },
+  "placePickerHintWithAreas": "Move the map until the pin points at the place. Trips start and end in the areas marked.",
+  "@placePickerHintWithAreas": { "description": "PlacePicker: what to do, above the address under the pin, when the map draws areas" },
   "placePickerLookingUp": "Looking up the address …",
   "@placePickerLookingUp": { "description": "PlacePicker: while the address under the pin is looked up" },
   "placePickerTake": "Take this place",

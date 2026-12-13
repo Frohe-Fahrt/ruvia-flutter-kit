@@ -14,6 +14,21 @@ class MockAddressSearch extends Mock implements RuviaAddressSearch {}
 void main() {
   const station = RuviaPlace(label: "Bahnhofstraße 1, 19288 Ludwigslust", latitude: 53.32681, longitude: 11.49987);
   const castle = RuviaPlace(label: "Schlossfreiheit 1, 19288 Ludwigslust", latitude: 53.3247, longitude: 11.4883);
+  const ludwigslust = RuviaMapArea(
+    geometry: {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [11.45, 53.30],
+            [11.55, 53.30],
+            [11.55, 53.35],
+            [11.45, 53.30],
+          ],
+        ],
+      ],
+    },
+  );
 
   late MockAddressSearch search;
   late List<RecordingMapPlatform> platforms;
@@ -28,7 +43,7 @@ void main() {
   });
 
   // Opens the picker from a button, as a field does.
-  Future<void> openPicker(WidgetTester tester, {RuviaPlace? start, Size size = const Size(393, 852)}) async {
+  Future<void> openPicker(WidgetTester tester, {RuviaPlace? start, List<RuviaMapArea> areas = const [], Size size = const Size(393, 852)}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -37,7 +52,8 @@ void main() {
       Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () async => results.add(await RuviaPlacePicker.show(context, search: search, title: "Abholort auf der Karte", start: start)),
+            onPressed: () async =>
+                results.add(await RuviaPlacePicker.show(context, search: search, title: "Abholort auf der Karte", start: start, areas: areas)),
             child: const Text("open"),
           ),
         ),
@@ -68,7 +84,36 @@ void main() {
       expect(takeButton(tester).onPressed, isNull);
       final map = tester.widget<RuviaAreaMap>(find.byType(RuviaAreaMap));
       expect(map.center, isNull);
+      expect(map.areas, isEmpty);
       expect(map.fillsScreen, isTrue);
+      expect(platforms.single.cameraMoves, isEmpty);
+    });
+
+    testWidgets("without a start, draws its areas, frames them and says that trips start and end in them", (tester) async {
+      await openPicker(tester, areas: const [ludwigslust]);
+
+      final map = tester.widget<RuviaAreaMap>(find.byType(RuviaAreaMap));
+      expect(map.areas, const [ludwigslust]);
+      expect(map.framesShapes, isTrue);
+      expect(platforms.single.sources["ruvia-areas"]!["features"], hasLength(1));
+      expect(platforms.single.cameraMoves.single.sublist(0, 2), [
+        "newLatLngBounds",
+        [
+          [closeTo(53.30, 1e-9), closeTo(11.45, 1e-9)],
+          [closeTo(53.35, 1e-9), closeTo(11.55, 1e-9)],
+        ],
+      ]);
+      expect(find.text("Verschieben Sie die Karte, bis die Nadel auf den Ort zeigt. Fahrten beginnen und enden in den markierten Gebieten."), findsOneWidget);
+    });
+
+    testWidgets("with a start, stays there and draws its areas around it", (tester) async {
+      await openPicker(tester, start: castle, areas: const [ludwigslust]);
+
+      final map = tester.widget<RuviaAreaMap>(find.byType(RuviaAreaMap));
+      expect(map.center, const RuviaMapPoint(latitude: 53.3247, longitude: 11.4883));
+      expect(map.framesShapes, isFalse);
+      expect(platforms.single.sources["ruvia-areas"]!["features"], hasLength(1));
+      expect(platforms.single.cameraMoves, isEmpty);
     });
 
     testWidgets("asks to zoom in while the map shows too much for one address, and looks up nothing", (tester) async {

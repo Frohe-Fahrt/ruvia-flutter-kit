@@ -183,6 +183,9 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   String get placePickerHint => 'Move the map until the pin points at the place.';
 
   @override
+  String get placePickerHintWithAreas => 'Move the map until the pin points at the place. Trips start and end in the areas marked.';
+
+  @override
   String get placePickerLookingUp => 'Looking up the address …';
 
   @override

@@ -183,6 +183,9 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
   String get placePickerHint => 'Verschieben Sie die Karte, bis die Nadel auf den Ort zeigt.';
 
   @override
+  String get placePickerHintWithAreas => 'Verschieben Sie die Karte, bis die Nadel auf den Ort zeigt. Fahrten beginnen und enden in den markierten Gebieten.';
+
+  @override
   String get placePickerLookingUp => 'Adresse wird gesucht …';
 
   @override

@@ -14,8 +14,10 @@ import "package:ruvia_kit/presentation/components/ruvia_button.dart";
 import "package:ruvia_kit/presentation/components/spinner.dart";
 
 /// A map that fills the screen, with a pin in its centre: the user moves the map until
-/// the pin points at a place, and takes the address the API finds there. It starts at
-/// [start], or over Germany without one.
+/// the pin points at a place, and takes the address the API finds there. It draws
+/// [areas], such as where the app's services run, and says that trips start and end in
+/// them. It starts at [start]; without one it shows the [areas], or Germany without
+/// them.
 ///
 /// Open it with [show], which returns the place taken, or null when it was closed.
 class RuviaPlacePicker extends StatefulWidget {
@@ -31,15 +33,22 @@ class RuviaPlacePicker extends StatefulWidget {
   final RuviaAddressSearch search;
   final String title;
   final RuviaPlace? start;
+  final List<RuviaMapArea> areas;
 
-  const RuviaPlacePicker({super.key, required this.search, required this.title, this.start});
+  const RuviaPlacePicker({super.key, required this.search, required this.title, this.start, this.areas = const []});
 
   /// Opens the picker over the current page; returns the place taken.
-  static Future<RuviaPlace?> show(BuildContext context, {required RuviaAddressSearch search, required String title, RuviaPlace? start}) {
+  static Future<RuviaPlace?> show(
+    BuildContext context, {
+    required RuviaAddressSearch search,
+    required String title,
+    RuviaPlace? start,
+    List<RuviaMapArea> areas = const [],
+  }) {
     return Navigator.of(context).push<RuviaPlace>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => RuviaPlacePicker(search: search, title: title, start: start),
+        builder: (_) => RuviaPlacePicker(search: search, title: title, start: start, areas: areas),
       ),
     );
   }
@@ -116,7 +125,9 @@ class _RuviaPlacePickerState extends State<RuviaPlacePicker> {
             child: Stack(
               children: [
                 RuviaAreaMap(
+                  areas: widget.areas,
                   center: start == null ? null : RuviaMapPoint(latitude: start.latitude, longitude: start.longitude),
+                  framesShapes: start == null,
                   onCenterIdle: _onCenterIdle,
                   fillsScreen: true,
                 ),
@@ -152,7 +163,11 @@ class _RuviaPlacePickerState extends State<RuviaPlacePicker> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(l10n.placePickerHint, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.inkMuted)),
+                            Text(
+                              widget.areas.isEmpty ? l10n.placePickerHint : l10n.placePickerHintWithAreas,
+                              key: const Key("placePickerHint"),
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.inkMuted),
+                            ),
                             const SizedBox(height: RuviaSpacing.space2),
                             // Room for two lines of the address, so that the map keeps its size
                             // while the text under it changes.
