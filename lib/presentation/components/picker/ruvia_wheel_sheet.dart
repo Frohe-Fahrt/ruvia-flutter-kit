@@ -1,4 +1,5 @@
 import "package:flutter/cupertino.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter/material.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
@@ -145,16 +146,21 @@ class _RuviaWheelSheetState extends State<RuviaWheelSheet> {
                       dateTimePickerTextStyle: theme.textTheme.titleLarge?.copyWith(color: colors.ink, fontFeatures: const [FontFeature.tabularFigures()]),
                     ),
                   ),
-                  child: CupertinoDatePicker(
-                    key: const Key("ruviaWheel"),
-                    mode: widget.mode,
-                    initialDateTime: widget.initial,
-                    minimumDate: widget.first,
-                    maximumDate: widget.last,
-                    minuteInterval: widget.minuteInterval,
-                    use24hFormat: true,
-                    showDayOfWeek: widget.mode == CupertinoDatePickerMode.date,
-                    onDateTimeChanged: (chosen) => _chosen = chosen,
+                  // A mouse drags the wheels as a finger does; a browser lets only touch drag
+                  // a scrollable unless it is told otherwise.
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+                    child: CupertinoDatePicker(
+                      key: const Key("ruviaWheel"),
+                      mode: widget.mode,
+                      initialDateTime: widget.initial,
+                      minimumDate: widget.first,
+                      maximumDate: widget.last,
+                      minuteInterval: widget.minuteInterval,
+                      use24hFormat: true,
+                      showDayOfWeek: widget.mode == CupertinoDatePickerMode.date,
+                      onDateTimeChanged: (chosen) => _chosen = chosen,
+                    ),
                   ),
                 ),
               ),

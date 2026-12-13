@@ -144,5 +144,13 @@
   "@pickerClear": {
     "description": "RuviaTimeField and RuviaDateField: button that empties an optional field, for a screen reader and as tooltip",
     "placeholders": { "label": { "type": "String" } }
-  }
+  },
+  "pickerTimeTypedHint": "hh:mm",
+  "@pickerTimeTypedHint": { "description": "RuviaTimeField, typed: in the empty field, how a time is typed" },
+  "pickerToday": "Today",
+  "@pickerToday": { "description": "RuviaDateField with quick days: button that takes today" },
+  "pickerTomorrow": "Tomorrow",
+  "@pickerTomorrow": { "description": "RuviaDateField with quick days: button that takes tomorrow" },
+  "pickerDayAfterTomorrow": "Day after",
+  "@pickerDayAfterTomorrow": { "description": "RuviaDateField with quick days: button that takes the day after tomorrow; short, as the three buttons share one row" }
 }

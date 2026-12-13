@@ -1,4 +1,5 @@
 import "package:flutter/cupertino.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter/material.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter/services.dart";
@@ -25,6 +26,7 @@ void main() {
     String? errorText,
     String? helperText,
     TimeOfDay? initialTime,
+    bool typed = false,
     bool clearable = false,
     bool dense = false,
     bool enabled = true,
@@ -43,6 +45,7 @@ void main() {
           errorText: errorText,
           helperText: helperText,
           initialTime: initialTime,
+          typed: typed,
           clearable: clearable,
           dense: dense,
           enabled: enabled,
@@ -281,17 +284,258 @@ void main() {
     });
   });
 
+  group("RuviaTimeField, typed", () {
+    Finder input() => find.byType(EditableText);
+
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(input(), text);
+      await tester.pump();
+    }
+
+    Future<void> leave(WidgetTester tester) async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+    }
+
+    testWidgets("shows its label above a field to type into, and how a time is typed while it is empty", (tester) async {
+      await pumpField(tester, typed: true);
+
+      expect(find.text("Beginn"), findsOneWidget);
+      expect(input(), findsOneWidget);
+      expect(find.text("hh:mm"), findsOneWidget);
+      expect(find.byIcon(Icons.schedule), findsOneWidget);
+      expect(tester.getTopLeft(find.text("Beginn")).dy, lessThan(tester.getTopLeft(input()).dy));
+    });
+
+    testWidgets("opens no wheels when clicked", (tester) async {
+      await pumpField(tester, text: "14:35", typed: true);
+
+      await tester.tap(input());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RuviaWheelSheet), findsNothing);
+    });
+
+    testWidgets("passes the time on as HH:MM as soon as what is typed names one", (tester) async {
+      await pumpField(tester, typed: true);
+
+      await type(tester, "1430");
+
+      expect(changes.last, "14:30");
+      expect(controller.text, "1430");
+    });
+
+    testWidgets("passes on what is typed while it names no time", (tester) async {
+      await pumpField(tester, typed: true);
+
+      await type(tester, "25");
+
+      expect(changes, ["25"]);
+    });
+
+    testWidgets("writes the time typed as HH:MM when the field loses the focus", (tester) async {
+      await pumpField(tester, typed: true);
+
+      await type(tester, "9");
+      await leave(tester);
+
+      expect(controller.text, "09:00");
+      expect(find.text("09:00"), findsOneWidget);
+      expect(changes, ["09:00"]);
+    });
+
+    testWidgets("writes the time typed as HH:MM on Enter", (tester) async {
+      await pumpField(tester, typed: true);
+
+      await type(tester, "9.30");
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(controller.text, "09:30");
+    });
+
+    testWidgets("has written the time as HH:MM before a button clicked beside it reads the field", (tester) async {
+      final read = <String>[];
+      await pumpComponent(
+        tester,
+        Column(
+          children: [
+            SizedBox(
+              width: 240,
+              child: RuviaTimeField(key: const Key("startsAt"), label: "Beginn", controller: controller, typed: true),
+            ),
+            TextButton(onPressed: () => read.add(controller.text), child: const Text("Speichern")),
+          ],
+        ),
+      );
+
+      await tester.enterText(input(), "930");
+      await tester.tap(find.text("Speichern"), kind: PointerDeviceKind.mouse);
+      await tester.pump();
+
+      expect(read, ["09:30"]);
+    }, variant: const TargetPlatformVariant({TargetPlatform.macOS, TargetPlatform.windows}));
+
+    testWidgets("keeps what is typed when it names no time and the field loses the focus", (tester) async {
+      await pumpField(tester, typed: true);
+
+      await type(tester, "25:00");
+      await leave(tester);
+
+      expect(controller.text, "25:00");
+    });
+
+    testWidgets("takes digits, a colon and a point only, five at most", (tester) async {
+      await pumpField(tester, typed: true);
+
+      await type(tester, "a1b4:3c05");
+
+      expect(controller.text, "14:30");
+    });
+
+    testWidgets("shows a time the controller gets from elsewhere", (tester) async {
+      await pumpField(tester, typed: true);
+
+      controller.text = "22:15";
+      await tester.pump();
+
+      expect(find.text("22:15"), findsOneWidget);
+    });
+
+    testWidgets("is read by a screen reader as a text field with its label", (tester) async {
+      await pumpField(tester, text: "14:35", typed: true);
+
+      expect(
+        tester.getSemantics(input()),
+        isSemantics(isTextField: true, label: "Beginn", value: "14:35", hasTapAction: true, isFocusable: true, hasEnabledState: true, isEnabled: true),
+      );
+    });
+
+    testWidgets("shows an error below, in error-text, with a red border", (tester) async {
+      await pumpField(tester, text: "25", typed: true, errorText: "Bitte eine Uhrzeit eingeben.", helperText: "Hilfe");
+
+      expect(tester.widget<Text>(find.text("Bitte eine Uhrzeit eingeben.")).style?.color, RuviaColors.light.errorText);
+      expect(find.text("Hilfe"), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).decoration?.error, isNotNull);
+    });
+
+    testWidgets("shows its help below while there is no error", (tester) async {
+      await pumpField(tester, typed: true, helperText: "Hilfe");
+
+      expect(tester.widget<Text>(find.text("Hilfe")).style?.color, RuviaColors.light.inkMuted);
+      expect(tester.widget<TextField>(find.byType(TextField)).decoration?.error, isNull);
+    });
+
+    testWidgets("empties a field that may be empty by its button, and passes that on", (tester) async {
+      await pumpField(tester, text: "14:35", typed: true, clearable: true);
+
+      expect(find.byTooltip("Beginn leeren"), findsOneWidget);
+      await clearRuviaField(tester, find.byKey(const Key("startsAt")));
+
+      expect(controller.text, "");
+      expect(changes, [""]);
+      expect(find.byKey(const Key("ruviaPickerClear")), findsNothing);
+    });
+
+    testWidgets("has no button to empty a field that must be filled", (tester) async {
+      await pumpField(tester, text: "14:35", typed: true);
+
+      expect(find.byKey(const Key("ruviaPickerClear")), findsNothing);
+    });
+
+    testWidgets("leaves out the label and the line below when dense, and is as high as a small control", (tester) async {
+      await pumpField(tester, text: "14:35", typed: true, dense: true, errorText: "Falsch");
+
+      expect(find.text("Beginn"), findsNothing);
+      expect(find.text("Falsch"), findsNothing);
+      expect(tester.getSize(find.byType(TextField)).height, RuviaSize.controlSmall);
+      expect(tester.widget<TextField>(find.byType(TextField)).decoration?.error, isNotNull);
+      expect(tester.getSemantics(input()), isSemantics(isTextField: true, label: "Beginn", value: "14:35"));
+    });
+
+    testWidgets("is as high as a control when not dense", (tester) async {
+      await pumpField(tester, text: "14:35", typed: true);
+
+      expect(tester.getSize(find.byType(TextField)).height, RuviaSize.control);
+    });
+
+    // The clock takes 28 of the text's room beside an outline, 24 in a dense box.
+    for (final (dense, iconCost) in [(false, 28.0), (true, 24.0)]) {
+      testWidgets("shows its clock while a time fits beside it, and none in a box too narrow for both (dense: $dense)", (tester) async {
+        var iconShown = 0;
+        var iconHidden = 0;
+        for (var width = 60.0; width <= 220; width += 4) {
+          await pumpField(tester, text: "18:00", typed: true, dense: dense, width: width);
+          final room = tester.getSize(find.byType(EditableText)).width;
+          final painter = TextPainter(
+            text: TextSpan(text: "18:00", style: tester.widget<EditableText>(find.byType(EditableText)).style),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          final needed = painter.width;
+          painter.dispose();
+
+          if (find.byIcon(Icons.schedule).evaluate().isNotEmpty) {
+            iconShown++;
+            expect(room, greaterThanOrEqualTo(needed), reason: "width $width");
+          } else {
+            iconHidden++;
+            expect(room - iconCost, lessThan(needed), reason: "width $width");
+          }
+        }
+
+        expect(iconShown, greaterThan(0));
+        expect(iconHidden, greaterThan(0));
+      });
+    }
+
+    testWidgets("takes nothing typed while disabled", (tester) async {
+      await pumpField(tester, text: "14:35", typed: true, enabled: false, clearable: true);
+
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      expect(find.byKey(const Key("ruviaPickerClear")), findsNothing);
+    });
+
+    testWidgets("is set by pickRuviaTime, which types the time", (tester) async {
+      await pumpField(tester, typed: true);
+
+      await pickRuviaTime(tester, find.byKey(const Key("startsAt")), 7, 5);
+
+      expect(controller.text, "07:05");
+      expect(changes.last, "07:05");
+      expect(find.byType(RuviaWheelSheet), findsNothing);
+    });
+  });
+
   group("parse", () {
     test("reads H:MM and HH:MM, with spaces around", () {
       expect(RuviaTimeField.parse("5:30"), const TimeOfDay(hour: 5, minute: 30));
       expect(RuviaTimeField.parse(" 23:59 "), const TimeOfDay(hour: 23, minute: 59));
     });
 
+    test("reads a point in place of the colon", () {
+      expect(RuviaTimeField.parse("9.30"), const TimeOfDay(hour: 9, minute: 30));
+      expect(RuviaTimeField.parse("14.05"), const TimeOfDay(hour: 14, minute: 5));
+    });
+
+    test("reads digits alone: an hour, or the hour followed by the minutes", () {
+      expect(RuviaTimeField.parse("9"), const TimeOfDay(hour: 9, minute: 0));
+      expect(RuviaTimeField.parse("14"), const TimeOfDay(hour: 14, minute: 0));
+      expect(RuviaTimeField.parse("930"), const TimeOfDay(hour: 9, minute: 30));
+      expect(RuviaTimeField.parse("1430"), const TimeOfDay(hour: 14, minute: 30));
+      expect(RuviaTimeField.parse("0005"), const TimeOfDay(hour: 0, minute: 5));
+    });
+
     test("reads no time that is none", () {
       expect(RuviaTimeField.parse(""), isNull);
       expect(RuviaTimeField.parse("24:00"), isNull);
       expect(RuviaTimeField.parse("12:60"), isNull);
-      expect(RuviaTimeField.parse("1230"), isNull);
+      expect(RuviaTimeField.parse("24"), isNull);
+      expect(RuviaTimeField.parse("2400"), isNull);
+      expect(RuviaTimeField.parse("1260"), isNull);
+      expect(RuviaTimeField.parse("14305"), isNull);
+      expect(RuviaTimeField.parse("14:3"), isNull);
+      expect(RuviaTimeField.parse("14-30"), isNull);
+      expect(RuviaTimeField.parse("14 Uhr"), isNull);
     });
   });
 

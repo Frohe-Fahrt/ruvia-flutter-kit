@@ -64,5 +64,9 @@
   "pickerClose": "Schließen",
   "pickerTimeHint": "Uhrzeit wählen",
   "pickerDateHint": "Tag wählen",
-  "pickerClear": "{label} leeren"
+  "pickerClear": "{label} leeren",
+  "pickerTimeTypedHint": "hh:mm",
+  "pickerToday": "Heute",
+  "pickerTomorrow": "Morgen",
+  "pickerDayAfterTomorrow": "Übermorgen"
 }

@@ -23,7 +23,11 @@ void main() {
     DateTime? initialDate,
     DateTime? firstDate,
     DateTime? lastDate,
+    bool calendar = false,
+    bool quickDays = false,
     bool clearable = false,
+    bool dense = false,
+    bool enabled = true,
     Locale locale = const Locale("de"),
   }) async {
     controller.text = text;
@@ -40,7 +44,11 @@ void main() {
               initialDate: initialDate,
               firstDate: firstDate,
               lastDate: lastDate,
+              calendar: calendar,
+              quickDays: quickDays,
               clearable: clearable,
+              dense: dense,
+              enabled: enabled,
               onChanged: changes.add,
             ),
           ),
@@ -150,6 +158,178 @@ void main() {
 
       expect(controller.text, "");
       expect(changes, [""]);
+    });
+  });
+
+  group("RuviaDateField, in the calendar", () {
+    Finder calendarDialog() => find.byType(DatePickerDialog);
+
+    testWidgets("opens Material's calendar dialog on the field's day, titled with its label, and no wheels", (tester) async {
+      await pumpField(tester, text: "18.12.2026", calendar: true);
+
+      await open(tester);
+
+      expect(calendarDialog(), findsOneWidget);
+      expect(find.byType(RuviaWheelSheet), findsNothing);
+      final dialog = tester.widget<DatePickerDialog>(calendarDialog());
+      expect(dialog.initialDate, DateTime(2026, 12, 18));
+      expect(dialog.helpText, "Tag");
+    });
+
+    testWidgets("keeps the calendar within the first and the last day, and opens on the nearest of them", (tester) async {
+      await pumpField(tester, text: "18.12.2026", calendar: true, firstDate: DateTime(2027, 1, 5, 9), lastDate: DateTime(2027, 3, 1));
+
+      await open(tester);
+
+      final dialog = tester.widget<DatePickerDialog>(calendarDialog());
+      expect(dialog.firstDate, DateTime(2027, 1, 5));
+      expect(dialog.lastDate, DateTime(2027, 3, 1));
+      expect(dialog.initialDate, DateTime(2027, 1, 5));
+    });
+
+    testWidgets("opens on the last day when the field's day is later", (tester) async {
+      await pumpField(tester, text: "18.12.2028", calendar: true, firstDate: DateTime(2027, 1, 5), lastDate: DateTime(2027, 3, 1));
+
+      await open(tester);
+
+      expect(tester.widget<DatePickerDialog>(calendarDialog()).initialDate, DateTime(2027, 3, 1));
+    });
+
+    testWidgets("opens an empty field on the day it is given", (tester) async {
+      await pumpField(tester, calendar: true, initialDate: DateTime(2026, 12, 24));
+
+      await open(tester);
+
+      expect(tester.widget<DatePickerDialog>(calendarDialog()).initialDate, DateTime(2026, 12, 24));
+    });
+
+    testWidgets("writes the day clicked and taken with OK, and passes it on", (tester) async {
+      await pumpField(tester, text: "18.12.2026", calendar: true);
+      await open(tester);
+
+      await tester.tap(find.descendant(of: calendarDialog(), matching: find.text("23")));
+      await tester.pump();
+      await tester.tap(find.text("OK"));
+      await tester.pumpAndSettle();
+
+      expect(controller.text, "23.12.2026");
+      expect(changes, ["23.12.2026"]);
+      expect(calendarDialog(), findsNothing);
+    });
+
+    testWidgets("changes nothing when the calendar is cancelled", (tester) async {
+      await pumpField(tester, text: "18.12.2026", calendar: true);
+      await open(tester);
+
+      await tester.tap(find.descendant(of: calendarDialog(), matching: find.text("23")));
+      await tester.tap(find.text("Abbrechen"));
+      await tester.pumpAndSettle();
+
+      expect(controller.text, "18.12.2026");
+      expect(changes, isEmpty);
+    });
+
+    testWidgets("is set by pickRuviaDate, which types the day into the calendar", (tester) async {
+      await pumpField(tester, text: "18.12.2026", calendar: true);
+
+      await pickRuviaDate(tester, find.byKey(const Key("day")), DateTime(2027, 2, 3));
+
+      expect(controller.text, "3.2.2027");
+      expect(changes, ["3.2.2027"]);
+    });
+  });
+
+  group("RuviaDateField, with quick days", () {
+    DateTime today() => DateUtils.dateOnly(DateTime.now());
+
+    Finder quickDay(String key) => find.byKey(Key(key));
+
+    testWidgets("offers today, tomorrow and the day after below the field, each with its day", (tester) async {
+      await pumpField(tester, quickDays: true);
+
+      final tomorrow = DateUtils.addDaysToDate(today(), 1);
+      expect(find.descendant(of: quickDay("ruviaQuickDayToday"), matching: find.text("Heute")), findsOneWidget);
+      expect(find.descendant(of: quickDay("ruviaQuickDayTomorrow"), matching: find.text("Morgen")), findsOneWidget);
+      expect(find.descendant(of: quickDay("ruviaQuickDayAfterTomorrow"), matching: find.text("Übermorgen")), findsOneWidget);
+      expect(
+        find.descendant(
+          of: quickDay("ruviaQuickDayTomorrow"),
+          matching: find.text(
+            "${tomorrow.day}. ${const ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."][tomorrow.month - 1]}",
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.getTopLeft(quickDay("ruviaQuickDayToday")).dy, greaterThan(tester.getBottomLeft(find.byType(InputDecorator)).dy));
+    });
+
+    testWidgets("writes the day of the one clicked and passes it on", (tester) async {
+      await pumpField(tester, quickDays: true);
+      final dayAfter = DateUtils.addDaysToDate(today(), 2);
+
+      await tester.tap(quickDay("ruviaQuickDayAfterTomorrow"));
+      await tester.pump();
+
+      final written = "${dayAfter.day}.${dayAfter.month}.${dayAfter.year}";
+      expect(controller.text, written);
+      expect(changes, [written]);
+    });
+
+    testWidgets("marks the one whose day the field holds", (tester) async {
+      await pumpField(tester, quickDays: true);
+
+      await tester.tap(quickDay("ruviaQuickDayTomorrow"));
+      await tester.pump();
+
+      expect(
+        tester.getSemantics(quickDay("ruviaQuickDayTomorrow")),
+        isSemantics(isButton: true, isSelected: true, hasSelectedState: true, isEnabled: true, hasEnabledState: true, hasTapAction: true),
+      );
+      expect(
+        tester.getSemantics(quickDay("ruviaQuickDayToday")),
+        isSemantics(isButton: true, isSelected: false, hasSelectedState: true, isEnabled: true, hasEnabledState: true, hasTapAction: true),
+      );
+    });
+
+    testWidgets("cannot take a day before the first or after the last", (tester) async {
+      final tomorrow = DateUtils.addDaysToDate(today(), 1);
+      await pumpField(tester, quickDays: true, firstDate: tomorrow, lastDate: tomorrow);
+
+      await tester.tap(quickDay("ruviaQuickDayToday"));
+      await tester.tap(quickDay("ruviaQuickDayAfterTomorrow"));
+      await tester.pump();
+
+      expect(controller.text, "");
+      expect(changes, isEmpty);
+      expect(tester.getSemantics(quickDay("ruviaQuickDayToday")), isSemantics(isButton: true, hasEnabledState: true, isEnabled: false, hasSelectedState: true));
+      expect(
+        tester.getSemantics(quickDay("ruviaQuickDayTomorrow")),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: true, hasSelectedState: true, hasTapAction: true),
+      );
+    });
+
+    testWidgets("takes no day while the field is disabled", (tester) async {
+      await pumpField(tester, quickDays: true, enabled: false);
+
+      await tester.tap(quickDay("ruviaQuickDayToday"));
+      await tester.pump();
+
+      expect(controller.text, "");
+    });
+
+    testWidgets("shows none without quick days or in a dense field", (tester) async {
+      await pumpField(tester);
+      expect(quickDay("ruviaQuickDayToday"), findsNothing);
+
+      await pumpField(tester, quickDays: true, dense: true);
+      expect(quickDay("ruviaQuickDayToday"), findsNothing);
+    });
+
+    testWidgets("reads each to a screen reader with its name and day", (tester) async {
+      await pumpField(tester, quickDays: true);
+
+      final short = MaterialLocalizations.of(tester.element(quickDay("ruviaQuickDayToday"))).formatShortMonthDay(today());
+      expect(tester.getSemantics(quickDay("ruviaQuickDayToday")), isSemantics(isButton: true, label: "Heute, $short"));
     });
   });
 

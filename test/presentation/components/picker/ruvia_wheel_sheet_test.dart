@@ -1,4 +1,5 @@
 import "package:flutter/cupertino.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -112,6 +113,21 @@ void main() {
       expect(find.byKey(const Key("ruviaWheel")), findsOneWidget);
       expect(find.descendant(of: find.byKey(nested), matching: find.byKey(const Key("ruviaWheel"))), findsNothing);
     });
+  });
+
+  group("the wheels", () {
+    for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.trackpad]) {
+      testWidgets("turn when dragged by a ${kind.name}", (tester) async {
+        final results = await pumpOpener(tester, (context) => RuviaWheelSheet.showTime(context, title: "Beginn", initial: const TimeOfDay(hour: 8, minute: 0)));
+
+        await tester.drag(find.text("08"), const Offset(0, -150), kind: kind);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key("ruviaWheelApply")));
+        await tester.pumpAndSettle();
+
+        expect((results.single! as TimeOfDay).hour, greaterThan(8));
+      });
+    }
   });
 
   group("showDate", () {
