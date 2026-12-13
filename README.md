@@ -24,7 +24,7 @@ dependencies:
   ruvia_kit:
     git:
       url: git@github.com:Frohe-Fahrt/ruvia-flutter-kit.git
-      ref: v0.8.0
+      ref: v0.13.0
 ```
 
 The app's `MainCubit` implements `RuviaMainCubit`: it holds `authRepo`, `viewerRepo` and `viewerCubit`, and `updateAuthenticated` marks the app signed in. It also does what the dashboard's `MainCubit` does: `appStarted` restores the stored session and loads the viewer, `logout` signs out, and a session that ends without a logout (`graphqlService.sessionChanges` emits null) signs the app out with a notice. `example/lib/logic/cubit/main_cubit.dart` is the template.
@@ -107,7 +107,7 @@ Every RUVIA app starts the same way, so the address of its API and the order of 
 
 ## The area map
 
-`RuviaAreaMap(areas: [...], points: [...], markers: [...])` fills the space it is given. It draws OpenFreeMap's Positron style, Dark in the dark theme, and frames every area, point and marker above the map data's attribution, bottom right; a single place it frames at street level. With nothing to frame it shows its `center` at street level, or Germany. Zoom buttons sit top right. On the web the mouse wheel scrolls the page, and the buttons and a double click zoom; a map with `fillsScreen` has no page around it, so the wheel zooms it and its corners are square. `onCenterIdle` hears the centre and the zoom each time the map comes to rest. A marker's `label`, such as a vehicle's plate, is written to its right, and the frame leaves room for it. With a `frameKey` the map frames its shapes the first time it has any and again only when the key changes, so markers that move with every poll keep the view the user zoomed to; pass the key of what is shown, such as the selected ride. Drawing or editing areas is not part of it.
+`RuviaAreaMap(areas: [...], points: [...], markers: [...])` fills the space it is given. It draws OpenFreeMap's Positron style, Fiord in the dark theme, and frames every area, point and marker above the map data's attribution, bottom right; a single place it frames at street level. With nothing to frame it shows its `center` at street level, or Germany. Zoom buttons sit top right. On the web the mouse wheel scrolls the page, and the buttons and a double click zoom; a map with `fillsScreen` has no page around it, so the wheel zooms it and its corners are square. `onCenterIdle` hears the centre and the zoom each time the map comes to rest. A marker's `label`, such as a vehicle's plate, is written to its right, and the frame leaves room for it. With a `frameKey` the map frames its shapes the first time it has any and again only when the key changes, so markers that move with every poll keep the view the user zoomed to; pass the key of what is shown, such as the selected ride. To draw an area, use `RuviaAreaSketchMap`.
 
 ```dart
 SizedBox(
@@ -132,6 +132,32 @@ SizedBox(
 - The outlines are drawn from the rings themselves, so a polygon that crosses itself into no area at all, which MapLibre would drop as a surface, still shows.
 - On iOS the map needs iOS 15.5 (`platform :ios, '15.5'` in the app's Podfile, and the same deployment target in Xcode). On the web it is maplibre-gl-js, which the plugin loads from unpkg.com, and the tiles come from tiles.openfreemap.org: a Content-Security-Policy must allow both.
 - Widget tests have no native map: `addTearDown(useMapPlaceholder())` from `package:ruvia_kit/testing.dart` makes every map an empty box.
+
+## Drawing an area
+
+`RuviaAreaSketch` is an area drawn point by point: closed surfaces (`RuviaSketchPart`) and, last, at most one line still being drawn. Each change returns a new sketch: `addPoint`, `close` (from three points), `removeLastPoint`, `movePoint`, `insertPoint`, `removePoint` (a surface keeps three), `removePart`. `toGeometry()` gives the closed surfaces as a GeoJSON MultiPolygon for the API; `RuviaAreaSketch.fromGeometry(geometry)` reads an area back to change it, and is null for one with a hole or with more than `maxPoints` points (500), which is better traced over as a guide.
+
+`RuviaAreaSketchMap` shows the sketch with a handle on each point and in the middle of each side, and tells what the user did; the caller changes the sketch and passes it back:
+
+```dart
+RuviaAreaSketchMap(
+  sketch: sketch,
+  selected: selectedVertex,
+  guides: [RuviaMapArea(geometry: oldArea)],
+  problems: crossings,
+  faulty: crossings.isNotEmpty,
+  focus: foundTown,
+  onMapTap: (point) => setSketch(sketch.addPoint(point)),
+  onVertexTap: (vertex) => sketch.isStartOfDrawing(vertex) ? setSketch(sketch.close()) : select(vertex),
+  onVertexMoved: (vertex, point) => setSketch(sketch.movePoint(vertex, point)),
+  onMidpointTap: (after, point) => setSketch(sketch.insertPoint(after, point)),
+);
+```
+
+- A click off the handles is `onMapTap`; a click on a point is `onVertexTap`. Dragging a point reports `onVertexMoved` at every step. The middle of a side is `onMidpointTap` when clicked; dragged, it is `onMidpointTap` at the start and then `onVertexMoved` of the new point.
+- The first point of the line being drawn is mint and larger, as a click on it closes the line; the selected point is filled. While a line is drawn, a dashed line runs from its last point to the mouse.
+- `guides` show dashed and muted under the sketch, `problems` as rings in error, and `faulty` draws the sketch in error. The map frames the sketch and the guides when its style has loaded, else goes to `focus` or shows Germany, and flies to `focus` whenever it changes.
+- It fills its constraints and the mouse wheel zooms it, so it belongs where no page scrolls around it, such as a dialog. A double click sets two points rather than zooming. Feature drags work with a mouse and a finger in the browser.
 
 ## The address field
 

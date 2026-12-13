@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:math";
 
 import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
@@ -15,6 +16,12 @@ class RecordingMapPlatform extends MapLibrePlatform {
   final Map<String, RecordedLayer> layers = {};
   final List<List<dynamic>> cameraMoves = [];
   final List<String> styles = [];
+
+  /// The layers added with `enableInteraction`, whose features take clicks and drags.
+  final List<String> interactiveLayers = [];
+
+  /// The sources whose data the map set again, in order.
+  final List<String> sourceUpdates = [];
 
   /// The languages the map asked the style's labels to be written in, in order.
   final List<String> languages = [];
@@ -42,6 +49,29 @@ class RecordingMapPlatform extends MapLibrePlatform {
 
   /// Tells the map that its camera came to rest at [position], as after a drag.
   void restCamera(CameraPosition position) => onCameraIdlePlatform(position);
+
+  /// A click on the map at [latLng], off every interactive feature.
+  void clickMap(LatLng latLng) => onMapClickPlatform({"point": const Point<double>(0, 0), "latLng": latLng});
+
+  /// A click on the feature [id] of the layer [layerId], at [latLng].
+  void tapFeature(String id, LatLng latLng, {String layerId = ""}) {
+    onFeatureTappedPlatform({"id": id, "layerId": layerId, "point": const Point<double>(0, 0), "latLng": latLng});
+  }
+
+  /// One step of dragging the feature [id], now at [current]: `start`, `drag` or `end`.
+  void dragFeature(String id, LatLng current, String eventType) {
+    onFeatureDraggedPlatform({
+      "id": id,
+      "point": const Point<double>(0, 0),
+      "origin": current,
+      "current": current,
+      "delta": const LatLng(0, 0),
+      "eventType": eventType,
+    });
+  }
+
+  /// The mouse moved over the map to [latLng].
+  void moveMouse(LatLng latLng) => onMapMouseMovePlatform({"point": const Point<double>(0, 0), "latLng": latLng});
 
   @override
   Widget buildView(
@@ -86,7 +116,10 @@ class RecordingMapPlatform extends MapLibrePlatform {
   }
 
   @override
-  Future<void> setGeoJsonSource(String sourceId, Map<String, dynamic> geojson) async => sources[sourceId] = geojson;
+  Future<void> setGeoJsonSource(String sourceId, Map<String, dynamic> geojson) async {
+    sourceUpdates.add(sourceId);
+    sources[sourceId] = geojson;
+  }
 
   @override
   Future<void> addFillLayer(
@@ -99,7 +132,7 @@ class RecordingMapPlatform extends MapLibrePlatform {
     double? maxzoom,
     dynamic filter,
     required bool enableInteraction,
-  }) async => layers[layerId] = (sourceId: sourceId, properties: properties, filter: filter);
+  }) async => _addLayer(sourceId, layerId, properties, filter, enableInteraction);
 
   @override
   Future<void> addLineLayer(
@@ -112,7 +145,7 @@ class RecordingMapPlatform extends MapLibrePlatform {
     double? maxzoom,
     dynamic filter,
     required bool enableInteraction,
-  }) async => layers[layerId] = (sourceId: sourceId, properties: properties, filter: filter);
+  }) async => _addLayer(sourceId, layerId, properties, filter, enableInteraction);
 
   @override
   Future<void> addCircleLayer(
@@ -125,7 +158,7 @@ class RecordingMapPlatform extends MapLibrePlatform {
     double? maxzoom,
     dynamic filter,
     required bool enableInteraction,
-  }) async => layers[layerId] = (sourceId: sourceId, properties: properties, filter: filter);
+  }) async => _addLayer(sourceId, layerId, properties, filter, enableInteraction);
 
   @override
   Future<void> addSymbolLayer(
@@ -138,10 +171,15 @@ class RecordingMapPlatform extends MapLibrePlatform {
     double? maxzoom,
     dynamic filter,
     required bool enableInteraction,
-  }) async => layers[layerId] = (sourceId: sourceId, properties: properties, filter: filter);
+  }) async => _addLayer(sourceId, layerId, properties, filter, enableInteraction);
 
   @override
   Future<void> setMapLanguage(String language) async => languages.add(language);
+
+  void _addLayer(String sourceId, String layerId, Map<String, dynamic> properties, dynamic filter, bool enableInteraction) {
+    layers[layerId] = (sourceId: sourceId, properties: properties, filter: filter);
+    if (enableInteraction) interactiveLayers.add(layerId);
+  }
 
   @override
   Never noSuchMethod(Invocation invocation) => throw UnimplementedError("RecordingMapPlatform does not answer ${invocation.memberName}.");

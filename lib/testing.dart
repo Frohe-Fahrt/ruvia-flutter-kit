@@ -6,9 +6,9 @@ import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 
-/// Makes every `RuviaAreaMap` draw an empty box in place of MapLibre, which needs a
-/// native view or maplibre-gl-js, and a widget test has neither. Returns the function
-/// that undoes it, for `addTearDown`.
+/// Makes every `RuviaAreaMap` and `RuviaAreaSketchMap` draw an empty box in place of
+/// MapLibre, which needs a native view or maplibre-gl-js, and a widget test has neither.
+/// Returns the function that undoes it, for `addTearDown`.
 VoidCallback useMapPlaceholder() {
   final previous = MapLibrePlatform.createInstance;
   MapLibrePlatform.createInstance = _PlaceholderMapLibrePlatform.new;

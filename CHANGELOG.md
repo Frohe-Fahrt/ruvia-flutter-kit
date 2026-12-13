@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0
+
+Drawing the service area on the map: in Christian's test nobody had a GeoJSON file at hand, so the control centre draws the area point by point.
+
+- `RuviaAreaSketch`, an area drawn point by point: closed surfaces (`RuviaSketchPart`) and at most one line being drawn, with `addPoint`, `close`, `removeLastPoint`, `movePoint`, `insertPoint`, `removePoint`, `removePart`, `toGeometry()` as a GeoJSON MultiPolygon and `fromGeometry` to change an area again. `RuviaSketchVertex` names a point.
+- `RuviaAreaSketchMap` shows a sketch with a handle on each point and in the middle of each side, and reports clicks on the map, clicks on a point, a point dragged and the middle of a side clicked or dragged. It shows `guides` dashed under the sketch, `problems` as rings in error, a dashed line from the line being drawn to the mouse, and flies to `focus`.
+- Nothing is removed or changed: an app on 0.12.0 keeps working.
+
 ## 0.12.0
 
 Drivers without an email sign in: many drivers, often retired, have no email address, so the control centre gives them a username and a password.
