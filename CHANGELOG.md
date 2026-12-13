@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.2
+
+Maps that read: in Christian's test the dark map looked empty, its street names dark grey on black, and its names were English („Germany“, „Cologne“).
+
+- `RuviaAreaMap` draws OpenFreeMap's Fiord in the dark theme in place of Dark: navy like the apps, with names that read on it. `RuviaAreaMap.darkStyle` names it. The light theme keeps Positron.
+- The map writes the names of places, streets and waters in the app's language where the map data has them („Deutschland“, „Köln“), in both themes, and falls back to the local name.
+- Nothing is removed or changed: an app on 0.11.1 keeps working.
+
 ## 0.11.1
 
 The address under the pin shows again: in Christian's test on staging, „Abholort auf der Karte“ kept saying „Adresse wird gesucht …“ and „Diesen Ort nehmen“ stayed off.
