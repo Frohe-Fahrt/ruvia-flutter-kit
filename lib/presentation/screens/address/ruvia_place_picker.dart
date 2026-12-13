@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
@@ -22,6 +24,9 @@ class RuviaPlacePicker extends StatefulWidget {
 
   /// The height of the pin, whose tip marks the map's centre.
   static const double pinSize = 48;
+
+  /// The most lines the address under the pin takes.
+  static const int addressLines = 2;
 
   final RuviaAddressSearch search;
   final String title;
@@ -149,8 +154,10 @@ class _RuviaPlacePickerState extends State<RuviaPlacePicker> {
                           children: [
                             Text(l10n.placePickerHint, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.inkMuted)),
                             const SizedBox(height: RuviaSpacing.space2),
+                            // Room for two lines of the address, so that the map keeps its size
+                            // while the text under it changes.
                             ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: RuviaSize.controlSmall),
+                              constraints: BoxConstraints(minHeight: max(RuviaSize.controlSmall, _addressHeight(context))),
                               child: Align(alignment: Alignment.centerLeft, child: _buildAddress(pickerState)),
                             ),
                             const SizedBox(height: RuviaSpacing.space3),
@@ -174,6 +181,13 @@ class _RuviaPlacePickerState extends State<RuviaPlacePicker> {
     );
   }
 
+  /// The height of the address in its most lines, at the user's text size.
+  double _addressHeight(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge!;
+    final lineHeight = MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    return lineHeight * RuviaPlacePicker.addressLines;
+  }
+
   /// The address under the pin, or what keeps it from being found.
   Widget _buildAddress(PlacePickerState pickerState) {
     final l10n = RuviaKitLocalizations.of(context)!;
@@ -187,14 +201,22 @@ class _RuviaPlacePickerState extends State<RuviaPlacePicker> {
         children: [
           const Spinner.inline(),
           const SizedBox(width: RuviaSpacing.space2),
-          Text(l10n.placePickerLookingUp, style: textTheme.bodyMedium?.copyWith(color: colors.inkMuted)),
+          Flexible(
+            child: Text(l10n.placePickerLookingUp, style: textTheme.bodyMedium?.copyWith(color: colors.inkMuted)),
+          ),
         ],
       );
     }
     if (place != null) {
       return Semantics(
         liveRegion: true,
-        child: Text(place.label, key: const Key("placePickerAddress"), style: textTheme.bodyLarge),
+        child: Text(
+          place.label,
+          key: const Key("placePickerAddress"),
+          maxLines: RuviaPlacePicker.addressLines,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodyLarge,
+        ),
       );
     }
     if (errorType != null) {

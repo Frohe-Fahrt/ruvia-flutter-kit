@@ -122,6 +122,43 @@ void main() {
       expect(takeButton(tester).onPressed, isNull);
     });
 
+    testWidgets("looks up nothing more when the map rests again on the same point, as after a change of its size", (tester) async {
+      when(() => search.addressAt(53.3268, 11.4999)).thenAnswer((_) async => station);
+      await openPicker(tester);
+
+      await rest(tester, 53.3268, 11.4999);
+      await rest(tester, 53.3268, 11.4999);
+
+      expect(find.text("Bahnhofstraße 1, 19288 Ludwigslust"), findsOneWidget);
+      verify(() => search.addressAt(53.3268, 11.4999)).called(1);
+    });
+
+    testWidgets("keeps the map the same size while it looks, finds a long address or finds none, so the map stays still", (tester) async {
+      const long = RuviaPlace(
+        label: "Boizenburg,Schwartower Straße, Schwartower Straße, Siedlung, 19258 Boizenburg/Elbe",
+        latitude: 53.37780,
+        longitude: 10.71971,
+      );
+      final answer = Completer<RuviaPlace>();
+      when(() => search.addressAt(53.3790, 10.7270)).thenAnswer((_) => answer.future);
+      when(() => search.addressAt(54.5, 11.0)).thenThrow(const OutsideAreaError("far"));
+      await openPicker(tester, size: const Size(320, 640));
+
+      platforms.single.restCamera(const CameraPosition(target: LatLng(53.3790, 10.7270), zoom: 16));
+      await tester.pump();
+      await tester.pump();
+      final looking = tester.getSize(find.byType(RuviaAreaMap));
+      answer.complete(long);
+      await tester.pumpAndSettle();
+      final found = tester.getSize(find.byType(RuviaAreaMap));
+      await rest(tester, 54.5, 11.0);
+      final none = tester.getSize(find.byType(RuviaAreaMap));
+
+      expect(find.text("Adresse wird gesucht …"), findsNothing);
+      expect(found, looking);
+      expect(none, looking);
+    });
+
     testWidgets("starts at its start, which keeps its own address when the map first rests there", (tester) async {
       await openPicker(tester, start: castle);
 
