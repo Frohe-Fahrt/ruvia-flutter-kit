@@ -156,6 +156,15 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
   String get mapZoomOut => 'Verkleinern';
 
   @override
+  String get mapAttributionShow => 'Kartenquellen zeigen';
+
+  @override
+  String get mapAttributionHide => 'Kartenquellen ausblenden';
+
+  @override
+  String get mapAttributionDataFrom => 'Daten von';
+
+  @override
   String get addressSearchNoConnection => 'Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal.';
 
   @override

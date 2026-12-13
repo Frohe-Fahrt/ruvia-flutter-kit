@@ -4,6 +4,7 @@ import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dart";
 
@@ -19,7 +20,9 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dar
 /// It fills its constraints, so give it a size. On the web the map is
 /// maplibre-gl-js, which the plugin loads from unpkg.com, and the mouse wheel scrolls
 /// the page around it: the buttons and a double click zoom. A map that [fillsScreen]
-/// has no page around it: its corners are square and the wheel zooms it.
+/// has no page around it: its corners are square and the wheel zooms it. In a browser
+/// its credit is folded behind an (i), [RuviaMapAttribution]; in an app MapLibre shows
+/// its own (i).
 class RuviaAreaMap extends StatefulWidget {
   /// The OpenFreeMap style in the light theme.
   static const String lightStyle = "https://tiles.openfreemap.org/styles/positron";
@@ -79,9 +82,9 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
 
   /// The zoom of a single place: its street and the streets around.
   static const double _streetZoom = 16;
-  // On the web the attribution is a bar along the bottom. On a map as narrow as a phone
-  // it wraps to two lines, about 54 px high with its margin, so an area's lower edge is
-  // framed above it.
+  // The credit sits in the bottom right. Opened in a browser on a map as narrow as a
+  // phone it wraps to two lines, about 54 px high with its margin, so an area's lower
+  // edge is framed above it.
   static const EdgeInsets _framePadding = EdgeInsets.fromLTRB(RuviaSpacing.space8, RuviaSpacing.space8, RuviaSpacing.space8, RuviaSpacing.space8 * 2);
 
   /// The room a label takes to the right of its marker, as a plate such as LUP-RB 101.
@@ -140,6 +143,8 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
             compassEnabled: false,
             logoEnabled: false,
             annotationOrder: const [],
+            // In a browser the kit credits the map itself, folded behind an (i).
+            attributionEnabled: !RuviaAreaMap.debugRunsOnWeb,
             attributionButtonPosition: AttributionButtonPosition.bottomRight,
             attributionButtonColor: colors.inkMuted,
           ),
@@ -151,6 +156,13 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
               onZoomOut: () => _controller?.animateCamera(CameraUpdate.zoomOut()),
             ),
           ),
+          if (RuviaAreaMap.debugRunsOnWeb)
+            const Positioned(
+              left: RuviaSpacing.space2,
+              right: RuviaSpacing.space2,
+              bottom: RuviaSpacing.space2,
+              child: Align(alignment: Alignment.bottomRight, child: RuviaMapAttribution()),
+            ),
         ],
       ),
     );

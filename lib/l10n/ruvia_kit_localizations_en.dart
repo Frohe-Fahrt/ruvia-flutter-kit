@@ -156,6 +156,15 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   String get mapZoomOut => 'Zoom out';
 
   @override
+  String get mapAttributionShow => 'Show map credits';
+
+  @override
+  String get mapAttributionHide => 'Hide map credits';
+
+  @override
+  String get mapAttributionDataFrom => 'Data from';
+
+  @override
   String get addressSearchNoConnection => 'No connection. Please check your internet and try again.';
 
   @override

@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 import "package:ruvia_kit/testing.dart";
 
@@ -36,8 +37,29 @@ void main() {
       expect(map.tiltGesturesEnabled, isFalse);
       expect(map.logoEnabled, isFalse);
       expect(map.compassEnabled, isFalse);
+    });
+
+    testWidgets("leaves the credit to MapLibre's own (i) in an app, in the theme's muted ink", (tester) async {
+      await pumpComponent(tester, sized(const RuviaAreaMap()));
+
+      final map = tester.widget<MapLibreMap>(find.byType(MapLibreMap));
+      expect(map.attributionEnabled, isTrue);
       expect(map.attributionButtonPosition, AttributionButtonPosition.bottomRight);
       expect(map.attributionButtonColor, RuviaColors.light.inkMuted);
+      expect(find.byType(RuviaMapAttribution), findsNothing);
+    });
+
+    testWidgets("credits the map behind its own folded (i) in a browser, in the bottom right corner", (tester) async {
+      RuviaAreaMap.debugRunsOnWeb = true;
+      addTearDown(() => RuviaAreaMap.debugRunsOnWeb = false);
+
+      await pumpComponent(tester, sized(const RuviaAreaMap()));
+
+      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).attributionEnabled, isFalse);
+      expect(find.byTooltip("Kartenquellen zeigen"), findsOneWidget);
+      expect(find.text("OpenStreetMap"), findsNothing);
+      final corner = tester.getBottomRight(find.byType(RuviaAreaMap));
+      expect(tester.getBottomRight(find.byKey(const Key("mapAttributionButton"))), corner - const Offset(RuviaSpacing.space2, RuviaSpacing.space2));
     });
 
     testWidgets("zooms with pinches and the mouse wheel in an app", (tester) async {

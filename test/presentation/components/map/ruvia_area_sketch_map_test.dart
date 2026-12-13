@@ -3,6 +3,7 @@ import "dart:async";
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_sketch_geojson.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/testing.dart";
@@ -93,6 +94,25 @@ void main() {
 
       expect(find.byTooltip("Vergrößern"), findsOneWidget);
       expect(find.byTooltip("Verkleinern"), findsOneWidget);
+    });
+
+    testWidgets("leaves the credit to MapLibre's own (i) in an app", (tester) async {
+      await pumpComponent(tester, sized(sketchMap(_Calls())));
+
+      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).attributionEnabled, isTrue);
+      expect(find.byType(RuviaMapAttribution), findsNothing);
+    });
+
+    testWidgets("credits the map behind its own folded (i) in a browser, in the bottom right corner", (tester) async {
+      RuviaAreaSketchMap.debugRunsOnWeb = true;
+      addTearDown(() => RuviaAreaSketchMap.debugRunsOnWeb = false);
+
+      await pumpComponent(tester, sized(sketchMap(_Calls())));
+
+      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).attributionEnabled, isFalse);
+      expect(find.byTooltip("Kartenquellen zeigen"), findsOneWidget);
+      final corner = tester.getBottomRight(find.byType(RuviaAreaSketchMap));
+      expect(tester.getBottomRight(find.byKey(const Key("mapAttributionButton"))), corner - const Offset(RuviaSpacing.space2, RuviaSpacing.space2));
     });
   });
 
