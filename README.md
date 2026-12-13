@@ -282,7 +282,7 @@ flutter gen-l10n          # after editing lib/l10n/app_en.arb or app_de.arb
 flutter analyze
 dart format --line-length 160 lib test
 flutter test
-flutter test --platform chrome test/logic/services/ruvia_startup_web_test.dart   # what only a browser shows
+flutter test --platform chrome test/logic/services/ruvia_startup_web_test.dart test/config/theme_data_web_test.dart test/presentation/components/map/ruvia_map_geojson_test.dart   # what only a browser shows, such as the mask clipped with numbers that are doubles there
 ```
 
 `lib/l10n/app_en.arb` is the source of the copy; `app_de.arb` holds the German. The generated `ruvia_kit_localizations*.dart` files are committed.

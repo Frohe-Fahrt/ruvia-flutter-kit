@@ -1,5 +1,13 @@
+import "package:clipper2/clipper2.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
+
+/// Positions in hundred-thousandths of a degree, about a metre: whole numbers for the
+/// clipping, whose products stay exact in a browser, where numbers are doubles.
+const double _maskScale = 100000;
+
+/// The world as far as a web map shows it, north and south, as the ring the mask starts from.
+const double _worldLatitude = 85.0511;
 
 /// The [areas] as one GeoJSON FeatureCollection, each feature with its type in the
 /// property `type` (`regular` or `faulty`), for a GeoJSON source of the map.
@@ -31,6 +39,34 @@ Map<String, dynamic> outlinesFeatureCollection(List<RuviaMapArea> areas) {
             "properties": {"type": area.type.name},
             "geometry": {"type": "LineString", "coordinates": ring},
           },
+    ],
+  };
+}
+
+/// Everything outside the regular [areas] as one GeoJSON FeatureCollection, for a fill
+/// that dims the map around them: a MultiPolygon of the world with every regular area
+/// cut out, areas that overlap or touch cut out as one, and a hole of an area dimmed
+/// again. Faulty areas cut nothing. With no regular area there is nothing to dim, and
+/// the collection has no feature.
+Map<String, dynamic> maskFeatureCollection(List<RuviaMapArea> areas) {
+  final cutOut = [
+    for (final area in areas)
+      if (area.type == RuviaMapAreaType.regular)
+        for (final polygon in _polygons(area.geometry))
+          for (final (index, ring) in polygon.indexed)
+            if (_path(ring) case final path?) _wound(path, positive: index == 0),
+  ];
+  final polygons = cutOut.isEmpty ? const <List<List<List<double>>>>[] : _maskPolygons(cutOut);
+
+  return {
+    "type": "FeatureCollection",
+    "features": [
+      if (polygons.isNotEmpty)
+        {
+          "type": "Feature",
+          "properties": const <String, dynamic>{},
+          "geometry": {"type": "MultiPolygon", "coordinates": polygons},
+        },
     ],
   };
 }
@@ -112,6 +148,14 @@ Iterable<LatLng> _positions(Object? coordinates) sync* {
 
 // The rings of a Polygon or MultiPolygon; anything that is not a list is skipped.
 Iterable<List<dynamic>> _rings(Map<String, dynamic> geometry) sync* {
+  for (final polygon in _polygons(geometry)) {
+    yield* polygon;
+  }
+}
+
+// The polygons of a Polygon or MultiPolygon, each as its rings, the outer one first;
+// anything that is not a list is skipped.
+Iterable<List<List<dynamic>>> _polygons(Map<String, dynamic> geometry) sync* {
   final coordinates = geometry["coordinates"];
   if (coordinates is! List) return;
   final polygons = switch (geometry["type"]) {
@@ -121,8 +165,54 @@ Iterable<List<dynamic>> _rings(Map<String, dynamic> geometry) sync* {
   };
   for (final polygon in polygons) {
     if (polygon is! List) continue;
-    for (final ring in polygon) {
-      if (ring is List) yield ring;
-    }
+    yield [
+      for (final ring in polygon)
+        if (ring is List) ring,
+    ];
   }
 }
+
+// A ring as a path for the clipping, or null when it encloses nothing: fewer than three
+// positions. An area of such rings alone cuts nothing out, so it dims nothing either.
+Path64? _path(List<dynamic> ring) {
+  final path = [
+    for (final position in ring)
+      if (position is List && position.length >= 2 && position[0] is num && position[1] is num)
+        Point64(((position[0] as num) * _maskScale).round(), ((position[1] as num) * _maskScale).round()),
+  ];
+  return path.length < 3 ? null : path;
+}
+
+// GeoJSON does not hold every file to its winding, so each ring is wound anew: an outer
+// ring counts its inside once, a hole takes it away again, and where areas overlap the
+// count only grows.
+Path64 _wound(Path64 path, {required bool positive}) => path.isPositive == positive ? path : path.reversed.toList();
+
+// The world minus the rings, as GeoJSON polygons whose first ring is the outer one.
+List<List<List<List<double>>>> _maskPolygons(List<Path64> cutOut) {
+  final north = (_worldLatitude * _maskScale).round();
+  final east = (180 * _maskScale).round();
+  final clipper = Clipper64()
+    ..addSubject([Point64(-east, -north), Point64(east, -north), Point64(east, north), Point64(-east, north)])
+    ..addClips(cutOut);
+  final tree = clipper.executeTree(ClipType.difference, FillRule.nonZero)?.tree;
+  if (tree == null) return const [];
+
+  final polygons = <List<List<List<double>>>>[];
+  // The tree nests an outer ring's holes under it, and a surface inside a hole under
+  // the hole.
+  void collect(PolyPath64 outer) {
+    polygons.add([_closedRing(outer.polygon!), for (final hole in outer.children) _closedRing(hole.polygon!)]);
+    for (final hole in outer.children) {
+      hole.children.forEach(collect);
+    }
+  }
+
+  tree.children.forEach(collect);
+  return polygons;
+}
+
+// A path back in degrees, as a GeoJSON ring: its last position is its first.
+List<List<double>> _closedRing(Path64 path) => [
+  for (final point in [...path, path.first]) [point.x / _maskScale, point.y / _maskScale],
+];

@@ -167,21 +167,28 @@ void main() {
       return platforms.single;
     }
 
-    testWidgets("draws the areas as surfaces, their rings as outlines and the points as rings", (tester) async {
+    testWidgets("dims the map around the areas, outlines their rings, fills only a faulty area and draws the points as rings", (tester) async {
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(areas: [parchim, bowTie], points: [crossing]));
 
-      expect(platform.sources.keys, unorderedEquals(["ruvia-areas", "ruvia-area-outlines", "ruvia-points", "ruvia-markers"]));
+      expect(platform.sources.keys, unorderedEquals(["ruvia-areas-mask", "ruvia-areas", "ruvia-area-outlines", "ruvia-points", "ruvia-markers"]));
       expect(platform.sources["ruvia-markers"]!["features"], isEmpty);
+      expect(platform.sources["ruvia-areas-mask"], maskFeatureCollection([parchim, bowTie]));
+      expect(platform.sources["ruvia-areas-mask"]!["features"], hasLength(1));
       expect(platform.sources["ruvia-areas"], areasFeatureCollection([parchim, bowTie]));
       expect((platform.sources["ruvia-area-outlines"]!["features"] as List).map((feature) => feature["geometry"]["type"]), ["LineString", "LineString"]);
-      expect(platform.layers["ruvia-areas-fill"]!.sourceId, "ruvia-areas");
-      expect(platform.layers["ruvia-areas-fill"]!.properties["fill-color"], [
-        "match",
+      // The mask comes first, below everything the map draws on it.
+      expect(platform.layers.keys.first, "ruvia-areas-mask");
+      expect(platform.layers["ruvia-areas-mask"]!.sourceId, "ruvia-areas-mask");
+      expect(platform.layers["ruvia-areas-mask"]!.properties["fill-color"], "#121a2e");
+      expect(platform.layers["ruvia-areas-mask"]!.properties["fill-opacity"], 0.22);
+      expect(platform.layers.keys, isNot(contains("ruvia-areas-fill")));
+      expect(platform.layers["ruvia-areas-faulty-fill"]!.sourceId, "ruvia-areas");
+      expect(platform.layers["ruvia-areas-faulty-fill"]!.filter, [
+        "==",
         ["get", "type"],
         "faulty",
-        "#c8553d",
-        "#1d2b4f",
       ]);
+      expect(platform.layers["ruvia-areas-faulty-fill"]!.properties["fill-color"], "#c8553d");
       expect(platform.layers["ruvia-areas-outline"]!.sourceId, "ruvia-area-outlines");
       expect(platform.layers["ruvia-areas-outline"]!.filter, [
         "==",
@@ -203,7 +210,7 @@ void main() {
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(areas: [parchim]));
 
       expect(platform.languages, ["de"]);
-      expect(platform.layers.keys, contains("ruvia-areas-fill"));
+      expect(platform.layers.keys, contains("ruvia-areas-mask"));
     });
 
     testWidgets("writes the names on the base map in English in an English app", (tester) async {
@@ -565,6 +572,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(platform.sources["ruvia-areas"], areasFeatureCollection([bowTie]));
+      // A faulty area alone cuts nothing out, so nothing is dimmed any more.
+      expect(platform.sources["ruvia-areas-mask"]!["features"], isEmpty);
       expect((platform.cameraMoves.last[1] as List).first, [closeTo(53.38, 1e-9), closeTo(11.98, 1e-9)]);
     });
 
@@ -580,13 +589,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(platform.styles, ["https://tiles.openfreemap.org/styles/positron", "https://tiles.openfreemap.org/styles/fiord"]);
-      expect(platform.layers["ruvia-areas-fill"]!.properties["fill-color"], [
-        "match",
-        ["get", "type"],
-        "faulty",
-        "#e8806a",
-        "#8fd3b6",
-      ]);
+      expect(platform.layers["ruvia-areas-mask"]!.properties["fill-color"], "#060a14");
+      expect(platform.layers["ruvia-areas-mask"]!.properties["fill-opacity"], 0.45);
+      expect(platform.layers["ruvia-areas-faulty-fill"]!.properties["fill-color"], "#e8806a");
       expect(platform.layers["ruvia-areas-outline"]!.properties["line-color"], "#8fd3b6");
     });
   });
