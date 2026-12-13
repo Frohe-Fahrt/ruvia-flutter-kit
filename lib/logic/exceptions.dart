@@ -98,6 +98,12 @@ class BookingNotCancellableError extends RuviaApiError {
   const BookingNotCancellableError(super.message);
 }
 
+/// The booking can no longer be changed, as it is cancelled, driven, or its passengers
+/// are on board.
+class BookingNotChangeableError extends RuviaApiError {
+  const BookingNotChangeableError(super.message);
+}
+
 /// The API failed for a reason it does not tell, or answered with an error code the
 /// kit does not know.
 class UnhandledError extends RuviaApiError {

@@ -215,6 +215,7 @@ class GraphqlService {
       "NoOfferError" => NoOfferError(message),
       "ProfileIncompleteError" => ProfileIncompleteError(message),
       "BookingNotCancellableError" => BookingNotCancellableError(message),
+      "BookingNotChangeableError" => BookingNotChangeableError(message),
       final Object? errorCode => UnhandledError(message, errorCode: errorCode?.toString()),
     };
   }

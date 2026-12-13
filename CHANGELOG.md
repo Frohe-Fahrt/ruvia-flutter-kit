@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+The control centre changes a booked ride: the API refuses a change once the ride is cancelled or its passengers are on board, and the portal says so in the API's words.
+
+- `BookingNotChangeableError`, by `extensions.errorCode` `BookingNotChangeableError`. `RuviaApiError` is sealed, so an app's exhaustive `switch` over it adds the new error; an app that switches with a default case keeps working.
+
 ## 0.14.0
 
 The map that picks a place shows where the Rufbus runs: Christian saw only Germany in the passenger app and could not tell where trips are allowed.
