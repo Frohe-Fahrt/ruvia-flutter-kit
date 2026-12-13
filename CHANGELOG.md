@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.1
+
+- `RuviaWheelSheet` opens on the app's root navigator, so it covers the whole app as a dialog does. A field in a page of a nested navigator, such as a tab of the passenger app, opened it above the navigation bar, which stayed tappable.
+
 ## 0.19.0
 
 Times and days are picked on wheels, as in FahrtenFinder: Christian found that every time in the portal was free text.
