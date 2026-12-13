@@ -65,7 +65,7 @@
   "pickerTimeHint": "Uhrzeit wählen",
   "pickerDateHint": "Tag wählen",
   "pickerClear": "{label} leeren",
-  "pickerTimeTypedHint": "hh:mm",
+  "pickerTimeTypedHint": "Uhrzeit eingeben, z. B. 14:30",
   "pickerToday": "Heute",
   "pickerTomorrow": "Morgen",
   "pickerDayAfterTomorrow": "Übermorgen"

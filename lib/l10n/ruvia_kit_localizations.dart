@@ -482,10 +482,10 @@ abstract class RuviaKitLocalizations {
   /// **'Empty {label}'**
   String pickerClear(String label);
 
-  /// RuviaTimeField, typed: in the empty field, how a time is typed
+  /// RuviaTimeField, typed: for a screen reader, how a time is typed into the empty field, which shows --:--
   ///
   /// In en, this message translates to:
-  /// **'hh:mm'**
+  /// **'Type a time, such as 14:30'**
   String get pickerTimeTypedHint;
 
   /// RuviaDateField with quick days: button that takes today

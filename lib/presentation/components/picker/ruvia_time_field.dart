@@ -31,9 +31,9 @@ class RuviaTimeField extends StatelessWidget {
   final String? errorText;
   final String? helperText;
 
-  /// Shown in the empty field; without one "--:--", which fits the narrowest field, or
-  /// "hh:mm" in a [typed] field. A screen reader says "Uhrzeit wählen" in a field of
-  /// wheels either way.
+  /// Shown in the empty field; without one "--:--", which fits the narrowest field. A
+  /// screen reader says "Uhrzeit wählen" in a field of wheels, and "Uhrzeit eingeben,
+  /// z. B. 14:30" in a [typed] one, either way.
   final String? hintText;
 
   /// Where the wheels start while the field is empty.
@@ -140,9 +140,12 @@ class RuviaTimeField extends StatelessWidget {
 
 // A typed RuviaTimeField: a text field that looks like the field of wheels, dense or not.
 class _TypedTimeBox extends StatefulWidget {
-  /// The longest text the field shows; whether the clock fits is decided by it, so that
-  /// the clock does not come and go while a time is typed.
+  /// The widest time the field shows; whether the clock fits is decided by it and by
+  /// the hint, so that the clock does not come and go while a time is typed.
   static const String _widest = "00:00";
+
+  /// The room a text field keeps beside its text for the cursor: its width, 2, and a gap of 1.
+  static const double _caretRoom = 3;
 
   final RuviaTimeField field;
 
@@ -202,6 +205,8 @@ class _TypedTimeBoxState extends State<_TypedTimeBox> {
     final error = field.errorText;
     final subtext = field.dense ? null : (error ?? field.helperText);
     final style = textTheme.bodyLarge?.copyWith(color: field.enabled ? colors.ink : colors.inkMuted, fontFeatures: const [FontFeature.tabularFigures()]);
+    final hint = field.hintText ?? "--:--";
+    final hintStyle = Theme.of(context).inputDecorationTheme.hintStyle ?? style;
 
     final box = ListenableBuilder(
       listenable: field.controller,
@@ -211,6 +216,7 @@ class _TypedTimeBoxState extends State<_TypedTimeBox> {
         return LayoutBuilder(
           builder: (context, constraints) => Semantics(
             label: field.label,
+            hint: field.controller.text.isEmpty ? l10n.pickerTimeTypedHint : null,
             validationResult: error == null ? SemanticsValidationResult.none : SemanticsValidationResult.invalid,
             child: TextField(
               controller: field.controller,
@@ -225,20 +231,23 @@ class _TypedTimeBoxState extends State<_TypedTimeBox> {
               onChanged: _changed,
               onSubmitted: (_) => _tidy(),
               decoration: InputDecoration(
-                hintText: field.hintText ?? l10n.pickerTimeTypedHint,
+                // The shape shown, which a screen reader leaves for the hint above.
+                hint: ExcludeSemantics(child: Text(hint, style: hintStyle, maxLines: 1)),
                 // An empty error widget turns the border red and takes no room.
                 error: error == null ? null : const SizedBox.shrink(),
                 constraints: BoxConstraints(minHeight: field.dense ? RuviaSize.controlSmall : RuviaSize.control),
                 contentPadding: field.dense ? RuviaPickerBox.densePadding : null,
                 prefixIcon:
                     RuviaPickerBox.iconFits(
-                      context,
-                      width: constraints.maxWidth,
-                      text: _TypedTimeBox._widest,
-                      style: style,
-                      dense: field.dense,
-                      clearShown: clearShown,
-                    )
+                          context,
+                          width: constraints.maxWidth,
+                          text: _TypedTimeBox._widest,
+                          style: style,
+                          dense: field.dense,
+                          clearShown: clearShown,
+                          textExtra: _TypedTimeBox._caretRoom,
+                        ) &&
+                        RuviaPickerBox.iconFits(context, width: constraints.maxWidth, text: hint, style: hintStyle, dense: field.dense, clearShown: false)
                     ? const Icon(Icons.schedule, size: RuviaSize.iconSmall)
                     : null,
                 prefixIconConstraints: BoxConstraints(

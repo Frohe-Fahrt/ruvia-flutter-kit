@@ -242,7 +242,7 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   }
 
   @override
-  String get pickerTimeTypedHint => 'hh:mm';
+  String get pickerTimeTypedHint => 'Type a time, such as 14:30';
 
   @override
   String get pickerToday => 'Today';

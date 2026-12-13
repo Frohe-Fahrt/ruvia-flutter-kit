@@ -25,6 +25,7 @@ void main() {
     String text = "",
     String? errorText,
     String? helperText,
+    String? hintText,
     TimeOfDay? initialTime,
     bool typed = false,
     bool clearable = false,
@@ -44,6 +45,7 @@ void main() {
           controller: controller,
           errorText: errorText,
           helperText: helperText,
+          hintText: hintText,
           initialTime: initialTime,
           typed: typed,
           clearable: clearable,
@@ -297,12 +299,12 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets("shows its label above a field to type into, and how a time is typed while it is empty", (tester) async {
+    testWidgets("shows its label above a field to type into, and the shape of a time while it is empty", (tester) async {
       await pumpField(tester, typed: true);
 
       expect(find.text("Beginn"), findsOneWidget);
       expect(input(), findsOneWidget);
-      expect(find.text("hh:mm"), findsOneWidget);
+      expect(find.text("--:--"), findsOneWidget);
       expect(find.byIcon(Icons.schedule), findsOneWidget);
       expect(tester.getTopLeft(find.text("Beginn")).dy, lessThan(tester.getTopLeft(input()).dy));
     });
@@ -402,6 +404,14 @@ void main() {
       expect(find.text("22:15"), findsOneWidget);
     });
 
+    testWidgets("tells a screen reader how a time is typed while it is empty, and not the dashes", (tester) async {
+      await pumpField(tester, typed: true);
+
+      final semantics = tester.getSemantics(input());
+      expect(semantics, isSemantics(isTextField: true, label: "Beginn", hint: "Uhrzeit eingeben, z. B. 14:30"));
+      expect(semantics.label, isNot(contains("--:--")));
+    });
+
     testWidgets("is read by a screen reader as a text field with its label", (tester) async {
       await pumpField(tester, text: "14:35", typed: true);
 
@@ -459,19 +469,37 @@ void main() {
       expect(tester.getSize(find.byType(TextField)).height, RuviaSize.control);
     });
 
-    // The clock takes 28 of the text's room beside an outline, 24 in a dense box.
+    // The clock takes 28 of the text's room beside an outline, 24 in a dense box; the
+    // cursor keeps 3 beside the text.
     for (final (dense, iconCost) in [(false, 28.0), (true, 24.0)]) {
-      testWidgets("shows its clock while a time fits beside it, and none in a box too narrow for both (dense: $dense)", (tester) async {
+      testWidgets("shows its clock while a time and the cursor fit beside it, and none in a box too narrow for both (dense: $dense)", (tester) async {
         var iconShown = 0;
         var iconHidden = 0;
         for (var width = 60.0; width <= 220; width += 4) {
           await pumpField(tester, text: "18:00", typed: true, dense: dense, width: width);
+          final iconShownWithText = find.byIcon(Icons.schedule).evaluate().isNotEmpty;
+          // The clock stays when the field is emptied, and the hint then fits beside it.
+          controller.clear();
+          await tester.pump();
+          final hintShown = find.byIcon(Icons.schedule).evaluate().isNotEmpty;
+          expect(hintShown, iconShownWithText, reason: "width $width");
+          if (hintShown) {
+            final hintRoom = tester.getSize(find.byType(EditableText)).width;
+            final hint = TextPainter(
+              text: TextSpan(text: "--:--", style: tester.widget<Text>(find.text("--:--")).style),
+              textDirection: TextDirection.ltr,
+            )..layout();
+            expect(hintRoom, greaterThanOrEqualTo(hint.width), reason: "hint, width $width");
+            hint.dispose();
+          }
+          controller.text = "18:00";
+          await tester.pump();
           final room = tester.getSize(find.byType(EditableText)).width;
           final painter = TextPainter(
             text: TextSpan(text: "18:00", style: tester.widget<EditableText>(find.byType(EditableText)).style),
             textDirection: TextDirection.ltr,
           )..layout();
-          final needed = painter.width;
+          final needed = painter.width + 3;
           painter.dispose();
 
           if (find.byIcon(Icons.schedule).evaluate().isNotEmpty) {
@@ -487,6 +515,19 @@ void main() {
         expect(iconHidden, greaterThan(0));
       });
     }
+
+    testWidgets("shows no clock where a hint of its own would not fit beside it, though a time would", (tester) async {
+      // Ten characters of the test font are 160 wide: beside the clock in a box 220 wide,
+      // a time has room and this hint has none.
+      await pumpField(tester, typed: true, hintText: "--:-- Uhr.", width: 220);
+
+      expect(find.byIcon(Icons.schedule), findsNothing);
+      expect(tester.renderObject<RenderParagraph>(find.text("--:-- Uhr.")).didExceedMaxLines, isFalse);
+
+      await pumpField(tester, typed: true, hintText: "--:--", width: 220);
+
+      expect(find.byIcon(Icons.schedule), findsOneWidget);
+    });
 
     testWidgets("takes nothing typed while disabled", (tester) async {
       await pumpField(tester, text: "14:35", typed: true, enabled: false, clearable: true);

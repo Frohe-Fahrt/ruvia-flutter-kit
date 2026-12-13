@@ -59,8 +59,17 @@ class RuviaPickerBox extends StatefulWidget {
   static double iconWidth({required bool dense}) => dense ? 36 : 44;
 
   /// Whether [text] fits beside the icon in a box [width] wide, after the outline's
-  /// padding, or a clear button at the end where [clearShown].
-  static bool iconFits(BuildContext context, {required double width, required String text, TextStyle? style, required bool dense, required bool clearShown}) {
+  /// padding, or a clear button at the end where [clearShown]. [textExtra] is room the
+  /// text needs beside it, such as a text field's for its cursor.
+  static bool iconFits(
+    BuildContext context, {
+    required double width,
+    required String text,
+    TextStyle? style,
+    required bool dense,
+    required bool clearShown,
+    double textExtra = 0,
+  }) {
     if (!width.isFinite) return true;
     final textDirection = Directionality.of(context);
     final padding = (dense ? densePadding : Theme.of(context).inputDecorationTheme.contentPadding ?? EdgeInsets.zero).resolve(textDirection);
@@ -73,7 +82,7 @@ class RuviaPickerBox extends StatefulWidget {
     final textWidth = painter.width;
     painter.dispose();
     final end = clearShown ? _gap + kMinInteractiveDimension : padding.right + _gap;
-    return _gap + iconWidth(dense: dense) + textWidth + end <= width;
+    return _gap + iconWidth(dense: dense) + textWidth + textExtra + end <= width;
   }
 
   @override
