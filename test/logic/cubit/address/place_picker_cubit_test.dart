@@ -71,6 +71,51 @@ void main() {
       expect(cubit.state, const PlacePickerState(place: castle));
     });
 
+    test("looks up a point once when the map comes to rest on it again, as when the map only changes its size", () async {
+      when(() => search.addressAt(53.3268, 11.4999)).thenAnswer((_) async => station);
+
+      await cubit.lookUp(53.3268, 11.4999);
+      await cubit.lookUp(53.3268, 11.4999);
+
+      expect(cubit.state, const PlacePickerState(place: station));
+      verify(() => search.addressAt(53.3268, 11.4999)).called(1);
+    });
+
+    test("keeps looking up a point once while its answer is still on the way", () async {
+      final answer = Completer<RuviaPlace>();
+      when(() => search.addressAt(53.3268, 11.4999)).thenAnswer((_) => answer.future);
+
+      final lookUp = cubit.lookUp(53.3268, 11.4999);
+      await cubit.lookUp(53.3268, 11.4999);
+      answer.complete(station);
+      await lookUp;
+
+      expect(cubit.state, const PlacePickerState(place: station));
+      verify(() => search.addressAt(53.3268, 11.4999)).called(1);
+    });
+
+    test("keeps what it said about a point when the map comes to rest on it again", () async {
+      when(() => search.addressAt(54.5, 11.0)).thenThrow(const OutsideAreaError("Hier ist keine Adresse in der Nähe."));
+
+      await cubit.lookUp(54.5, 11.0);
+      await cubit.lookUp(54.5, 11.0);
+
+      expect(cubit.state, const PlacePickerState(errorType: AddressSearchErrorType.outsideArea));
+      verify(() => search.addressAt(54.5, 11.0)).called(1);
+    });
+
+    test("looks up a point again once the map has been at another point", () async {
+      when(() => search.addressAt(53.3268, 11.4999)).thenAnswer((_) async => station);
+      when(() => search.addressAt(53.3247, 11.4883)).thenAnswer((_) async => castle);
+
+      await cubit.lookUp(53.3268, 11.4999);
+      await cubit.lookUp(53.3247, 11.4883);
+      await cubit.lookUp(53.3268, 11.4999);
+
+      expect(cubit.state, const PlacePickerState(place: station));
+      verify(() => search.addressAt(53.3268, 11.4999)).called(2);
+    });
+
     test("says there is no address near when the point lies outside every area", () async {
       when(() => search.addressAt(54.5, 11.0)).thenThrow(const OutsideAreaError("Hier ist keine Adresse in der Nähe."));
 
@@ -126,6 +171,17 @@ void main() {
       started.showFromAfar();
 
       expect(started.state, const PlacePickerState(needsZoom: true));
+    });
+
+    test("looks up the point before again once the map comes close enough", () async {
+      when(() => search.addressAt(53.3268, 11.4999)).thenAnswer((_) async => station);
+
+      await cubit.lookUp(53.3268, 11.4999);
+      cubit.showFromAfar();
+      await cubit.lookUp(53.3268, 11.4999);
+
+      expect(cubit.state, const PlacePickerState(place: station));
+      verify(() => search.addressAt(53.3268, 11.4999)).called(2);
     });
 
     test("drops the answer of a lookup still on its way", () async {

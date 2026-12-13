@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.1
+
+The address under the pin shows again: in Christian's test on staging, „Abholort auf der Karte“ kept saying „Adresse wird gesucht …“ and „Diesen Ort nehmen“ stayed off.
+
+- `RuviaPlacePicker` leaves room for two lines of the address under the map, and cuts a longer one with an ellipsis, so the map keeps its size whether it looks, finds or finds nothing. A two-line address used to shrink the map; in the browser a map that changes its size comes to rest again, and each rest started a new lookup, which changed the text and the size again.
+- `PlacePickerCubit.lookUp` looks up the point of its last lookup only once, so a map that comes to rest on the same point again starts no new lookup. Zooming out and back in looks it up again.
+- „Adresse wird gesucht …“ wraps on a narrow screen instead of running off it.
+- Nothing is removed or changed: an app on 0.11.0 keeps working.
+
 ## 0.11.0
 
 The apps feel like web pages in the browser: Christian's first test on staging found the phone's animations there on every click.
