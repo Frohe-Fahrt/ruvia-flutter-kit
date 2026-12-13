@@ -3,9 +3,9 @@ import "package:flutter/material.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
-import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dart";
 
 /// A map of OpenFreeMap (Positron, or Fiord in the dark theme), with its names in the
 /// app's language where the map data has them, that draws [areas] as
@@ -140,7 +140,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
           Positioned(
             top: RuviaSpacing.space3,
             right: RuviaSpacing.space3,
-            child: _ZoomButtons(
+            child: RuviaMapZoomButtons(
               onZoomIn: () => _controller?.animateCamera(CameraUpdate.zoomIn()),
               onZoomOut: () => _controller?.animateCamera(CameraUpdate.zoomOut()),
             ),
@@ -321,37 +321,4 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     ["get", "type"],
     type.name,
   ];
-}
-
-class _ZoomButtons extends StatelessWidget {
-  final VoidCallback onZoomIn;
-  final VoidCallback onZoomOut;
-
-  const _ZoomButtons({required this.onZoomIn, required this.onZoomOut});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = RuviaColors.of(context);
-    final l10n = RuviaKitLocalizations.of(context)!;
-
-    return Material(
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: colors.line),
-        borderRadius: BorderRadius.circular(RuviaRadius.sm),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(icon: const Icon(Icons.add), color: colors.ink, tooltip: l10n.mapZoomIn, onPressed: onZoomIn),
-          SizedBox(
-            width: RuviaSize.controlSmall,
-            child: Divider(height: 1, thickness: 1, color: colors.line),
-          ),
-          IconButton(icon: const Icon(Icons.remove), color: colors.ink, tooltip: l10n.mapZoomOut, onPressed: onZoomOut),
-        ],
-      ),
-    );
-  }
 }

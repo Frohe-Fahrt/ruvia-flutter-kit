@@ -26,7 +26,8 @@ class RuviaAddressField extends StatefulWidget {
   final RuviaAddressSearch search;
 
   /// The title of the map that picks the place, such as "Abholort auf der Karte".
-  final String mapTitle;
+  /// Without one the field has no map button, as where a map shows already.
+  final String? mapTitle;
 
   /// The place the field shows; null shows it empty. A new place from the app, such as
   /// after pick-up and drop-off were swapped, replaces the text.
@@ -45,8 +46,8 @@ class RuviaAddressField extends StatefulWidget {
     super.key,
     required this.label,
     required this.search,
-    required this.mapTitle,
     required this.onChanged,
+    this.mapTitle,
     this.place,
     this.mapStart,
     this.helperText,
@@ -113,9 +114,9 @@ class _RuviaAddressFieldState extends State<RuviaAddressField> {
     if (suggestions != null && suggestions.isNotEmpty) _choose(suggestions.first);
   }
 
-  Future<void> _pickOnMap() async {
+  Future<void> _pickOnMap(String title) async {
     _searchCubit.clear();
-    final place = await RuviaPlacePicker.show(context, search: widget.search, title: widget.mapTitle, start: _chosen ?? widget.mapStart);
+    final place = await RuviaPlacePicker.show(context, search: widget.search, title: title, start: _chosen ?? widget.mapStart);
     if (!mounted || place == null) return;
     _choose(place);
   }
@@ -127,6 +128,7 @@ class _RuviaAddressFieldState extends State<RuviaAddressField> {
     final textTheme = Theme.of(context).textTheme;
     final error = widget.errorText;
     final subtext = error ?? widget.helperText;
+    final mapTitle = widget.mapTitle;
 
     // The suggestions close once the focus leaves the field and its list.
     return Focus(
@@ -158,12 +160,14 @@ class _RuviaAddressFieldState extends State<RuviaAddressField> {
                 // An empty error widget turns the border red and takes no room.
                 error: error == null ? null : const SizedBox.shrink(),
                 constraints: const BoxConstraints(minHeight: RuviaSize.control),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.map_outlined),
-                  color: colors.inkMuted,
-                  tooltip: l10n.addressFieldPickOnMap,
-                  onPressed: widget.enabled ? _pickOnMap : null,
-                ),
+                suffixIcon: mapTitle == null
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.map_outlined),
+                        color: colors.inkMuted,
+                        tooltip: l10n.addressFieldPickOnMap,
+                        onPressed: widget.enabled ? () => _pickOnMap(mapTitle) : null,
+                      ),
               ),
             ),
           ),
