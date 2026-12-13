@@ -9,8 +9,9 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dart";
 
 /// A map of OpenFreeMap (Positron, or Fiord in the dark theme), with its names in the
-/// app's language where the map data has them, that draws [areas] as
-/// outlined surfaces, [points] as rings and [markers] as the dots of a trip's pick-up and
+/// app's language where the map data has them, that draws [areas] as outlines on the
+/// map as it is, with the map around them dimmed (a faulty area as a surface in error,
+/// cutting out nothing), [points] as rings and [markers] as the dots of a trip's pick-up and
 /// drop-off and of vehicles, each with its label to its right, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
 /// only when [frameKey] changes; a single place is framed at street level. With nothing
@@ -74,6 +75,7 @@ class RuviaAreaMap extends StatefulWidget {
 }
 
 class _RuviaAreaMapState extends State<RuviaAreaMap> {
+  static const String _maskSource = "ruvia-areas-mask";
   static const String _areasSource = "ruvia-areas";
   static const String _outlinesSource = "ruvia-area-outlines";
   static const String _pointsSource = "ruvia-points";
@@ -92,6 +94,11 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
 
   /// The font of labels; the glyphs come from the style's own server, which has it.
   static const String _labelFont = "Noto Sans Bold";
+
+  /// How far the theme's scrim dims the map outside the areas: enough to set them
+  /// apart, little enough to read the places around them. Fiord's navy needs more.
+  static const double _maskOpacityLight = 0.22;
+  static const double _maskOpacityDark = 0.45;
 
   MapLibreMapController? _controller;
   bool _styleLoaded = false;
@@ -173,26 +180,37 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     if (controller == null) return;
     // The layers take their colours once, here. The theme animates from light to dark,
     // and the new style can load before it ends, so they take the theme's final colours.
-    final colors = Theme.of(context).brightness == Brightness.dark ? RuviaColors.dark : RuviaColors.light;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final colors = dark ? RuviaColors.dark : RuviaColors.light;
     final primary = colors.primary.toHexStringRGB();
     final error = colors.error.toHexStringRGB();
     final green = colors.green.toHexStringRGB();
     final gold = colors.gold.toHexStringRGB();
     final ink = colors.ink.toHexStringRGB();
     final surface = colors.surface.toHexStringRGB();
+    final scrim = colors.scrim.toHexStringRGB();
     final language = Localizations.maybeLocaleOf(context)?.languageCode ?? "de";
     final areas = widget.areas;
     final points = widget.points;
     final markers = widget.markers;
 
+    await controller.addGeoJsonSource(_maskSource, maskFeatureCollection(areas));
     await controller.addGeoJsonSource(_areasSource, areasFeatureCollection(areas));
     await controller.addGeoJsonSource(_outlinesSource, outlinesFeatureCollection(areas));
     await controller.addGeoJsonSource(_pointsSource, pointsFeatureCollection(points));
     await controller.addGeoJsonSource(_markersSource, markersFeatureCollection(markers));
+    // First, so that the outlines, rings and markers show above it.
+    await controller.addFillLayer(
+      _maskSource,
+      "ruvia-areas-mask",
+      FillLayerProperties(fillColor: scrim, fillOpacity: dark ? _maskOpacityDark : _maskOpacityLight),
+      enableInteraction: false,
+    );
     await controller.addFillLayer(
       _areasSource,
-      "ruvia-areas-fill",
-      FillLayerProperties(fillColor: _byType(primary, error), fillOpacity: _byType(0.16, 0.10)),
+      "ruvia-areas-faulty-fill",
+      FillLayerProperties(fillColor: error, fillOpacity: 0.10),
+      filter: _ofType(RuviaMapAreaType.faulty),
       enableInteraction: false,
     );
     await controller.addLineLayer(
@@ -278,6 +296,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
 
   Future<void> _showShapes({bool frame = true}) async {
     final controller = _controller!;
+    await controller.setGeoJsonSource(_maskSource, maskFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_areasSource, areasFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_outlinesSource, outlinesFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_pointsSource, pointsFeatureCollection(widget.points));
@@ -306,14 +325,6 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     if (position == null) return;
     onCenterIdle(RuviaMapPoint(latitude: position.target.latitude, longitude: position.target.longitude), position.zoom);
   }
-
-  static List<Object> _byType(Object regular, Object faulty) => [
-    "match",
-    ["get", "type"],
-    RuviaMapAreaType.faulty.name,
-    faulty,
-    regular,
-  ];
 
   static List<Object> _ofType(RuviaMapAreaType type) => [
     "==",

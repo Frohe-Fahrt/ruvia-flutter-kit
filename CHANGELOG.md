@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.24.0
+
+The service area stands out on every map: Christian asked for the area served to look like the map itself and the rest to be dimmed, the other way round from the tinted surface so far.
+
+- `RuviaAreaMap` keeps a regular area as the map shows it, with its outline, and dims everything around it with the theme's scrim. Areas that overlap or touch are cut out as one; a hole of an area is dimmed again. A faulty area keeps its surface in error and cuts nothing out, and a map with no regular area dims nothing.
+- `maskFeatureCollection(areas)`: the world minus the regular areas as a GeoJSON MultiPolygon, joined with the clipping of the `clipper2` package, a new dependency.
+- `RuviaAreaSketchMap`, where an area is drawn, is unchanged: the area being drawn keeps its tinted surface.
+- Nothing is removed; every map with areas takes the new look by moving the pin.
+
 ## 0.23.0
 
 A spinner wherever a field waits for what it asked: Christian searched for a passenger in the portal and saw nothing move while the search ran.

@@ -103,6 +103,229 @@ void main() {
     });
   });
 
+  group("maskFeatureCollection", () {
+    // The polygons of the one feature of the mask, each as its rings.
+    List<List<List<dynamic>>> polygonsOf(Map<String, dynamic> collection) {
+      final features = collection["features"] as List;
+      expect(features, hasLength(1));
+      expect(features.single["geometry"]["type"], "MultiPolygon");
+      return [
+        for (final polygon in features.single["geometry"]["coordinates"] as List) [for (final ring in polygon as List) ring as List],
+      ];
+    }
+
+    // The corners of a ring, whatever corner it starts at; it must be closed.
+    Set<(double, double)> cornersOf(List<dynamic> ring) {
+      expect(ring.first, ring.last);
+      return {for (final position in ring.skip(1)) (((position[0] as num) * 1e5).round() / 1e5, ((position[1] as num) * 1e5).round() / 1e5)};
+    }
+
+    // Twice the signed area of a ring: positive when it turns counterclockwise.
+    double windingOf(List<dynamic> ring) {
+      var sum = 0.0;
+      for (var i = 0; i + 1 < ring.length; i++) {
+        sum += (ring[i][0] as num) * (ring[i + 1][1] as num) - (ring[i + 1][0] as num) * (ring[i][1] as num);
+      }
+      return sum;
+    }
+
+    List<List<double>> square(double west, double south, double east, double north, {bool clockwise = false}) {
+      final ring = [
+        [west, south],
+        [east, south],
+        [east, north],
+        [west, north],
+        [west, south],
+      ];
+      return clockwise ? ring.reversed.toList() : ring;
+    }
+
+    Set<(double, double)> cornersOfSquare(double west, double south, double east, double north) => {(west, south), (east, south), (east, north), (west, north)};
+
+    final world = {(-180.0, -85.0511), (180.0, -85.0511), (180.0, 85.0511), (-180.0, 85.0511)};
+
+    test("has no feature without an area, so nothing is dimmed", () {
+      expect(maskFeatureCollection(const []), {"type": "FeatureCollection", "features": <dynamic>[]});
+    });
+
+    test("cuts nothing out for a faulty area, and has no feature with only faulty areas", () {
+      final faulty = RuviaMapArea(
+        type: RuviaMapAreaType.faulty,
+        geometry: {
+          "type": "Polygon",
+          "coordinates": [square(11.0, 53.0, 11.5, 53.5)],
+        },
+      );
+
+      expect(maskFeatureCollection([faulty])["features"], isEmpty);
+    });
+
+    test("covers the world with the area cut out, its hole wound against the world, whichever way the file winds it", () {
+      for (final clockwise in [false, true]) {
+        final area = RuviaMapArea(
+          geometry: {
+            "type": "Polygon",
+            "coordinates": [square(11.1, 53.1, 11.6, 53.6, clockwise: clockwise)],
+          },
+        );
+
+        final polygons = polygonsOf(maskFeatureCollection([area]));
+
+        expect(polygons, hasLength(1));
+        expect(polygons.single, hasLength(2));
+        expect(cornersOf(polygons.single[0]), world);
+        expect(cornersOf(polygons.single[1]), cornersOfSquare(11.1, 53.1, 11.6, 53.6));
+        expect(windingOf(polygons.single[0]).sign, -windingOf(polygons.single[1]).sign);
+      }
+    });
+
+    test("cuts out areas that overlap as one, along their joint outline", () {
+      final areas = [
+        RuviaMapArea(
+          geometry: {
+            "type": "Polygon",
+            "coordinates": [square(11.1, 53.1, 11.6, 53.6)],
+          },
+        ),
+        RuviaMapArea(
+          geometry: {
+            "type": "Polygon",
+            "coordinates": [square(11.4, 53.4, 11.9, 53.9, clockwise: true)],
+          },
+        ),
+      ];
+
+      final polygons = polygonsOf(maskFeatureCollection(areas));
+
+      expect(polygons.single, hasLength(2));
+      expect(cornersOf(polygons.single[1]), {(11.1, 53.1), (11.6, 53.1), (11.6, 53.4), (11.9, 53.4), (11.9, 53.9), (11.4, 53.9), (11.4, 53.6), (11.1, 53.6)});
+    });
+
+    test("cuts out the same area twice as one", () {
+      final area = RuviaMapArea(
+        geometry: {
+          "type": "Polygon",
+          "coordinates": [square(11.1, 53.1, 11.6, 53.6)],
+        },
+      );
+
+      final polygons = polygonsOf(maskFeatureCollection([area, area]));
+
+      expect(polygons.single, hasLength(2));
+      expect(cornersOf(polygons.single[1]), cornersOfSquare(11.1, 53.1, 11.6, 53.6));
+    });
+
+    test("cuts out areas apart from each other, and each polygon of a multipolygon, one by one", () {
+      final areas = [
+        RuviaMapArea(
+          geometry: {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [square(11.0, 53.0, 11.2, 53.2)],
+              [square(11.5, 53.0, 11.7, 53.2)],
+            ],
+          },
+        ),
+        RuviaMapArea(
+          geometry: {
+            "type": "Polygon",
+            "coordinates": [square(12.0, 53.0, 12.2, 53.2)],
+          },
+        ),
+      ];
+
+      final polygons = polygonsOf(maskFeatureCollection(areas));
+
+      expect(polygons.single, hasLength(4));
+      expect({for (final hole in polygons.single.skip(1)) cornersOf(hole).first.$1}, {11.0, 11.5, 12.0});
+    });
+
+    test("dims the hole of an area again, also when the file winds the hole as its outer ring", () {
+      final area = RuviaMapArea(
+        geometry: {
+          "type": "Polygon",
+          "coordinates": [square(11.0, 53.0, 12.0, 54.0), square(11.4, 53.4, 11.6, 53.6)],
+        },
+      );
+
+      final polygons = polygonsOf(maskFeatureCollection([area]));
+
+      expect(polygons, hasLength(2));
+      expect(cornersOf(polygons[0][1]), cornersOfSquare(11.0, 53.0, 12.0, 54.0));
+      expect(polygons[1], hasLength(1));
+      expect(cornersOf(polygons[1][0]), cornersOfSquare(11.4, 53.4, 11.6, 53.6));
+    });
+
+    test("skips positions that are not two numbers and rings of fewer than three positions", () {
+      const area = RuviaMapArea(
+        geometry: {
+          "type": "MultiPolygon",
+          "coordinates": [
+            [
+              [
+                [11.1, 53.1],
+                ["east", 53.1],
+                [11.6, 53.1],
+                [11.6, 53.6],
+                [11.1],
+                [11.1, 53.6],
+                [11.1, 53.1],
+              ],
+            ],
+            [
+              [
+                [12.0, 53.0],
+                [12.1, 53.0],
+              ],
+            ],
+            "no polygon",
+          ],
+        },
+      );
+
+      final polygons = polygonsOf(maskFeatureCollection([area]));
+
+      expect(polygons.single, hasLength(2));
+      expect(cornersOf(polygons.single[1]), cornersOfSquare(11.1, 53.1, 11.6, 53.6));
+    });
+
+    test("dims nothing for an area that encloses nothing, such as a ring of two positions", () {
+      const line = RuviaMapArea(
+        geometry: {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [12.0, 53.0],
+              [12.1, 53.0],
+            ],
+          ],
+        },
+      );
+
+      expect(maskFeatureCollection([line])["features"], isEmpty);
+    });
+
+    test("keeps positions to a hundred-thousandth of a degree, about a metre", () {
+      const area = RuviaMapArea(
+        geometry: {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [11.123456789, 53.1],
+              [11.6, 53.1],
+              [11.6, 53.6],
+              [11.123456789, 53.1],
+            ],
+          ],
+        },
+      );
+
+      final hole = polygonsOf(maskFeatureCollection([area])).single[1];
+
+      expect(hole.map((position) => position[0]), contains(11.12346));
+    });
+  });
+
   group("pointsFeatureCollection", () {
     test("puts each point into a Point feature, longitude first", () {
       final collection = pointsFeatureCollection([const RuviaMapPoint(latitude: 53.1, longitude: 12.2)]);
