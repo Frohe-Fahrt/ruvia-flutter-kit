@@ -222,6 +222,11 @@ void main() {
       await expectLater(service.performQuery(_meQuery), throwsA(isA<BookingNotCancellableError>()));
     });
 
+    test("BookingNotChangeableError", () async {
+      api.answer("Me", (_) => errorResponse("BookingNotChangeableError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<BookingNotChangeableError>()));
+    });
+
     test("an unknown code becomes UnhandledError, naming the code", () async {
       api.answer("Me", (_) => errorResponse("BrandNewError"));
       await expectLater(service.performQuery(_meQuery), throwsA(isA<UnhandledError>().having((error) => error.errorCode, "errorCode", "BrandNewError")));
