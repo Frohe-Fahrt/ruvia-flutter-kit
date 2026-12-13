@@ -227,6 +227,26 @@ void main() {
       await expectLater(service.performQuery(_meQuery), throwsA(isA<BookingNotChangeableError>()));
     });
 
+    test("ShiftNotAssignableError", () async {
+      api.answer("Me", (_) => errorResponse("ShiftNotAssignableError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<ShiftNotAssignableError>()));
+    });
+
+    test("NoRoomInShiftError", () async {
+      api.answer("Me", (_) => errorResponse("NoRoomInShiftError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<NoRoomInShiftError>()));
+    });
+
+    test("RideLateError carries how many minutes later the ride fits", () async {
+      api.answer("Me", (_) => errorResponse("RideLateError", fields: {"delayMinutes": 10}));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<RideLateError>().having((error) => error.delayMinutes, "delayMinutes", 10)));
+    });
+
+    test("RideLateError without its minutes counts none", () async {
+      api.answer("Me", (_) => errorResponse("RideLateError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<RideLateError>().having((error) => error.delayMinutes, "delayMinutes", 0)));
+    });
+
     test("an unknown code becomes UnhandledError, naming the code", () async {
       api.answer("Me", (_) => errorResponse("BrandNewError"));
       await expectLater(service.performQuery(_meQuery), throwsA(isA<UnhandledError>().having((error) => error.errorCode, "errorCode", "BrandNewError")));

@@ -104,6 +104,25 @@ class BookingNotChangeableError extends RuviaApiError {
   const BookingNotChangeableError(super.message);
 }
 
+/// The shift picked cannot take the ride: it belongs to another service, is blocked,
+/// ended, or already drives the ride.
+class ShiftNotAssignableError extends RuviaApiError {
+  const ShiftNotAssignableError(super.message);
+}
+
+/// The shift picked has no room for the ride, not even up to two hours later.
+class NoRoomInShiftError extends RuviaApiError {
+  const NoRoomInShiftError(super.message);
+}
+
+/// The ride fits the shift picked only [delayMinutes] later than booked; with a reason
+/// the control centre assigns it anyway.
+class RideLateError extends RuviaApiError {
+  final int delayMinutes;
+
+  const RideLateError(super.message, {required this.delayMinutes});
+}
+
 /// The API failed for a reason it does not tell, or answered with an error code the
 /// kit does not know.
 class UnhandledError extends RuviaApiError {
