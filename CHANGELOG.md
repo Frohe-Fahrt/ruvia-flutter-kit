@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+The apps feel like web pages in the browser: Christian's first test on staging found the phone's animations there on every click.
+
+- In the browser, `themeData` and `darkThemeData` show no ripple where the user clicks, and a new page shows at once in place of sliding or zooming in. Hover and the pressed state stay. On a phone nothing changes.
+- `ruviaThemeData({brightness, web})` builds the theme for either place; `web` is true when the app runs in a browser.
+- Nothing is removed or changed: an app on 0.10.0 keeps working.
+
 ## 0.10.0
 
 The control centre's live map, RUVIA Leitstelle 1: every vehicle on the road with its plate, on a map that keeps its view while the vehicles move.
