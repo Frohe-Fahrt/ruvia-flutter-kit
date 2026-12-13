@@ -26,13 +26,20 @@ void main() {
     changes = [];
   });
 
-  Widget field({RuviaPlace? place, RuviaPlace? mapStart, String? errorText, String? helperText, bool enabled = true}) {
+  Widget field({
+    RuviaPlace? place,
+    RuviaPlace? mapStart,
+    String? errorText,
+    String? helperText,
+    bool enabled = true,
+    String? mapTitle = "Abholort auf der Karte",
+  }) {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: RuviaAddressField(
         label: "Abholort",
         search: search,
-        mapTitle: "Abholort auf der Karte",
+        mapTitle: mapTitle,
         place: place,
         mapStart: mapStart,
         errorText: errorText,
@@ -221,6 +228,13 @@ void main() {
 
       expect(fieldText(tester), "Schlossfreiheit 1, 19288 Ludwigslust");
       expect(changes, isEmpty);
+    });
+
+    testWidgets("has no map button without a map title", (tester) async {
+      await pumpField(tester, field(mapTitle: null));
+
+      expect(find.byIcon(Icons.map_outlined), findsNothing);
+      expect(find.byTooltip("Auf der Karte wählen"), findsNothing);
     });
 
     testWidgets("takes no text and opens no map while switched off", (tester) async {
