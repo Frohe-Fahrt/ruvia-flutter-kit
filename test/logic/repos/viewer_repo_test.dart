@@ -40,7 +40,26 @@ void main() {
       expect(api.requests.single.sentOperationName, "Me");
     });
 
-    test("asks for the fields the API has: id, email, name and roles", () async {
+    test("returns a driver who signs in with a username and has no email", () async {
+      api.answer(
+        "Me",
+        (_) => dataResponse({
+          "me": {
+            "id": "u-2",
+            "email": null,
+            "name": "Erika Krüger",
+            "username": "erikakrueger",
+            "roles": ["DRIVER"],
+          },
+        }),
+      );
+
+      final user = await repo.me();
+
+      expect(user, const User(id: "u-2", name: "Erika Krüger", username: "erikakrueger", roles: [Role.driver]));
+    });
+
+    test("asks for the fields the API has: id, email, name, username and roles", () async {
       api.answer(
         "Me",
         (_) => dataResponse({
@@ -53,7 +72,7 @@ void main() {
       final selection = RegExp(r"me\s*\{([^}]*)\}").firstMatch(api.requests.single.query)!.group(1)!;
       // The GraphQL client adds __typename to every selection.
       final fields = selection.trim().split(RegExp(r"\s+")).where((field) => field != "__typename");
-      expect(fields, ["id", "email", "name", "roles"]);
+      expect(fields, ["id", "email", "name", "username", "roles"]);
     });
   });
 }

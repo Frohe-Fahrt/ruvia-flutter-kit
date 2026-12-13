@@ -11,7 +11,7 @@ class ViewerRepo {
   Future<User> me() async {
     const String query = r"""
       query Me {
-        me { id email name roles }
+        me { id email name username roles }
       }
     """;
     try {

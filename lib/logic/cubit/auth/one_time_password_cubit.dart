@@ -1,5 +1,6 @@
 import "package:bloc/bloc.dart";
 import "package:equatable/equatable.dart";
+import "package:ruvia_kit/logic/cubit/auth/sign_in_completion.dart";
 import "package:ruvia_kit/logic/cubit/ruvia_main_cubit.dart";
 import "package:ruvia_kit/logic/exceptions.dart";
 import "package:ruvia_kit/logic/models/enums/sign_in_error_type.dart";
@@ -8,7 +9,8 @@ part "one_time_password_state.dart";
 
 /// The second step of sign-in: the code from the email. Signing in starts the session,
 /// loads who signed in into the `ViewerCubit` and marks the app signed in.
-class OneTimePasswordCubit extends Cubit<OneTimePasswordState> {
+class OneTimePasswordCubit extends Cubit<OneTimePasswordState> with SignInCompletion<OneTimePasswordState> {
+  @override
   final RuviaMainCubit mainCubit;
 
   OneTimePasswordCubit({required this.mainCubit}) : super(const OneTimePasswordState());
@@ -63,8 +65,7 @@ class OneTimePasswordCubit extends Cubit<OneTimePasswordState> {
       return false;
     }
 
-    await _loadViewer();
-    await mainCubit.updateAuthenticated(value: true);
+    await completeSignIn();
     // The code is used up: without a new one, the step cannot be opened again.
     emit(const OneTimePasswordState());
     return true;
@@ -74,20 +75,6 @@ class OneTimePasswordCubit extends Cubit<OneTimePasswordState> {
   void clearError() {
     if (state.errorType == null) return;
     emit(state.copyWith(clearErrorType: true));
-  }
-
-  // The session has started, so the user is signed in even when who they are cannot
-  // be loaded yet: without a network the app loads the viewer later.
-  Future<void> _loadViewer() async {
-    try {
-      final viewer = await mainCubit.viewerRepo.me();
-      mainCubit.viewerCubit.updateViewer(viewer: viewer);
-    } on NetworkError {
-      return;
-    } catch (error, stacktrace) {
-      // ignore: invalid_use_of_protected_member
-      Bloc.observer.onError(this, error, stacktrace);
-    }
   }
 
   // A code is on its way or being checked: a second tap or the keyboard's done key

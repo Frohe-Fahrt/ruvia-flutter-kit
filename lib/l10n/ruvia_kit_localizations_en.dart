@@ -77,6 +77,67 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   String get signInChangeEmail => 'Use a different email address';
 
   @override
+  String get signInWayLabel => 'Sign in with';
+
+  @override
+  String get signInWayEmail => 'With email';
+
+  @override
+  String get signInWayUsername => 'With username';
+
+  @override
+  String get signInPasswordIntro => 'You get your username and password from your control centre.';
+
+  @override
+  String get signInUsernameLabel => 'Username';
+
+  @override
+  String get signInPasswordLabel => 'Password';
+
+  @override
+  String get signInShowPassword => 'Show password';
+
+  @override
+  String get signInHidePassword => 'Hide password';
+
+  @override
+  String get signInMissingUsername => 'Please enter your username.';
+
+  @override
+  String get signInMissingPassword => 'Please enter your password.';
+
+  @override
+  String get signInInvalidCredentials => 'The username or the password does not match. Mind the hyphens, as in sonnig-ahorn-27.';
+
+  @override
+  String signInPasswordLockedMinutes(int minutes) {
+    final intl.NumberFormat minutesNumberFormat = intl.NumberFormat.compact(locale: localeName);
+    final String minutesString = minutesNumberFormat.format(minutes);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Too many attempts. Please wait $minutesString minutes, or ask the control centre for a new password.',
+      one: 'Too many attempts. Please wait 1 minute, or ask the control centre for a new password.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String signInPasswordLockedHours(int hours) {
+    final intl.NumberFormat hoursNumberFormat = intl.NumberFormat.compact(locale: localeName);
+    final String hoursString = hoursNumberFormat.format(hours);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Too many attempts. Please wait $hoursString hours, or ask the control centre for a new password.',
+      one: 'Too many attempts. Please wait 1 hour, or ask the control centre for a new password.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get rolePlatformAdmin => 'Platform admin';
 
   @override

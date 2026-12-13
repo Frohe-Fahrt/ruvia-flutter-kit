@@ -200,6 +200,84 @@ abstract class RuviaKitLocalizations {
   /// **'Use a different email address'**
   String get signInChangeEmail;
 
+  /// LoginScreen: what the choice between email and username is about, for a screen reader
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with'**
+  String get signInWayLabel;
+
+  /// LoginScreen: the choice to sign in with a code by email
+  ///
+  /// In en, this message translates to:
+  /// **'With email'**
+  String get signInWayEmail;
+
+  /// LoginScreen: the choice to sign in with a username and a password
+  ///
+  /// In en, this message translates to:
+  /// **'With username'**
+  String get signInWayUsername;
+
+  /// LoginScreen, with username: where the username and the password come from
+  ///
+  /// In en, this message translates to:
+  /// **'You get your username and password from your control centre.'**
+  String get signInPasswordIntro;
+
+  /// LoginScreen, with username: field label
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get signInUsernameLabel;
+
+  /// LoginScreen, with username: field label
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get signInPasswordLabel;
+
+  /// LoginScreen, with username: button that shows the password as typed
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get signInShowPassword;
+
+  /// LoginScreen, with username: button that hides the password again
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get signInHidePassword;
+
+  /// LoginScreen, with username: the username is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your username.'**
+  String get signInMissingUsername;
+
+  /// LoginScreen, with username: the password is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your password.'**
+  String get signInMissingPassword;
+
+  /// LoginScreen, with username: the API refused the username or the password; the example is a password of the kind the control centre gives
+  ///
+  /// In en, this message translates to:
+  /// **'The username or the password does not match. Mind the hyphens, as in sonnig-ahorn-27.'**
+  String get signInInvalidCredentials;
+
+  /// LoginScreen, with username: too many wrong passwords locked the username for up to an hour
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Too many attempts. Please wait 1 minute, or ask the control centre for a new password.} other{Too many attempts. Please wait {minutes} minutes, or ask the control centre for a new password.}}'**
+  String signInPasswordLockedMinutes(int minutes);
+
+  /// LoginScreen, with username: too many wrong passwords locked the username for more than an hour
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{Too many attempts. Please wait 1 hour, or ask the control centre for a new password.} other{Too many attempts. Please wait {hours} hours, or ask the control centre for a new password.}}'**
+  String signInPasswordLockedHours(int hours);
+
   /// Role: runs the RUVIA platform
   ///
   /// In en, this message translates to:

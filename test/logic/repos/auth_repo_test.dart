@@ -78,6 +78,39 @@ void main() {
     });
   });
 
+  group("signInWithPassword", () {
+    test("sends the trimmed username and password and returns the session", () async {
+      api.answer(
+        "SignInWithPassword",
+        (_) => dataResponse({
+          "signInWithPassword": {
+            "session": {
+              "accessToken": "access-2",
+              "accessTokenExpiresAt": "2026-12-13T09:15:00Z",
+              "refreshToken": "refresh-2",
+              "expiresAt": "2027-02-11T09:00:00Z",
+            },
+          },
+        }),
+      );
+
+      final session = await repo.signInWithPassword(username: " erikakrueger ", password: " sonnig-ahorn-27 ");
+
+      expect(api.requests.single.sentOperationName, "SignInWithPassword");
+      expect(api.requests.single.variables, {
+        "input": {"username": "erikakrueger", "password": "sonnig-ahorn-27"},
+      });
+      expect(session.accessToken, "access-2");
+      expect(session.refreshToken, "refresh-2");
+    });
+
+    test("passes on refused credentials", () async {
+      api.answer("SignInWithPassword", (_) => errorResponse("InvalidCredentialsError"));
+
+      await expectLater(repo.signInWithPassword(username: "erikakrueger", password: "falsch-falsch-00"), throwsA(isA<InvalidCredentialsError>()));
+    });
+  });
+
   group("signOut", () {
     test("returns true once the API signed the session out", () async {
       api.answer(

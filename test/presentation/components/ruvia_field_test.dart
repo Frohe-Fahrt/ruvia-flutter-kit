@@ -27,6 +27,41 @@ void main() {
       expect(tester.widget<Text>(label).style!.fontSize, 12);
     });
 
+    testWidgets("hides what is typed, offers no suggestions, and shows the suffix", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(
+            label: "Passwort",
+            controller: controller,
+            obscureText: true,
+            suffixIcon: const Icon(Icons.visibility_outlined, key: Key("suffix")),
+          ),
+        ),
+      );
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.obscureText, isTrue);
+      expect(field.enableSuggestions, isFalse);
+      expect(find.byKey(const Key("suffix")), findsOneWidget);
+      expect(tester.getSize(find.byType(TextField)).height, 48);
+    });
+
+    testWidgets("shows what is typed by default", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Benutzername", controller: controller),
+        ),
+      );
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.obscureText, isFalse);
+      expect(field.enableSuggestions, isTrue);
+    });
+
     testWidgets("is 48 high", (tester) async {
       await pumpComponent(
         tester,

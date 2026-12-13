@@ -137,6 +137,11 @@ void main() {
       await expectLater(service.performQuery(_meQuery), throwsA(isA<InvalidSignInCodeError>()));
     });
 
+    test("InvalidCredentialsError", () async {
+      api.answer("Me", (_) => errorResponse("InvalidCredentialsError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<InvalidCredentialsError>()));
+    });
+
     test("TooManyRequestsError with the seconds to wait", () async {
       api.answer("Me", (_) => errorResponse("TooManyRequestsError", fields: {"retryAfter": 1740}));
       await expectLater(service.performQuery(_meQuery), throwsA(isA<TooManyRequestsError>().having((error) => error.retryAfter, "retryAfter", 1740)));

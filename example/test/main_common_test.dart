@@ -73,6 +73,15 @@ void main() {
     expect(find.text("Anja Petersen\nchristian.froh+disponent@googlemail.com\nPlatform admin, Dispatcher in the dispatch centre"), findsOneWidget);
   });
 
+  testWidgets("shows the username of who signs in without an email", (tester) async {
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => _session());
+    when(() => viewerRepo.me()).thenAnswer((_) async => const User(id: "u-4", name: "Erika Krüger", username: "erikakrueger", roles: [Role.driver]));
+
+    await pumpApp(tester);
+
+    expect(tester.widget<Text>(find.byKey(const Key("homeViewer"))).data, "Erika Krüger\nerikakrueger\nDriver");
+  });
+
   testWidgets("shows the email alone while who is signed in has no name and no role", (tester) async {
     when(() => graphqlService.restoreSession()).thenAnswer((_) async => _session());
     when(() => viewerRepo.me()).thenAnswer((_) async => const User(id: "u-3", email: "christian.froh+fahrgast@googlemail.com"));
