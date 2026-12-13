@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0
+
+The control centre gives a ride to another shift by hand: the API refuses a shift that cannot take the ride, one with no room, and one where the ride fits only later without a reason.
+
+- `ShiftNotAssignableError`, `NoRoomInShiftError` and `RideLateError` by `extensions.errorCode`. `RideLateError.delayMinutes` says how many minutes later the ride fits, from `extensions.fields.delayMinutes`.
+- `RuviaApiError` is sealed, so an app's exhaustive `switch` over it adds the new errors; an app that switches with a default case keeps working.
+
 ## 0.16.0
 
 Light, dark or the system's: Christian asked how to get the light theme, and the apps had no way but the device's own setting.
