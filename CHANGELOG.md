@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.20.0
+## 0.21.0
 
 The installation's legal texts in every app (RUVIA Standard 4): the imprint, the privacy notice, the conditions of carriage and the accessibility statement, which the API answers without a session.
 
@@ -10,6 +10,10 @@ The installation's legal texts in every app (RUVIA Standard 4): the imprint, the
 - `RuviaLegalTextScreen`: one text by its kind, with its version and day, its paragraphs or a button to its page. It needs no session and loads the texts itself, so an app's route of it also opens from a link.
 - `LoginScreen.footer` and `AuthStepLayout.footer`, below the buttons, for the legal links.
 - `LegalTextsNotAcceptedError` and `LegalTextOutdatedError` by `extensions.errorCode`. `RuviaApiError` is sealed, so an app's exhaustive `switch` over it adds them.
+- `RuviaPage` makes its title smaller when a word of it is wider than the line, so a long German compound such as "Beförderungsbedingungen" no longer breaks in the middle on a phone.
+
+## 0.20.0
+
 Times and days at a desk, as in FahrtenFinder's dashboard: Christian could no longer book a ride in the portal, since the wheels of 0.19.0 do not turn under a mouse dragging them in a browser. He asked for the time typed, as the dashboard takes it, and the day in the standard calendar dialog.
 
 - `RuviaTimeField(typed: true)`: a text field for the time, with the clock and "--:--" while empty, and "Uhrzeit eingeben, z. B. 14:30" for a screen reader. The clock shows only where the widest time, the cursor and the hint fit beside it. It takes digits, a colon and a point, and calls `onChanged` with "HH:MM" as soon as what is typed names a time, else with the text. On losing the focus or on Enter it writes the time as "HH:MM". Label, help, error, `clearable` and `dense` look as in a field of wheels.
