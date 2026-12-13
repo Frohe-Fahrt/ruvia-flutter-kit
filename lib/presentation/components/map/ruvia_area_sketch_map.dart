@@ -8,6 +8,7 @@ import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/logic/models/ruvia_area_sketch.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_area_map.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_sketch_geojson.dart";
@@ -27,7 +28,12 @@ import "package:ruvia_kit/presentation/components/map/ruvia_sketch_geojson.dart"
 /// style has loaded, else shows Germany, and moves to [focus] whenever it changes. Its
 /// style follows the theme as `RuviaAreaMap`'s does. It fills its constraints, and the
 /// mouse wheel zooms it, so it belongs where no page scrolls around it, such as a dialog.
+/// In a browser its credit is folded behind an (i), as on `RuviaAreaMap`.
 class RuviaAreaSketchMap extends StatefulWidget {
+  /// Whether the map runs in a browser; tests set it to see the web's map.
+  @visibleForTesting
+  static bool debugRunsOnWeb = kIsWeb;
+
   final RuviaAreaSketch sketch;
   final RuviaSketchVertex? selected;
   final List<RuviaMapArea> guides;
@@ -131,6 +137,8 @@ class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
             compassEnabled: false,
             logoEnabled: false,
             annotationOrder: const [],
+            // In a browser the kit credits the map itself, folded behind an (i).
+            attributionEnabled: !RuviaAreaSketchMap.debugRunsOnWeb,
             attributionButtonPosition: AttributionButtonPosition.bottomRight,
             attributionButtonColor: colors.inkMuted,
           ),
@@ -142,6 +150,13 @@ class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
               onZoomOut: () => _controller?.animateCamera(CameraUpdate.zoomOut()),
             ),
           ),
+          if (RuviaAreaSketchMap.debugRunsOnWeb)
+            const Positioned(
+              left: RuviaSpacing.space2,
+              right: RuviaSpacing.space2,
+              bottom: RuviaSpacing.space2,
+              child: Align(alignment: Alignment.bottomRight, child: RuviaMapAttribution()),
+            ),
         ],
       ),
     );

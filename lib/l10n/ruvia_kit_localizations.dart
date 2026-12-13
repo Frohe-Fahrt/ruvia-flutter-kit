@@ -314,6 +314,24 @@ abstract class RuviaKitLocalizations {
   /// **'Zoom out'**
   String get mapZoomOut;
 
+  /// Map: the (i) button in the bottom right corner that shows where the map comes from
+  ///
+  /// In en, this message translates to:
+  /// **'Show map credits'**
+  String get mapAttributionShow;
+
+  /// Map: the (i) button that folds the map credits away again
+  ///
+  /// In en, this message translates to:
+  /// **'Hide map credits'**
+  String get mapAttributionHide;
+
+  /// Map credits: before the name of the map data, as in 'Data from OpenStreetMap'
+  ///
+  /// In en, this message translates to:
+  /// **'Data from'**
+  String get mapAttributionDataFrom;
+
   /// Address search: the lookup got no answer
   ///
   /// In en, this message translates to:

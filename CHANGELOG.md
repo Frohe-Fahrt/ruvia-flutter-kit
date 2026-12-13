@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0
+
+The map's credit in the browser: Christian asked whether "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" could go, and in the dark theme it was a white bar on the navy map. It must stay, as OpenStreetMap and OpenMapTiles require it, but OpenStreetMap's attribution guidelines let an interactive map fold it behind an (i).
+
+- `RuviaAreaMap` and `RuviaAreaSketchMap` show their own credit in a browser instead of MapLibre's: an (i) in the bottom right that opens "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", each name a link to its page, and folds it away again. It starts folded and takes the theme's colours. In an app MapLibre's own (i) stays.
+- The kit depends on `url_launcher` for the links.
+- Nothing is removed. An app on 0.17.0 keeps working; one on 0.16.0 or older adds 0.17.0's errors to an exhaustive `switch` over `RuviaApiError`.
+
 ## 0.17.0
 
 The control centre gives a ride to another shift by hand: the API refuses a shift that cannot take the ride, one with no room, and one where the ride fits only later without a reason.
