@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0
+
+The map that picks a place shows where the Rufbus runs: Christian saw only Germany in the passenger app and could not tell where trips are allowed.
+
+- `RuviaPlacePicker(areas: ...)` and `RuviaPlacePicker.show(areas: ...)` draw areas, such as where the app's services run, and the hint above the address then says that trips start and end in the areas marked. Without a start the map frames the areas instead of showing Germany; with a start it stays at the start and draws the areas around it.
+- `RuviaAddressField.mapAreas` hands the areas to its map.
+- `RuviaAreaMap.framesShapes`: false keeps the map at its `center` and draws the shapes without moving to them. It defaults to true, as before.
+- Nothing is removed or changed: an app on 0.13.0 keeps working.
+
 ## 0.13.0
 
 Drawing the service area on the map: in Christian's test nobody had a GeoJSON file at hand, so the control centre draws the area point by point.

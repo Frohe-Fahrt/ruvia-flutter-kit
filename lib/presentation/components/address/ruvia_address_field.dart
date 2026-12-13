@@ -8,6 +8,7 @@ import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 import "package:ruvia_kit/logic/cubit/address/address_search_cubit.dart";
 import "package:ruvia_kit/logic/models/ruvia_place.dart";
 import "package:ruvia_kit/logic/services/ruvia_address_search.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
 import "package:ruvia_kit/presentation/screens/address/ruvia_place_picker.dart";
 
 /// A field for a place: the user types an address and chooses one of the places the
@@ -35,6 +36,9 @@ class RuviaAddressField extends StatefulWidget {
 
   /// Where the map starts while the field has no place, such as the trip's other end.
   final RuviaPlace? mapStart;
+
+  /// The areas the map draws, such as where the app's services run.
+  final List<RuviaMapArea> mapAreas;
   final String? helperText;
   final String? errorText;
   final bool enabled;
@@ -50,6 +54,7 @@ class RuviaAddressField extends StatefulWidget {
     this.mapTitle,
     this.place,
     this.mapStart,
+    this.mapAreas = const [],
     this.helperText,
     this.errorText,
     this.enabled = true,
@@ -116,7 +121,7 @@ class _RuviaAddressFieldState extends State<RuviaAddressField> {
 
   Future<void> _pickOnMap(String title) async {
     _searchCubit.clear();
-    final place = await RuviaPlacePicker.show(context, search: widget.search, title: title, start: _chosen ?? widget.mapStart);
+    final place = await RuviaPlacePicker.show(context, search: widget.search, title: title, start: _chosen ?? widget.mapStart, areas: widget.mapAreas);
     if (!mounted || place == null) return;
     _choose(place);
   }

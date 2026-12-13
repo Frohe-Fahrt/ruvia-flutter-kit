@@ -46,6 +46,7 @@
   "addressFieldSuggestions": "Gefundene Adressen",
   "addressFieldPickOnMap": "Auf der Karte wählen",
   "placePickerHint": "Verschieben Sie die Karte, bis die Nadel auf den Ort zeigt.",
+  "placePickerHintWithAreas": "Verschieben Sie die Karte, bis die Nadel auf den Ort zeigt. Fahrten beginnen und enden in den markierten Gebieten.",
   "placePickerLookingUp": "Adresse wird gesucht …",
   "placePickerTake": "Diesen Ort nehmen",
   "placePickerClose": "Schließen",

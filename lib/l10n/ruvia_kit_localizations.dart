@@ -368,6 +368,12 @@ abstract class RuviaKitLocalizations {
   /// **'Move the map until the pin points at the place.'**
   String get placePickerHint;
 
+  /// PlacePicker: what to do, above the address under the pin, when the map draws areas
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the pin points at the place. Trips start and end in the areas marked.'**
+  String get placePickerHintWithAreas;
+
   /// PlacePicker: while the address under the pin is looked up
   ///
   /// In en, this message translates to:

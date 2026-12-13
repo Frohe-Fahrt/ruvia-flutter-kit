@@ -226,6 +226,18 @@ void main() {
       ]);
     });
 
+    testWidgets("when it frames no shapes, stays at its center and draws the shapes around it, also when they change", (tester) async {
+      const center = RuviaMapPoint(latitude: 53.44, longitude: 11.85);
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(areas: [parchim], center: center, framesShapes: false));
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(areas: [parchim, bowTie], center: center, framesShapes: false)));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).initialCameraPosition, const CameraPosition(target: LatLng(53.44, 11.85), zoom: 16));
+      expect(platform.sources["ruvia-areas"]!["features"], hasLength(2));
+      expect(platform.cameraMoves, isEmpty);
+    });
+
     testWidgets("marks a pick-up in green and a drop-off in ink with a centre and a ring in the surface colour", (tester) async {
       const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
       const dropOff = RuviaMapMarker(latitude: 53.2797, longitude: 11.5647, type: RuviaMapMarkerType.dropOff);

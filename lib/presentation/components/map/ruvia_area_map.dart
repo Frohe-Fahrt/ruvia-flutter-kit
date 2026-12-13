@@ -13,8 +13,8 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dar
 /// drop-off and of vehicles, each with its label to its right, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
 /// only when [frameKey] changes; a single place is framed at street level. With nothing
-/// to frame it shows [center] at street level, or Germany. Zoom buttons sit in its top
-/// right corner.
+/// to frame, or when it [framesShapes] not, it shows [center] at street level, or
+/// Germany. Zoom buttons sit in its top right corner.
 ///
 /// It fills its constraints, so give it a size. On the web the map is
 /// maplibre-gl-js, which the plugin loads from unpkg.com, and the mouse wheel scrolls
@@ -49,6 +49,11 @@ class RuviaAreaMap extends StatefulWidget {
   /// keep the view the user chose. Without it the map frames them whenever they change.
   final Object? frameKey;
 
+  /// Whether the map moves to show its shapes. A map that starts where the user already
+  /// is, such as a place picker opened at the place chosen before, keeps [center] and
+  /// draws its shapes around it.
+  final bool framesShapes;
+
   const RuviaAreaMap({
     super.key,
     this.areas = const [],
@@ -58,6 +63,7 @@ class RuviaAreaMap extends StatefulWidget {
     this.onCenterIdle,
     this.fillsScreen = false,
     this.frameKey,
+    this.framesShapes = true,
   });
 
   @override
@@ -268,6 +274,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   }
 
   Future<void> _frame(MapLibreMapController controller) async {
+    if (!widget.framesShapes) return;
     final bounds = boundsOf(widget.areas, widget.points, markers: widget.markers);
     if (bounds == null) return;
     _framed = true;
