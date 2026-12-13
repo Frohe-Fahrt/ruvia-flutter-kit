@@ -83,13 +83,16 @@ void main() {
     expect(opened, isEmpty);
   });
 
-  testWidgets("shows nothing while no text is published", (tester) async {
+  testWidgets("shows nothing while no text is published, not even to a screen reader", (tester) async {
+    final semantics = tester.ensureSemantics();
     when(() => legalTextRepo.legalTexts()).thenAnswer((_) async => []);
 
     await pumpLinks(tester);
 
     expect(tester.getSize(find.byType(RuviaLegalLinks)).height, 0);
     expect(find.byType(InkWell), findsNothing);
+    expect(find.bySemanticsLabel("Rechtliches"), findsNothing);
+    semantics.dispose();
   });
 
   testWidgets("names the row for a screen reader and each text as a link", (tester) async {
