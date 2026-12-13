@@ -481,6 +481,30 @@ abstract class RuviaKitLocalizations {
   /// In en, this message translates to:
   /// **'Empty {label}'**
   String pickerClear(String label);
+
+  /// RuviaTimeField, typed: for a screen reader, how a time is typed into the empty field, which shows --:--
+  ///
+  /// In en, this message translates to:
+  /// **'Type a time, such as 14:30'**
+  String get pickerTimeTypedHint;
+
+  /// RuviaDateField with quick days: button that takes today
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get pickerToday;
+
+  /// RuviaDateField with quick days: button that takes tomorrow
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get pickerTomorrow;
+
+  /// RuviaDateField with quick days: button that takes the day after tomorrow; short, as the three buttons share one row
+  ///
+  /// In en, this message translates to:
+  /// **'Day after'**
+  String get pickerDayAfterTomorrow;
 }
 
 class _RuviaKitLocalizationsDelegate extends LocalizationsDelegate<RuviaKitLocalizations> {

@@ -4,9 +4,9 @@ import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 
-/// The field of `RuviaTimeField` and `RuviaDateField`: it looks like a `RuviaField`, with
-/// its label above and its error or help below, but nothing is typed into it. A click,
-/// a tap, Enter or Space calls [onPressed], which opens the wheels.
+/// The field of `RuviaTimeField` and `RuviaDateField` when nothing is typed into it: it
+/// looks like a `RuviaField`, with its label above and its error or help below. A click,
+/// a tap, Enter or Space calls [onPressed], which opens the wheels or the calendar.
 ///
 /// [dense] makes it as high as the portal's small controls and leaves out the label,
 /// which only a screen reader then reads, and the line below: an error only turns the
@@ -16,6 +16,12 @@ import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 /// decides by its width, so it cannot stand in a layout that asks for its intrinsic
 /// width, such as `IntrinsicWidth`.
 class RuviaPickerBox extends StatefulWidget {
+  /// The padding of a [dense] box.
+  static const EdgeInsets densePadding = EdgeInsets.symmetric(horizontal: RuviaSpacing.space3, vertical: RuviaSpacing.space2);
+
+  /// The room a Material 3 decorator keeps between an icon or the outline and the text.
+  static const double _gap = 4;
+
   final String label;
 
   /// What the field holds; empty shows [hintText].
@@ -49,15 +55,41 @@ class RuviaPickerBox extends StatefulWidget {
     this.onCleared,
   });
 
+  /// The width of the icon at the start of a box, [dense] or not.
+  static double iconWidth({required bool dense}) => dense ? 36 : 44;
+
+  /// Whether [text] fits beside the icon in a box [width] wide, after the outline's
+  /// padding, or a clear button at the end where [clearShown]. [textExtra] is room the
+  /// text needs beside it, such as a text field's for its cursor.
+  static bool iconFits(
+    BuildContext context, {
+    required double width,
+    required String text,
+    TextStyle? style,
+    required bool dense,
+    required bool clearShown,
+    double textExtra = 0,
+  }) {
+    if (!width.isFinite) return true;
+    final textDirection = Directionality.of(context);
+    final padding = (dense ? densePadding : Theme.of(context).inputDecorationTheme.contentPadding ?? EdgeInsets.zero).resolve(textDirection);
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: textDirection,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final textWidth = painter.width;
+    painter.dispose();
+    final end = clearShown ? _gap + kMinInteractiveDimension : padding.right + _gap;
+    return _gap + iconWidth(dense: dense) + textWidth + textExtra + end <= width;
+  }
+
   @override
   State<RuviaPickerBox> createState() => _RuviaPickerBoxState();
 }
 
 class _RuviaPickerBoxState extends State<RuviaPickerBox> {
-  /// The room a Material 3 decorator keeps between an icon or the outline and the text.
-  static const double _gap = 4;
-  static const EdgeInsets _densePadding = EdgeInsets.symmetric(horizontal: RuviaSpacing.space3, vertical: RuviaSpacing.space2);
-
   bool _focused = false;
   bool _hovered = false;
 
@@ -100,9 +132,14 @@ class _RuviaPickerBoxState extends State<RuviaPickerBox> {
               // An empty error widget turns the border red and takes no room.
               error: error == null ? null : const SizedBox.shrink(),
               constraints: BoxConstraints(minHeight: widget.dense ? RuviaSize.controlSmall : RuviaSize.control),
-              contentPadding: widget.dense ? _densePadding : null,
-              prefixIcon: _iconFits(context, constraints.maxWidth, shown, style, clearShown: clearShown) ? Icon(widget.icon, size: RuviaSize.iconSmall) : null,
-              prefixIconConstraints: BoxConstraints(minWidth: _iconWidth, minHeight: RuviaSize.controlSmall),
+              contentPadding: widget.dense ? RuviaPickerBox.densePadding : null,
+              prefixIcon: RuviaPickerBox.iconFits(context, width: constraints.maxWidth, text: shown, style: style, dense: widget.dense, clearShown: clearShown)
+                  ? Icon(widget.icon, size: RuviaSize.iconSmall)
+                  : null,
+              prefixIconConstraints: BoxConstraints(
+                minWidth: RuviaPickerBox.iconWidth(dense: widget.dense),
+                minHeight: RuviaSize.controlSmall,
+              ),
               suffixIcon: clearShown
                   ? IconButton(
                       key: const Key("ruviaPickerClear"),
@@ -143,25 +180,5 @@ class _RuviaPickerBoxState extends State<RuviaPickerBox> {
         ],
       ],
     );
-  }
-
-  double get _iconWidth => widget.dense ? 36 : 44;
-
-  /// Whether [text] fits beside the icon in a box [width] wide, after the outline's
-  /// padding, or the clear button where it is shown.
-  bool _iconFits(BuildContext context, double width, String text, TextStyle? style, {required bool clearShown}) {
-    if (!width.isFinite) return true;
-    final textDirection = Directionality.of(context);
-    final padding = (widget.dense ? _densePadding : Theme.of(context).inputDecorationTheme.contentPadding ?? EdgeInsets.zero).resolve(textDirection);
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: textDirection,
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final textWidth = painter.width;
-    painter.dispose();
-    final end = clearShown ? _gap + kMinInteractiveDimension : padding.right + _gap;
-    return _gap + _iconWidth + textWidth + end <= width;
   }
 }

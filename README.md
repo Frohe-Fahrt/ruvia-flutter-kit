@@ -11,7 +11,7 @@ The shared Flutter package of the RUVIA apps: the design system, the GraphQL cli
 | Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
 | Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty), places to point at (`RuviaMapPoint`) and a trip's pick-up and drop-off or vehicles (`RuviaMapMarker`), each with an optional label such as a plate. |
 | Address field | `RuviaAddressField`: finds a `RuviaPlace` as the user types its address, or on `RuviaPlacePicker`, a map with a pin; both ask the app's `RuviaAddressSearch`. |
-| Time and day fields | `RuviaTimeField` and `RuviaDateField`: a field that shows the time or day chosen and opens `RuviaWheelSheet`, wheels in a bottom sheet, to pick it. `package:ruvia_kit/testing.dart` picks on them in an app's tests. |
+| Time and day fields | `RuviaTimeField` and `RuviaDateField`: on a phone a field that opens `RuviaWheelSheet`, wheels in a bottom sheet; at a desk a time typed and a day in Material's calendar dialog, with buttons for today, tomorrow and the day after. `package:ruvia_kit/testing.dart` sets them in an app's tests. |
 | App frame | `RuviaAppShell`: the parts of a signed-in app and the navigation between them, at the bottom on a phone and on top in a wider window. `RuviaPage`: a page inside it, with its main action pinned to the bottom on a phone. |
 | Copy | `RuviaKitLocalizations`, English and German. |
 
@@ -197,7 +197,7 @@ RuviaAddressField(
 
 ## Time and day fields
 
-A time or a day is picked on wheels, never typed. The field holds its value as text in a `TextEditingController`, so a form reads it like any other field:
+On a phone a time or a day is picked on wheels; an app used at a desk types the time (`typed: true`) and picks the day in Material's calendar dialog (`calendar: true`). The field holds its value as text in a `TextEditingController`, so a form reads it like any other field:
 
 ```dart
 RuviaTimeField(
@@ -221,8 +221,11 @@ RuviaDateField(
 - A tap, Enter or Space opens the wheels on the field's value, else on `initialTime` or `initialDate`; "Übernehmen" writes the value and calls `onChanged`, closing the sheet changes nothing. The time is written "HH:MM", the day as the language writes dates short ("4.1.2027"); `parse` and `format` read and write both.
 - Minutes move in steps of five. A time already off that step opens in steps of one.
 - An empty field shows "--:--" or the language's "tt.mm.jjjj"; a screen reader hears "Uhrzeit wählen" or "Tag wählen". `clearable` adds a button that empties it; `dense` leaves out the label and the line below, for a row of a table. A box too narrow for the icon beside the whole text leaves the icon out.
+- A `typed` time field takes "14:30", and also "14.30", "1430", "930" or "9", and calls `onChanged` with "HH:MM" as soon as what is typed names a time, else with the text itself, so a form can say it is wrong. When the field loses the focus or Enter is pressed, it writes the time as "HH:MM". It takes digits, a colon and a point only.
+- A `calendar` day field opens `showDatePicker` on the field's day, within `firstDate` and `lastDate`, titled with the label; "OK" writes the day. `quickDays` adds three buttons below the field, Heute, Morgen and Übermorgen with their days, each of them only within `firstDate` and `lastDate`; the one the field holds is marked. They need about 300 wide: beside another field, leave `quickDays` out and put `RuviaQuickDays(controller: ..., onChanged: ...)` below both.
+- The wheels turn under a finger, a trackpad and a mouse dragging them.
 - `RuviaWheelSheet.showTime(context, title: ..., initial: ...)` and `showDate(context, title: ..., initial: ..., first: ..., last: ...)` open the sheet on their own and return the `TimeOfDay` or the day taken, or `null`.
-- In tests, `pickRuviaTime(tester, find.byKey(...), 18, 30)`, `pickRuviaDate(tester, finder, DateTime(2026, 12, 24))` and `clearRuviaField(tester, finder)` from `package:ruvia_kit/testing.dart` pick as a user does.
+- In tests, `pickRuviaTime(tester, find.byKey(...), 18, 30)`, `pickRuviaDate(tester, finder, DateTime(2026, 12, 24))` and `clearRuviaField(tester, finder)` from `package:ruvia_kit/testing.dart` set a field as a user does: they type a typed time, turn the wheels, or type the day into the calendar's input and press "OK".
 
 ## How the session works
 

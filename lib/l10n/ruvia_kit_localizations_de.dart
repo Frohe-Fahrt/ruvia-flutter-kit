@@ -240,4 +240,16 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
   String pickerClear(String label) {
     return '$label leeren';
   }
+
+  @override
+  String get pickerTimeTypedHint => 'Uhrzeit eingeben, z. B. 14:30';
+
+  @override
+  String get pickerToday => 'Heute';
+
+  @override
+  String get pickerTomorrow => 'Morgen';
+
+  @override
+  String get pickerDayAfterTomorrow => 'Übermorgen';
 }
