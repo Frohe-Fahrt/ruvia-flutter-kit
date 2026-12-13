@@ -16,6 +16,9 @@ class RecordingMapPlatform extends MapLibrePlatform {
   final List<List<dynamic>> cameraMoves = [];
   final List<String> styles = [];
 
+  /// The languages the map asked the style's labels to be written in, in order.
+  final List<String> languages = [];
+
   /// While set, adding a source waits for it, as a native map answers a moment later.
   Completer<void>? holdSources;
   bool _created = false;
@@ -136,6 +139,9 @@ class RecordingMapPlatform extends MapLibrePlatform {
     dynamic filter,
     required bool enableInteraction,
   }) async => layers[layerId] = (sourceId: sourceId, properties: properties, filter: filter);
+
+  @override
+  Future<void> setMapLanguage(String language) async => languages.add(language);
 
   @override
   Never noSuchMethod(Invocation invocation) => throw UnimplementedError("RecordingMapPlatform does not answer ${invocation.memberName}.");

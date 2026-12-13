@@ -7,7 +7,8 @@ import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 
-/// A map of OpenFreeMap (Positron, or Dark in the dark theme) that draws [areas] as
+/// A map of OpenFreeMap (Positron, or Fiord in the dark theme), with its names in the
+/// app's language where the map data has them, that draws [areas] as
 /// outlined surfaces, [points] as rings and [markers] as the dots of a trip's pick-up and
 /// drop-off and of vehicles, each with its label to its right, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
@@ -23,8 +24,9 @@ class RuviaAreaMap extends StatefulWidget {
   /// The OpenFreeMap style in the light theme.
   static const String lightStyle = "https://tiles.openfreemap.org/styles/positron";
 
-  /// The OpenFreeMap style in the dark theme.
-  static const String darkStyle = "https://tiles.openfreemap.org/styles/dark";
+  /// The OpenFreeMap style in the dark theme: navy like the apps, and its names read on
+  /// it, where Dark writes them in dark grey on black.
+  static const String darkStyle = "https://tiles.openfreemap.org/styles/fiord";
 
   /// Whether the map runs in a browser; tests set it to see the web's map.
   @visibleForTesting
@@ -160,6 +162,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     final gold = colors.gold.toHexStringRGB();
     final ink = colors.ink.toHexStringRGB();
     final surface = colors.surface.toHexStringRGB();
+    final language = Localizations.maybeLocaleOf(context)?.languageCode ?? "de";
     final areas = widget.areas;
     final points = widget.points;
     final markers = widget.markers;
@@ -250,6 +253,9 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     // Shapes that came while the layers were being added are shown now.
     final changed = !listEquals(areas, widget.areas) || !listEquals(points, widget.points) || !listEquals(markers, widget.markers);
     await (changed ? _showShapes() : _frame(controller));
+    // The styles write names in English where the data has them, such as „Germany“.
+    // Last, so that the shapes show even where a map could not change its names.
+    await controller.setMapLanguage(language);
   }
 
   Future<void> _showShapes({bool frame = true}) async {

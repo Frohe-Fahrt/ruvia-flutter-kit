@@ -22,10 +22,10 @@ void main() {
       expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).styleString, "https://tiles.openfreemap.org/styles/positron");
     });
 
-    testWidgets("draws OpenFreeMap's Dark in the dark theme", (tester) async {
+    testWidgets("draws OpenFreeMap's Fiord in the dark theme, whose labels read on its navy", (tester) async {
       await pumpComponent(tester, sized(const RuviaAreaMap()), theme: darkThemeData);
 
-      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).styleString, "https://tiles.openfreemap.org/styles/dark");
+      expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).styleString, "https://tiles.openfreemap.org/styles/fiord");
     });
 
     testWidgets("keeps the map flat and leaves out MapLibre's logo and compass", (tester) async {
@@ -175,6 +175,39 @@ void main() {
       expect(platform.layers["ruvia-areas-faulty-outline"]!.properties["line-dasharray"], [2, 1.5]);
       expect(platform.layers["ruvia-points"]!.sourceId, "ruvia-points");
       expect(platform.layers["ruvia-points"]!.properties["circle-stroke-color"], "#c8553d");
+    });
+
+    testWidgets("writes the names on the base map in the app's language, where the style has them", (tester) async {
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(areas: [parchim]));
+
+      expect(platform.languages, ["de"]);
+      expect(platform.layers.keys, contains("ruvia-areas-fill"));
+    });
+
+    testWidgets("writes the names on the base map in English in an English app", (tester) async {
+      await pumpLocalizedScreen(
+        tester,
+        Scaffold(
+          body: Center(child: sized(const RuviaAreaMap(areas: [parchim]))),
+        ),
+        locale: const Locale("en"),
+      );
+      await tester.pump();
+      platforms.single.loadStyle();
+      await tester.pumpAndSettle();
+
+      expect(platforms.single.languages, ["en"]);
+    });
+
+    testWidgets("writes the names in the app's language again when a new style loads", (tester) async {
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(areas: [parchim]));
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(areas: [parchim])), theme: darkThemeData);
+      await tester.pump(const Duration(milliseconds: 150));
+      platform.loadStyle();
+      await tester.pumpAndSettle();
+
+      expect(platform.languages, ["de", "de"]);
     });
 
     testWidgets("frames every area and point, above the attribution", (tester) async {
@@ -501,7 +534,7 @@ void main() {
       expect((platform.cameraMoves.last[1] as List).first, [closeTo(53.38, 1e-9), closeTo(11.98, 1e-9)]);
     });
 
-    testWidgets("loads OpenFreeMap's Dark and draws in the dark colours when the theme turns dark", (tester) async {
+    testWidgets("loads OpenFreeMap's Fiord and draws in the dark colours when the theme turns dark", (tester) async {
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(areas: [parchim]));
 
       await pumpComponent(tester, sized(const RuviaAreaMap(areas: [parchim])), theme: darkThemeData);
@@ -512,7 +545,7 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(platform.styles, ["https://tiles.openfreemap.org/styles/positron", "https://tiles.openfreemap.org/styles/dark"]);
+      expect(platform.styles, ["https://tiles.openfreemap.org/styles/positron", "https://tiles.openfreemap.org/styles/fiord"]);
       expect(platform.layers["ruvia-areas-fill"]!.properties["fill-color"], [
         "match",
         ["get", "type"],
