@@ -90,6 +90,30 @@ void main() {
     });
   });
 
+  group("the sheet", () {
+    testWidgets("covers the whole app, also from a page of a nested navigator", (tester) async {
+      const nested = Key("nestedNavigator");
+      await pumpComponent(
+        tester,
+        Navigator(
+          key: nested,
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (context) => TextButton(
+              onPressed: () => RuviaWheelSheet.showTime(context, title: "Beginn", initial: const TimeOfDay(hour: 8, minute: 0)),
+              child: const Text("Öffnen"),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text("Öffnen"));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key("ruviaWheel")), findsOneWidget);
+      expect(find.descendant(of: find.byKey(nested), matching: find.byKey(const Key("ruviaWheel"))), findsNothing);
+    });
+  });
+
   group("showDate", () {
     testWidgets("returns the day without its time of day", (tester) async {
       final results = await pumpOpener(

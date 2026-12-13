@@ -82,9 +82,12 @@ class RuviaWheelSheet extends StatefulWidget {
     return picked == null ? null : DateUtils.dateOnly(picked);
   }
 
+  // On the app's root navigator, so the sheet covers the app's navigation bar as a dialog
+  // does, even when the field sits in a page of a nested navigator.
   static Future<DateTime?> _show(BuildContext context, RuviaWheelSheet sheet) {
     return showModalBottomSheet<DateTime>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       constraints: const BoxConstraints(maxWidth: RuviaSize.contentMaxWidth),
