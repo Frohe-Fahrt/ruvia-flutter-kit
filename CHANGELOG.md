@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.19.0
+
+Times and days are picked on wheels, as in FahrtenFinder: Christian found that every time in the portal was free text.
+
+- `RuviaTimeField` and `RuviaDateField`: a field that shows the time or day chosen, with a clock or a calendar, and opens `RuviaWheelSheet` on a tap, Enter or Space. The field writes into its `TextEditingController`, the time as "HH:MM" and the day as the language writes dates short ("4.1.2027"), and calls `onChanged`. An empty field shows the shape of what it takes, "--:--" or the language's "tt.mm.jjjj", and tells a screen reader "Uhrzeit wählen" or "Tag wählen". A box too narrow for the icon beside the whole text leaves the icon out. `clearable` adds a button that empties it, `dense` fits it into a row of a table, without label or line below. `RuviaTimeField.parse`/`format` and `RuviaDateField.parse`/`format` read and write what the fields hold.
+- `RuviaWheelSheet.showTime` and `showDate`: a bottom sheet with the hours and minutes, or the day, month and year with the weekday, and "Übernehmen" below. Minutes move in steps of five; a time already off the step opens in steps of one. The sheet is as wide as the content at most and follows light and dark.
+- `package:ruvia_kit/testing.dart` gets `pickRuviaTime`, `pickRuviaDate` and `clearRuviaField`, which pick on the wheels as a user does. The kit now depends on `flutter_test` for them.
+- Nothing is removed or changed: an app on 0.18.0 keeps working.
+
 ## 0.18.0
 
 The map's credit in the browser: Christian asked whether "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" could go, and in the dark theme it was a white bar on the navy map. It must stay, as OpenStreetMap and OpenMapTiles require it, but OpenStreetMap's attribution guidelines let an interactive map fold it behind an (i).

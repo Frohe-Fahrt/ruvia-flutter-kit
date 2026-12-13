@@ -223,4 +223,21 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
 
   @override
   String get themeModeSystemHint => 'With “System” the app follows your device: light or dark, as your device is set.';
+
+  @override
+  String get pickerApply => 'Apply';
+
+  @override
+  String get pickerClose => 'Close';
+
+  @override
+  String get pickerTimeHint => 'Choose a time';
+
+  @override
+  String get pickerDateHint => 'Choose a day';
+
+  @override
+  String pickerClear(String label) {
+    return 'Empty $label';
+  }
 }
