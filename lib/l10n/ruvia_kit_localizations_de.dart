@@ -199,4 +199,19 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
 
   @override
   String get shellNavigation => 'Hauptnavigation';
+
+  @override
+  String get themeModeTitle => 'Darstellung';
+
+  @override
+  String get themeModeLight => 'Hell';
+
+  @override
+  String get themeModeDark => 'Dunkel';
+
+  @override
+  String get themeModeSystem => 'System';
+
+  @override
+  String get themeModeSystemHint => 'Mit „System“ richtet sich die App nach Ihrem Gerät: hell oder dunkel, wie Ihr Gerät eingestellt ist.';
 }

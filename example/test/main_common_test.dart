@@ -9,6 +9,7 @@ import "package:ruvia_kit_example/config/app_routes.dart";
 import "package:ruvia_kit_example/config/go_router.dart";
 import "package:ruvia_kit_example/main_common.dart";
 import "package:ruvia_kit_example/presentation/screens/home_screen.dart";
+import "package:shared_preferences/shared_preferences.dart";
 
 class MockAuthRepo extends Mock implements AuthRepo {}
 
@@ -39,10 +40,12 @@ void main() {
 
   tearDown(() => sessionChanges.close());
 
-  Future<void> pumpApp(WidgetTester tester) async {
-    await tester.pumpWidget(AppProviders(authRepo: authRepo, viewerRepo: viewerRepo, child: const MyApp()));
+  Future<void> pumpApp(WidgetTester tester, {ThemeModeStore themeModeStore = const ThemeModeStore(null)}) async {
+    await tester.pumpWidget(AppProviders(authRepo: authRepo, viewerRepo: viewerRepo, themeModeStore: themeModeStore, child: const MyApp()));
     await tester.pumpAndSettle();
   }
+
+  Brightness appBrightness(WidgetTester tester) => Theme.of(tester.element(find.byType(Scaffold).first)).brightness;
 
   Finder codeField() => find.descendant(of: find.byKey(const Key("oneTimePasswordCodeField")), matching: find.byType(EditableText));
 
@@ -99,6 +102,32 @@ void main() {
     final map = tester.widget<RuviaAreaMap>(find.byType(RuviaAreaMap));
     expect(map.areas.map((area) => area.type), [RuviaMapAreaType.regular, RuviaMapAreaType.faulty]);
     expect(map.points, [const RuviaMapPoint(latitude: 53.41, longitude: 12.03)]);
+  });
+
+  testWidgets("starts in the theme kept on the device, whatever the device's own", (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    SharedPreferences.setMockInitialValues({"ruvia_theme_mode": "dark"});
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => null);
+
+    await pumpApp(tester, themeModeStore: await ThemeModeStore.open());
+
+    expect(appBrightness(tester), Brightness.dark);
+  });
+
+  testWidgets("turns dark from home and keeps the choice", (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    SharedPreferences.setMockInitialValues({});
+    when(() => graphqlService.restoreSession()).thenAnswer((_) async => _session());
+    await pumpApp(tester, themeModeStore: await ThemeModeStore.open());
+    expect(appBrightness(tester), Brightness.light);
+
+    await tester.tap(find.byKey(const Key("themeMode-dark")));
+    await tester.pumpAndSettle();
+
+    expect(appBrightness(tester), Brightness.dark);
+    expect((await ThemeModeStore.open()).read(), ThemeMode.dark);
   });
 
   testWidgets("speaks the device's language on home", (tester) async {

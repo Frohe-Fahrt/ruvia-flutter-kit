@@ -403,6 +403,36 @@ abstract class RuviaKitLocalizations {
   /// In en, this message translates to:
   /// **'Main navigation'**
   String get shellNavigation;
+
+  /// ThemeModeChoice: heading above the choice of light, dark or the system's theme
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get themeModeTitle;
+
+  /// ThemeModeChoice: the light theme
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeModeLight;
+
+  /// ThemeModeChoice: the dark theme
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeModeDark;
+
+  /// ThemeModeChoice: the theme of the device or browser
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeModeSystem;
+
+  /// ThemeModeChoice: under the choice, what System means
+  ///
+  /// In en, this message translates to:
+  /// **'With “System” the app follows your device: light or dark, as your device is set.'**
+  String get themeModeSystemHint;
 }
 
 class _RuviaKitLocalizationsDelegate extends LocalizationsDelegate<RuviaKitLocalizations> {

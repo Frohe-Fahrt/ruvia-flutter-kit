@@ -51,5 +51,10 @@
   "placePickerTake": "Diesen Ort nehmen",
   "placePickerClose": "Schließen",
   "placePickerZoomIn": "Zoomen Sie näher heran, um einen Ort zu wählen.",
-  "shellNavigation": "Hauptnavigation"
+  "shellNavigation": "Hauptnavigation",
+  "themeModeTitle": "Darstellung",
+  "themeModeLight": "Hell",
+  "themeModeDark": "Dunkel",
+  "themeModeSystem": "System",
+  "themeModeSystemHint": "Mit „System“ richtet sich die App nach Ihrem Gerät: hell oder dunkel, wie Ihr Gerät eingestellt ist."
 }
