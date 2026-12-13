@@ -38,6 +38,13 @@ class RuviaField extends StatelessWidget {
   /// The room kept around the field when it scrolls into view above the keyboard.
   final EdgeInsets scrollPadding;
 
+  /// The lines the box is high at first, for a text of several paragraphs. Enter then
+  /// starts a new line.
+  final int minLines;
+
+  /// The lines the box grows to before it scrolls; at least [minLines].
+  final int maxLines;
+
   const RuviaField({
     super.key,
     required this.label,
@@ -60,7 +67,9 @@ class RuviaField extends StatelessWidget {
     this.obscureText = false,
     this.suffixIcon,
     this.scrollPadding = defaultScrollPadding,
-  });
+    this.minLines = 1,
+    this.maxLines = 1,
+  }) : assert(minLines >= 1 && maxLines >= minLines);
 
   /// Keeps an error below the field and the button under it in view.
   static const EdgeInsets defaultScrollPadding = EdgeInsets.fromLTRB(20, 20, 20, 120);
@@ -100,6 +109,8 @@ class RuviaField extends StatelessWidget {
                 controller: controller,
                 style: style ?? textTheme.bodyLarge,
                 keyboardType: keyboardType,
+                minLines: minLines,
+                maxLines: maxLines,
                 textInputAction: textInputAction,
                 autofillHints: autofillHints,
                 inputFormatters: inputFormatters,
