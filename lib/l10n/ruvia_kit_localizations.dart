@@ -505,6 +505,72 @@ abstract class RuviaKitLocalizations {
   /// In en, this message translates to:
   /// **'Day after'**
   String get pickerDayAfterTomorrow;
+
+  /// LegalTextKind: the imprint, who runs the service
+  ///
+  /// In en, this message translates to:
+  /// **'Imprint'**
+  String get legalTextImprint;
+
+  /// LegalTextKind: how personal data is handled
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy notice'**
+  String get legalTextPrivacyNotice;
+
+  /// LegalTextKind: the conditions under which passengers ride
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions of carriage'**
+  String get legalTextConditionsOfCarriage;
+
+  /// LegalTextKind: how accessible the apps are
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility statement'**
+  String get legalTextAccessibilityStatement;
+
+  /// LegalTextKind: a kind the kit does not know
+  ///
+  /// In en, this message translates to:
+  /// **'Legal text'**
+  String get legalTextUndefined;
+
+  /// RuviaLegalLinks: what a screen reader calls the row of links
+  ///
+  /// In en, this message translates to:
+  /// **'Legal'**
+  String get legalLinksLabel;
+
+  /// RuviaLegalTextScreen: under the title, the version shown and the day it was published
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} of {date}'**
+  String legalTextVersion(int version, String date);
+
+  /// RuviaLegalTextScreen: link back to the page before
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get legalTextBack;
+
+  /// RuviaLegalTextScreen: the installation has not published this kind
+  ///
+  /// In en, this message translates to:
+  /// **'This text has not been published yet.'**
+  String get legalTextNotPublished;
+
+  /// RuviaLegalTextScreen: the text was published as a link
+  ///
+  /// In en, this message translates to:
+  /// **'This text is on a page of its own.'**
+  String get legalTextOnOwnPage;
+
+  /// RuviaLegalTextScreen: button that opens the page the text is on
+  ///
+  /// In en, this message translates to:
+  /// **'Open the page'**
+  String get legalTextOpenPage;
 }
 
 class _RuviaKitLocalizationsDelegate extends LocalizationsDelegate<RuviaKitLocalizations> {

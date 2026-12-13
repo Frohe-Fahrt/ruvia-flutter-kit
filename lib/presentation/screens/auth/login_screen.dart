@@ -19,14 +19,17 @@ import "package:ruvia_kit/presentation/components/ruvia_segmented_choice.dart";
 /// With [onSignedInWithPassword], the screen also offers signing in with a username and
 /// a password, which only the driver API takes. Once signed in that way, it calls
 /// [onSignedInWithPassword].
+///
+/// [footer] goes below the buttons, such as `RuviaLegalLinks`.
 class LoginScreen extends StatefulWidget {
   final Function() onCodeSent;
   final Function()? onSignedInWithPassword;
 
   /// Says that the last session ended without the user signing out.
   final bool sessionExpired;
+  final Widget? footer;
 
-  const LoginScreen({super.key, required this.onCodeSent, this.onSignedInWithPassword, this.sessionExpired = false});
+  const LoginScreen({super.key, required this.onCodeSent, this.onSignedInWithPassword, this.sessionExpired = false, this.footer});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -115,6 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: _requestSignInCode,
                   ),
               ],
+              footer: widget.footer,
             ),
           ),
         );

@@ -237,6 +237,16 @@ void main() {
       await expectLater(service.performQuery(_meQuery), throwsA(isA<NoRoomInShiftError>()));
     });
 
+    test("LegalTextsNotAcceptedError", () async {
+      api.answer("Me", (_) => errorResponse("LegalTextsNotAcceptedError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<LegalTextsNotAcceptedError>()));
+    });
+
+    test("LegalTextOutdatedError", () async {
+      api.answer("Me", (_) => errorResponse("LegalTextOutdatedError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<LegalTextOutdatedError>()));
+    });
+
     test("RideLateError carries how many minutes later the ride fits", () async {
       api.answer("Me", (_) => errorResponse("RideLateError", fields: {"delayMinutes": 10}));
       await expectLater(service.performQuery(_meQuery), throwsA(isA<RideLateError>().having((error) => error.delayMinutes, "delayMinutes", 10)));

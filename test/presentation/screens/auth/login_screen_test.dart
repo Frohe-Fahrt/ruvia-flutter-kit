@@ -68,6 +68,7 @@ void main() {
     ThemeData? theme,
     bool sessionExpired = false,
     bool offersPassword = false,
+    Widget? footer,
   }) {
     return pumpLocalizedScreen(
       tester,
@@ -80,6 +81,7 @@ void main() {
           onCodeSent: () => codesSent++,
           onSignedInWithPassword: offersPassword ? () => passwordSignIns++ : null,
           sessionExpired: sessionExpired,
+          footer: footer,
         ),
       ),
       locale: locale,
@@ -176,6 +178,12 @@ void main() {
     await tester.enterText(find.byKey(const Key("loginEmailField")), "a@b.de ");
     await tester.pump();
     expect(find.text("Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal."), findsNothing);
+  });
+
+  testWidgets("shows the footer below the button", (tester) async {
+    await pumpScreen(tester, footer: const Text("Impressum", key: Key("loginFooter")));
+
+    expect(tester.getTopLeft(find.byKey(const Key("loginFooter"))).dy, greaterThan(tester.getBottomLeft(find.byKey(const Key("loginSendCodeButton"))).dy));
   });
 
   testWidgets("says the session has ended after it ran out", (tester) async {

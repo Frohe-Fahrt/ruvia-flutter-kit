@@ -219,6 +219,8 @@ class GraphqlService {
       "ShiftNotAssignableError" => ShiftNotAssignableError(message),
       "NoRoomInShiftError" => NoRoomInShiftError(message),
       "RideLateError" => RideLateError(message, delayMinutes: (fields["delayMinutes"] as num?)?.toInt() ?? 0),
+      "LegalTextsNotAcceptedError" => LegalTextsNotAcceptedError(message),
+      "LegalTextOutdatedError" => LegalTextOutdatedError(message),
       final Object? errorCode => UnhandledError(message, errorCode: errorCode?.toString()),
     };
   }
