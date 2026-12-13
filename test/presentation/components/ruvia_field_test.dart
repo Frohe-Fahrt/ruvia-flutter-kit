@@ -48,6 +48,50 @@ void main() {
       expect(tester.getSize(find.byType(TextField)).height, 48);
     });
 
+    testWidgets("shows a spinner at its end while loading, in place of the suffix, named for a screen reader", (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(
+            label: "Fahrgast suchen",
+            controller: controller,
+            icon: Icons.search,
+            loading: true,
+            suffixIcon: const Icon(Icons.close, key: Key("suffix")),
+          ),
+        ),
+      );
+
+      final spinner = find.descendant(of: find.byType(TextField), matching: find.byType(RuviaFieldSpinner));
+      expect(spinner, findsOneWidget);
+      expect(find.byKey(const Key("suffix")), findsNothing);
+      expect(tester.getSize(find.descendant(of: spinner, matching: find.byType(CircularProgressIndicator))), const Size(20, 20));
+      expect(tester.getCenter(spinner).dy, tester.getCenter(find.byType(TextField)).dy);
+      expect(tester.getTopRight(spinner).dx, greaterThan(tester.getCenter(find.byType(TextField)).dx));
+      expect(tester.getSize(find.byType(TextField)).height, 48);
+      expect(find.bySemanticsLabel("Lädt …"), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets("shows its suffix and no spinner while not loading", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(
+            label: "Fahrgast suchen",
+            controller: controller,
+            suffixIcon: const Icon(Icons.close, key: Key("suffix")),
+          ),
+        ),
+      );
+
+      expect(find.byType(RuviaFieldSpinner), findsNothing);
+      expect(find.byKey(const Key("suffix")), findsOneWidget);
+    });
+
     testWidgets("shows what is typed by default", (tester) async {
       await pumpComponent(
         tester,

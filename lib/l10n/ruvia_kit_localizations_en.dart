@@ -177,6 +177,9 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   String get addressSearchFailed => 'The search did not work. Please try again.';
 
   @override
+  String get fieldLoading => 'Loading …';
+
+  @override
   String get addressFieldSearching => 'Searching …';
 
   @override

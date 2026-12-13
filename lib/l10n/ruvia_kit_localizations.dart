@@ -356,6 +356,12 @@ abstract class RuviaKitLocalizations {
   /// **'The search did not work. Please try again.'**
   String get addressSearchFailed;
 
+  /// Field: the spinner at the end of a field while what it asked for loads, for a screen reader
+  ///
+  /// In en, this message translates to:
+  /// **'Loading …'**
+  String get fieldLoading;
+
   /// AddressField: under the field while the API is asked
   ///
   /// In en, this message translates to:

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.23.0
+
+A spinner wherever a field waits for what it asked: Christian searched for a passenger in the portal and saw nothing move while the search ran.
+
+- `RuviaField(loading: true)` shows a `RuviaFieldSpinner` at the end of the box, in place of `suffixIcon`, such as while a search runs.
+- `RuviaFieldSpinner`: an inline spinner centred in the room a field keeps for an icon, named "Lädt …" for a screen reader.
+- `RuviaAddressField` shows the spinner at the end of the box, before the map button, for as long as the search runs, also while the places it found before are still listed.
+- Nothing is removed; a field without `loading` looks as before.
+
 ## 0.22.0
 
 - `RuviaField(minLines:, maxLines:)`: a field of several lines, such as for the text of a legal text the portal publishes. It is `minLines` lines high at first, grows to `maxLines` and then scrolls; Enter starts a new line. Both default to 1, so every field so far stays one line.
