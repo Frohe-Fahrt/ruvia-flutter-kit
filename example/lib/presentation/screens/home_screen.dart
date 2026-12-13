@@ -5,7 +5,8 @@ import "package:ruvia_kit_example/config/demo_area.dart";
 import "package:ruvia_kit_example/l10n/app_localizations.dart";
 import "package:ruvia_kit_example/logic/cubit/main_cubit.dart";
 
-/// Who is signed in and in which roles, a demo service area on the map, and signing out.
+/// Who is signed in and in which roles, a demo service area on the map, the choice of
+/// light, dark or the system's theme, and signing out.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -59,6 +60,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Expanded(
                     child: RuviaAreaMap(areas: demoAreas, points: demoPoints, markers: demoMarkers),
                   ),
+                  const SizedBox(height: RuviaSpacing.space6),
+                  Semantics(header: true, child: Text(RuviaKitLocalizations.of(context)!.themeModeTitle, style: textTheme.titleMedium)),
+                  const SizedBox(height: RuviaSpacing.space2),
+                  const RuviaThemeModeChoice(),
                   const SizedBox(height: RuviaSpacing.space6),
                   BlocBuilder<MainCubit, MainState>(
                     builder: (context, mainState) {

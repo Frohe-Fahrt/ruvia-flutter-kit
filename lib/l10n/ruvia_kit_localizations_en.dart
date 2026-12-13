@@ -199,4 +199,19 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
 
   @override
   String get shellNavigation => 'Main navigation';
+
+  @override
+  String get themeModeTitle => 'Appearance';
+
+  @override
+  String get themeModeLight => 'Light';
+
+  @override
+  String get themeModeDark => 'Dark';
+
+  @override
+  String get themeModeSystem => 'System';
+
+  @override
+  String get themeModeSystemHint => 'With “System” the app follows your device: light or dark, as your device is set.';
 }

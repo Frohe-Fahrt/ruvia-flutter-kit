@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0
+
+Light, dark or the system's: Christian asked how to get the light theme, and the apps had no way but the device's own setting.
+
+- `ThemeModeStore` keeps the theme chosen on the device (`shared_preferences`, key `ruvia_theme_mode`). `ThemeModeStore.open()` loads it before `runApp`, so `read()` answers at once; where the device keeps nothing it follows the system.
+- `ThemeModeCubit` with `ThemeModeState.themeMode`, `ThemeMode.system` until `init()` takes the choice kept. `select` shows the new theme at once and keeps it. The choice belongs to the device and outlasts a sign-out.
+- `RuviaThemeModeChoice`: Hell, Dunkel and System on a `RuviaSegmentedChoice`, with a line on what System means. The app puts its heading above it, `RuviaKitLocalizations.themeModeTitle` ("Darstellung").
+- An app provides the cubit as `ThemeModeCubit(themeModeStore: store)..init()` and builds its `MaterialApp` with `themeMode: themeModeState.themeMode`, as `example/` does. `RuviaAreaMap` and `RuviaAreaSketchMap` already follow the app's theme, so the map turns with it.
+- Nothing is removed or changed: an app on 0.15.0 keeps working and follows the system as before.
+
 ## 0.15.0
 
 The control centre changes a booked ride: the API refuses a change once the ride is cancelled or its passengers are on board, and the portal says so in the API's words.

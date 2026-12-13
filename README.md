@@ -5,6 +5,7 @@ The shared Flutter package of the RUVIA apps: the design system, the GraphQL cli
 | Part | What it gives an app |
 | --- | --- |
 | Design system | `themeData` and `darkThemeData`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, the components `Spinner`, `RuviaButton`, `RuviaField` (also hidden, for a password), `RuviaSegmentedChoice`, `RuviaCard`, `RuviaStopDot` and `RuviaLogo`, and `emailBreakingOnlyBeforeAt`, which keeps an email in a text from wrapping anywhere but before its "@". |
+| Theme choice | `RuviaThemeModeChoice`: Light, Dark or System, the choice kept on the device by `ThemeModeStore` and held by the core cubit `ThemeModeCubit`. System, the default, follows the device. |
 | GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors (`RuviaApiError`, one class per error code the API answers with). |
 | Repos | `AuthRepo` (sign-in code, sign-in, sign-in with a username and a password, sign-out) and `ViewerRepo` (`me`: the signed-in `User` with their roles and, for a driver who signs in with a password, their username and maybe no email; a `Role` is platform admin, dispatcher or driver, and a passenger has none). |
 | Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
@@ -24,7 +25,7 @@ dependencies:
   ruvia_kit:
     git:
       url: git@github.com:Frohe-Fahrt/ruvia-flutter-kit.git
-      ref: v0.13.0
+      ref: v0.16.0
 ```
 
 The app's `MainCubit` implements `RuviaMainCubit`: it holds `authRepo`, `viewerRepo` and `viewerCubit`, and `updateAuthenticated` marks the app signed in. It also does what the dashboard's `MainCubit` does: `appStarted` restores the stored session and loads the viewer, `logout` signs out, and a session that ends without a logout (`graphqlService.sessionChanges` emits null) signs the app out with a notice. `example/lib/logic/cubit/main_cubit.dart` is the template.
@@ -37,10 +38,12 @@ Future<void> mainCommon({required String flavor}) async {
   final GraphqlService graphqlService = startRuviaApp(Constants.apiEnvironment!);
   final AuthRepo authRepo = AuthRepo(graphqlService);
   final ViewerRepo viewerRepo = ViewerRepo(graphqlService);
+  final ThemeModeStore themeModeStore = await ThemeModeStore.open();
 
   runApp(
     MultiBlocProvider(
       providers: [
+        BlocProvider<ThemeModeCubit>(create: (ctx) => ThemeModeCubit(themeModeStore: themeModeStore)..init()),
         BlocProvider<ViewerCubit>(create: (ctx) => ViewerCubit()),
         BlocProvider<MainCubit>(
           create: (ctx) => MainCubit(authRepo: authRepo, viewerRepo: viewerRepo, viewerCubit: BlocProvider.of<ViewerCubit>(ctx)),
@@ -54,21 +57,24 @@ Future<void> mainCommon({required String flavor}) async {
 }
 ```
 
-`MyApp` gives the theme and the kit's localizations to `MaterialApp.router`, and the routes hand the screens their way on:
+`MyApp` gives the theme, the theme chosen and the kit's localizations to `MaterialApp.router`, and the routes hand the screens their way on:
 
 ```dart
-MaterialApp.router(
-  routerConfig: routerConfig,
-  theme: themeData,
-  darkTheme: darkThemeData,
-  supportedLocales: AppLocalizations.supportedLocales,
-  localizationsDelegates: const [
-    AppLocalizations.delegate,
-    RuviaKitLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ],
+BlocBuilder<ThemeModeCubit, ThemeModeState>(
+  builder: (context, themeModeState) => MaterialApp.router(
+    routerConfig: routerConfig,
+    theme: themeData,
+    darkTheme: darkThemeData,
+    themeMode: themeModeState.themeMode,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      RuviaKitLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+  ),
 );
 
 LoginScreen(
@@ -83,6 +89,7 @@ OneTimePasswordScreen(
 );
 ```
 
+- `ThemeModeStore.open()` reads the choice before the first frame, so the app opens in the theme chosen; a browser that keeps nothing still opens, in the device's theme. The app puts `RuviaThemeModeChoice` under its own heading (`RuviaKitLocalizations.themeModeTitle`, "Appearance"), such as on its profile page, and the choice applies at once. The area maps read the theme, so they follow it.
 - `LoginScreen` sends the code, sets up the `OneTimePasswordCubit` and calls `onCodeSent`. `OneTimePasswordScreen` signs in, loads the viewer into the `ViewerCubit`, calls `mainCubit.updateAuthenticated(value: true)`, then `onSignedIn`.
 - With `onSignedInWithPassword`, `LoginScreen` offers "With email" and "With username". With the username it asks for the username and the password from the control centre, signs in at once, loads the viewer, marks the app signed in and calls `onSignedInWithPassword`. Only the driver API takes passwords, so only the driver app passes it. A wrong username or password says so under the password; a username locked by wrong passwords says how long to wait, in minutes up to an hour and in hours beyond, from the API's `retryAfter`. `LoginCubit.state.usesPassword` keeps the way chosen while the app runs.
 - `OneTimePasswordCubit.state.codeExpiresAt` is set when a code is sent and cleared once signed in: the app's router opens the code route only while it is set, as `example/lib/config/go_router.dart` does.
