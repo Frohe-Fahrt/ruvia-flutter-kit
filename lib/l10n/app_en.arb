@@ -152,5 +152,30 @@
   "pickerTomorrow": "Tomorrow",
   "@pickerTomorrow": { "description": "RuviaDateField with quick days: button that takes tomorrow" },
   "pickerDayAfterTomorrow": "Day after",
-  "@pickerDayAfterTomorrow": { "description": "RuviaDateField with quick days: button that takes the day after tomorrow; short, as the three buttons share one row" }
+  "@pickerDayAfterTomorrow": { "description": "RuviaDateField with quick days: button that takes the day after tomorrow; short, as the three buttons share one row" },
+  "legalTextImprint": "Imprint",
+  "@legalTextImprint": { "description": "LegalTextKind: the imprint, who runs the service" },
+  "legalTextPrivacyNotice": "Privacy notice",
+  "@legalTextPrivacyNotice": { "description": "LegalTextKind: how personal data is handled" },
+  "legalTextConditionsOfCarriage": "Conditions of carriage",
+  "@legalTextConditionsOfCarriage": { "description": "LegalTextKind: the conditions under which passengers ride" },
+  "legalTextAccessibilityStatement": "Accessibility statement",
+  "@legalTextAccessibilityStatement": { "description": "LegalTextKind: how accessible the apps are" },
+  "legalTextUndefined": "Legal text",
+  "@legalTextUndefined": { "description": "LegalTextKind: a kind the kit does not know" },
+  "legalLinksLabel": "Legal",
+  "@legalLinksLabel": { "description": "RuviaLegalLinks: what a screen reader calls the row of links" },
+  "legalTextVersion": "Version {version} of {date}",
+  "@legalTextVersion": {
+    "description": "RuviaLegalTextScreen: under the title, the version shown and the day it was published",
+    "placeholders": { "version": { "type": "int" }, "date": { "type": "String" } }
+  },
+  "legalTextBack": "Back",
+  "@legalTextBack": { "description": "RuviaLegalTextScreen: link back to the page before" },
+  "legalTextNotPublished": "This text has not been published yet.",
+  "@legalTextNotPublished": { "description": "RuviaLegalTextScreen: the installation has not published this kind" },
+  "legalTextOnOwnPage": "This text is on a page of its own.",
+  "@legalTextOnOwnPage": { "description": "RuviaLegalTextScreen: the text was published as a link" },
+  "legalTextOpenPage": "Open the page",
+  "@legalTextOpenPage": { "description": "RuviaLegalTextScreen: button that opens the page the text is on" }
 }

@@ -252,4 +252,39 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
 
   @override
   String get pickerDayAfterTomorrow => 'Day after';
+
+  @override
+  String get legalTextImprint => 'Imprint';
+
+  @override
+  String get legalTextPrivacyNotice => 'Privacy notice';
+
+  @override
+  String get legalTextConditionsOfCarriage => 'Conditions of carriage';
+
+  @override
+  String get legalTextAccessibilityStatement => 'Accessibility statement';
+
+  @override
+  String get legalTextUndefined => 'Legal text';
+
+  @override
+  String get legalLinksLabel => 'Legal';
+
+  @override
+  String legalTextVersion(int version, String date) {
+    return 'Version $version of $date';
+  }
+
+  @override
+  String get legalTextBack => 'Back';
+
+  @override
+  String get legalTextNotPublished => 'This text has not been published yet.';
+
+  @override
+  String get legalTextOnOwnPage => 'This text is on a page of its own.';
+
+  @override
+  String get legalTextOpenPage => 'Open the page';
 }

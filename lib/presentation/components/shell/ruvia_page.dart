@@ -59,6 +59,49 @@ class RuviaPage extends StatelessWidget {
   }
 }
 
+/// The page's title. When a word of it is wider than the line, such as a long German
+/// compound on a phone, the whole title gets smaller until that word fits, so no word
+/// breaks in the middle.
+class _Title extends StatelessWidget {
+  final String title;
+
+  const _Title(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.headlineSmall!;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final textDirection = Directionality.of(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final widestWord = [for (final word in title.split(RegExp(r"\s+"))) _widthOf(word, style, textScaler, textDirection)]
+            .fold(0.0, (widest, width) => width > widest ? width : widest);
+        final fits = widestWord <= constraints.maxWidth;
+        final fontSize = fits ? style.fontSize! : (style.fontSize! * constraints.maxWidth / widestWord * 2).floorToDouble() / 2;
+
+        return Text(
+          title,
+          key: const Key("pageTitle"),
+          style: style.copyWith(fontSize: fontSize),
+        );
+      },
+    );
+  }
+
+  static double _widthOf(String word, TextStyle style, TextScaler textScaler, TextDirection textDirection) {
+    final painter = TextPainter(
+      text: TextSpan(text: word, style: style),
+      textScaler: textScaler,
+      textDirection: textDirection,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+}
+
 class _Header extends StatelessWidget {
   final String title;
   final String? intro;
@@ -75,10 +118,7 @@ class _Header extends StatelessWidget {
       spacing: RuviaSpacing.space2,
       children: [
         ?leading,
-        Semantics(
-          header: true,
-          child: Text(title, key: const Key("pageTitle"), style: textTheme.headlineSmall),
-        ),
+        Semantics(header: true, child: _Title(title)),
         if (intro != null) Text(intro!, style: textTheme.bodyLarge?.copyWith(color: RuviaColors.of(context).inkMuted)),
       ],
     );

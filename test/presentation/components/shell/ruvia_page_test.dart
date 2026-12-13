@@ -37,6 +37,30 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets("shrinks a title whose word is wider than the line, so the word stays whole", (tester) async {
+    await pumpPage(tester, const RuviaPage(title: "Beförderungsbedingungen", children: []));
+
+    final title = find.byKey(const Key("pageTitle"));
+    final fontSize = tester.widget<Text>(title).style!.fontSize!;
+    expect(fontSize, lessThan(28));
+    expect(tester.getSize(title).width, lessThanOrEqualTo(390 - 2 * 16));
+    expect(tester.getSize(title).height, moreOrLessEquals(fontSize * 36 / 28, epsilon: 0.5));
+  });
+
+  testWidgets("shrinks for the widest word, wherever it stands", (tester) async {
+    await pumpPage(tester, const RuviaPage(title: "Beförderungsbedingungen neu", children: []));
+
+    expect(tester.widget<Text>(find.byKey(const Key("pageTitle"))).style!.fontSize, lessThan(28));
+  });
+
+  testWidgets("keeps the theme's size for a title of short words, which wraps between them", (tester) async {
+    await pumpPage(tester, const RuviaPage(title: "Fahrt am Montag ändern", children: []));
+
+    final title = find.byKey(const Key("pageTitle"));
+    expect(tester.widget<Text>(title).style!.fontSize, 28);
+    expect(tester.getSize(title).height, greaterThan(36));
+  });
+
   group("on a phone", () {
     testWidgets("pins the action across the bottom, and scrolls what trails with the sections", (tester) async {
       await pumpPage(tester, RuviaPage(title: "Tour", action: action(), trailing: const [Text("trailing")], children: const [Text("section")]));

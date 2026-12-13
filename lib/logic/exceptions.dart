@@ -123,6 +123,17 @@ class RideLateError extends RuviaApiError {
   const RideLateError(super.message, {required this.delayMinutes});
 }
 
+/// The passenger has not accepted the current conditions of carriage or privacy notice,
+/// which a booking in the passenger app needs.
+class LegalTextsNotAcceptedError extends RuviaApiError {
+  const LegalTextsNotAcceptedError(super.message);
+}
+
+/// A legal text to accept is no longer the current version: a new one came out meanwhile.
+class LegalTextOutdatedError extends RuviaApiError {
+  const LegalTextOutdatedError(super.message);
+}
+
 /// The API failed for a reason it does not tell, or answered with an error code the
 /// kit does not know.
 class UnhandledError extends RuviaApiError {

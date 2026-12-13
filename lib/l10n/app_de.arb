@@ -68,5 +68,16 @@
   "pickerTimeTypedHint": "Uhrzeit eingeben, z. B. 14:30",
   "pickerToday": "Heute",
   "pickerTomorrow": "Morgen",
-  "pickerDayAfterTomorrow": "Übermorgen"
+  "pickerDayAfterTomorrow": "Übermorgen",
+  "legalTextImprint": "Impressum",
+  "legalTextPrivacyNotice": "Datenschutzhinweise",
+  "legalTextConditionsOfCarriage": "Beförderungsbedingungen",
+  "legalTextAccessibilityStatement": "Erklärung zur Barrierefreiheit",
+  "legalTextUndefined": "Rechtstext",
+  "legalLinksLabel": "Rechtliches",
+  "legalTextVersion": "Fassung {version} vom {date}",
+  "legalTextBack": "Zurück",
+  "legalTextNotPublished": "Dieser Text ist noch nicht veröffentlicht.",
+  "legalTextOnOwnPage": "Dieser Text steht auf einer eigenen Seite.",
+  "legalTextOpenPage": "Seite öffnen"
 }

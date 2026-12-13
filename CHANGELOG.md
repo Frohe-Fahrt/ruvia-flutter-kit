@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.21.0
+
+The installation's legal texts in every app (RUVIA Standard 4): the imprint, the privacy notice, the conditions of carriage and the accessibility statement, which the API answers without a session.
+
+- `LegalText` and `LegalTextKind`; `LegalTextRepo.legalTexts()` answers the current version of each kind published, and `LegalTextRepo.legalTextFragment` serves an app's own operations on legal texts.
+- `LegalTextsCubit`, a core cubit the app provides once: `init()` loads the texts once, `refresh()` loads them again, `LegalTextsState.textOf(kind)` finds one.
+- `RuviaLegalLinks`: the published texts as a row of links. A text published as a link opens its page; a text published as text calls `onOpenText`, where the app opens its route of `RuviaLegalTextScreen`.
+- `RuviaLegalTextScreen`: one text by its kind, with its version and day, its paragraphs or a button to its page. It needs no session and loads the texts itself, so an app's route of it also opens from a link.
+- `LoginScreen.footer` and `AuthStepLayout.footer`, below the buttons, for the legal links.
+- `LegalTextsNotAcceptedError` and `LegalTextOutdatedError` by `extensions.errorCode`. `RuviaApiError` is sealed, so an app's exhaustive `switch` over it adds them.
+- `RuviaPage` makes its title smaller when a word of it is wider than the line, so a long German compound such as "Beförderungsbedingungen" no longer breaks in the middle on a phone.
+
 ## 0.20.0
 
 Times and days at a desk, as in FahrtenFinder's dashboard: Christian could no longer book a ride in the portal, since the wheels of 0.19.0 do not turn under a mouse dragging them in a browser. He asked for the time typed, as the dashboard takes it, and the day in the standard calendar dialog.
