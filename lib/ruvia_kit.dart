@@ -1,5 +1,5 @@
-/// RUVIA's shared Flutter kit: the design system, the GraphQL client, sign-in, the area map and the
-/// address field.
+/// RUVIA's shared Flutter kit: the design system, the GraphQL client, sign-in, the area map, the
+/// address field and the time and date fields.
 library;
 
 export "config/palette.dart";
@@ -41,6 +41,9 @@ export "presentation/components/email_line_breaks.dart";
 export "presentation/components/map/ruvia_area_map.dart";
 export "presentation/components/map/ruvia_area_sketch_map.dart";
 export "presentation/components/map/ruvia_map_area.dart";
+export "presentation/components/picker/ruvia_date_field.dart";
+export "presentation/components/picker/ruvia_time_field.dart";
+export "presentation/components/picker/ruvia_wheel_sheet.dart";
 export "presentation/components/ruvia_button.dart";
 export "presentation/components/ruvia_card.dart";
 export "presentation/components/ruvia_field.dart";

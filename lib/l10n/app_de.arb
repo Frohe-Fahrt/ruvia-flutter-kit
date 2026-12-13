@@ -59,5 +59,10 @@
   "themeModeLight": "Hell",
   "themeModeDark": "Dunkel",
   "themeModeSystem": "System",
-  "themeModeSystemHint": "Mit „System“ richtet sich die App nach Ihrem Gerät: hell oder dunkel, wie Ihr Gerät eingestellt ist."
+  "themeModeSystemHint": "Mit „System“ richtet sich die App nach Ihrem Gerät: hell oder dunkel, wie Ihr Gerät eingestellt ist.",
+  "pickerApply": "Übernehmen",
+  "pickerClose": "Schließen",
+  "pickerTimeHint": "Uhrzeit wählen",
+  "pickerDateHint": "Tag wählen",
+  "pickerClear": "{label} leeren"
 }

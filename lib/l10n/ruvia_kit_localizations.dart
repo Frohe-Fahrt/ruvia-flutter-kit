@@ -451,6 +451,36 @@ abstract class RuviaKitLocalizations {
   /// In en, this message translates to:
   /// **'With “System” the app follows your device: light or dark, as your device is set.'**
   String get themeModeSystemHint;
+
+  /// RuviaWheelSheet: button that takes the time or day the wheel shows
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get pickerApply;
+
+  /// RuviaWheelSheet: button that closes the sheet and changes nothing
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get pickerClose;
+
+  /// RuviaTimeField: in the empty field
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get pickerTimeHint;
+
+  /// RuviaDateField: in the empty field
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a day'**
+  String get pickerDateHint;
+
+  /// RuviaTimeField and RuviaDateField: button that empties an optional field, for a screen reader and as tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Empty {label}'**
+  String pickerClear(String label);
 }
 
 class _RuviaKitLocalizationsDelegate extends LocalizationsDelegate<RuviaKitLocalizations> {

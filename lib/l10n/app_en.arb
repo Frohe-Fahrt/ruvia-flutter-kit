@@ -131,5 +131,18 @@
   "themeModeSystem": "System",
   "@themeModeSystem": { "description": "ThemeModeChoice: the theme of the device or browser" },
   "themeModeSystemHint": "With “System” the app follows your device: light or dark, as your device is set.",
-  "@themeModeSystemHint": { "description": "ThemeModeChoice: under the choice, what System means" }
+  "@themeModeSystemHint": { "description": "ThemeModeChoice: under the choice, what System means" },
+  "pickerApply": "Apply",
+  "@pickerApply": { "description": "RuviaWheelSheet: button that takes the time or day the wheel shows" },
+  "pickerClose": "Close",
+  "@pickerClose": { "description": "RuviaWheelSheet: button that closes the sheet and changes nothing" },
+  "pickerTimeHint": "Choose a time",
+  "@pickerTimeHint": { "description": "RuviaTimeField: in the empty field" },
+  "pickerDateHint": "Choose a day",
+  "@pickerDateHint": { "description": "RuviaDateField: in the empty field" },
+  "pickerClear": "Empty {label}",
+  "@pickerClear": {
+    "description": "RuviaTimeField and RuviaDateField: button that empties an optional field, for a screen reader and as tooltip",
+    "placeholders": { "label": { "type": "String" } }
+  }
 }
