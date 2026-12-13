@@ -62,6 +62,41 @@ void main() {
       expect(field.enableSuggestions, isTrue);
     });
 
+    testWidgets("is as high as its lines, with a keyboard for lines, and scrolls past its most lines", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "Text", controller: controller, minLines: 4, maxLines: 6),
+        ),
+      );
+      final oneLine = tester.getSize(find.byType(TextField)).height;
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.keyboardType, TextInputType.multiline);
+      expect(oneLine, greaterThan(48 + 3 * 20));
+
+      await tester.enterText(find.byType(TextField), List.generate(12, (index) => "Absatz $index").join("\n"));
+      await tester.pump();
+      final full = tester.getSize(find.byType(TextField)).height;
+      expect(full, greaterThan(oneLine));
+      expect(full, lessThan(oneLine * 6 / 4 + 8));
+    });
+
+    testWidgets("is one line by default", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "E-Mail", controller: controller, keyboardType: TextInputType.emailAddress),
+        ),
+      );
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.maxLines, 1);
+      expect(field.keyboardType, TextInputType.emailAddress);
+    });
+
     testWidgets("is 48 high", (tester) async {
       await pumpComponent(
         tester,

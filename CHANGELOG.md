@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+
+- `RuviaField(minLines:, maxLines:)`: a field of several lines, such as for the text of a legal text the portal publishes. It is `minLines` lines high at first, grows to `maxLines` and then scrolls; Enter starts a new line. Both default to 1, so every field so far stays one line.
+
 ## 0.21.0
 
 The installation's legal texts in every app (RUVIA Standard 4): the imprint, the privacy notice, the conditions of carriage and the accessibility statement, which the API answers without a session.
