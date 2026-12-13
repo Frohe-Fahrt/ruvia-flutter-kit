@@ -1,3 +1,4 @@
+import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
 import "package:ruvia_kit/config/palette.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
@@ -6,12 +7,23 @@ import "package:ruvia_kit/config/ruvia_fonts.dart";
 import "package:ruvia_kit/config/ruvia_text_styles.dart";
 
 /// The RUVIA theme, built from the design tokens. Light is the default.
-final ThemeData themeData = _themeData(RuviaColors.light, Brightness.light, onError: Palette.fieldLight);
+final ThemeData themeData = ruviaThemeData();
 
 /// The dark RUVIA theme, for an app that offers dark mode.
-final ThemeData darkThemeData = _themeData(RuviaColors.dark, Brightness.dark, onError: Palette.navy);
+final ThemeData darkThemeData = ruviaThemeData(brightness: Brightness.dark);
 
-ThemeData _themeData(RuviaColors colors, Brightness brightness, {required Color onError}) {
+/// The RUVIA theme in [brightness], for the browser when [web] is true, as it is when the
+/// app runs there: a click shows no ripple and a new page shows at once, as on a web
+/// page, where on a phone a tap ripples and a page slides or zooms in. Hover and the
+/// pressed state stay.
+ThemeData ruviaThemeData({Brightness brightness = Brightness.light, bool web = kIsWeb}) {
+  return switch (brightness) {
+    Brightness.light => _themeData(RuviaColors.light, brightness, onError: Palette.fieldLight, web: web),
+    Brightness.dark => _themeData(RuviaColors.dark, brightness, onError: Palette.navy, web: web),
+  };
+}
+
+ThemeData _themeData(RuviaColors colors, Brightness brightness, {required Color onError, required bool web}) {
   final textTheme = _textTheme(colors.ink);
 
   return ThemeData(
@@ -49,8 +61,26 @@ ThemeData _themeData(RuviaColors colors, Brightness brightness, {required Color 
       titleTextStyle: textTheme.titleLarge,
     ),
     inputDecorationTheme: _inputDecorationTheme(colors, textTheme),
+    splashFactory: web ? NoSplash.splashFactory : null,
+    pageTransitionsTheme: web ? _instantPageTransitions : null,
     extensions: [colors, RuviaTextStyles.withColor(colors.ink)],
   );
+}
+
+final PageTransitionsTheme _instantPageTransitions = PageTransitionsTheme(
+  builders: {for (final platform in TargetPlatform.values) platform: const _InstantPageTransitionsBuilder()},
+);
+
+class _InstantPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _InstantPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    return child;
+  }
 }
 
 TextTheme _textTheme(Color ink) {
