@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
@@ -99,6 +101,62 @@ void main() {
       await tester.pump(AddressSearchCubit.typingPause);
       await tester.pumpAndSettle();
       expect(find.text("Sucht …"), findsNothing);
+    });
+
+    testWidgets("shows a spinner at the field's end while it searches, before the map button", (tester) async {
+      final answer = Completer<List<RuviaPlace>>();
+      when(() => search.addressSuggestions("Bahnhof")).thenAnswer((_) => answer.future);
+      await pumpField(tester, field());
+      final spinner = find.descendant(of: find.byType(TextField), matching: find.byType(RuviaFieldSpinner));
+      expect(spinner, findsNothing);
+
+      await tester.enterText(find.byType(TextField), "Bahnhof");
+      await tester.pump();
+
+      expect(spinner, findsOneWidget);
+      expect(tester.getCenter(spinner).dx, lessThan(tester.getCenter(find.byTooltip("Auf der Karte wählen")).dx));
+      answer.complete([station]);
+      await tester.pump(AddressSearchCubit.typingPause);
+      await tester.pumpAndSettle();
+      expect(spinner, findsNothing);
+      expect(find.byTooltip("Auf der Karte wählen"), findsOneWidget);
+    });
+
+    testWidgets("shows the spinner over the places found before while it searches again, then the new places", (tester) async {
+      final answer = Completer<List<RuviaPlace>>();
+      when(() => search.addressSuggestions("Bahnhof")).thenAnswer((_) async => [station, square]);
+      when(() => search.addressSuggestions("Bahnhofsplatz")).thenAnswer((_) => answer.future);
+      await pumpField(tester, field());
+      await type(tester, "Bahnhof");
+      final spinner = find.descendant(of: find.byType(TextField), matching: find.byType(RuviaFieldSpinner));
+      expect(spinner, findsNothing);
+
+      await tester.enterText(find.byType(TextField), "Bahnhofsplatz");
+      await tester.pump(AddressSearchCubit.typingPause);
+      await tester.pump();
+
+      expect(find.text("Bahnhofstraße 1, 19288 Ludwigslust"), findsOneWidget);
+      expect(spinner, findsOneWidget);
+      answer.complete([square]);
+      await tester.pumpAndSettle();
+      expect(spinner, findsNothing);
+      expect(find.text("Bahnhofstraße 1, 19288 Ludwigslust"), findsNothing);
+    });
+
+    testWidgets("shows the spinner alone at the end of a field without a map", (tester) async {
+      final answer = Completer<List<RuviaPlace>>();
+      when(() => search.addressSuggestions("Bahnhof")).thenAnswer((_) => answer.future);
+      await pumpField(tester, field(mapTitle: null));
+
+      await tester.enterText(find.byType(TextField), "Bahnhof");
+      await tester.pump();
+
+      expect(find.descendant(of: find.byType(TextField), matching: find.byType(RuviaFieldSpinner)), findsOneWidget);
+      expect(find.byTooltip("Auf der Karte wählen"), findsNothing);
+      answer.complete([]);
+      await tester.pump(AddressSearchCubit.typingPause);
+      await tester.pumpAndSettle();
+      expect(find.byType(RuviaFieldSpinner), findsNothing);
     });
 
     testWidgets("takes a suggestion that is tapped, and reports it", (tester) async {

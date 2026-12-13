@@ -3,6 +3,7 @@ import "package:flutter/semantics.dart";
 import "package:flutter/services.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
+import "package:ruvia_kit/presentation/components/ruvia_field_spinner.dart";
 
 /// A text field with its label always visible above it, never only a placeholder.
 ///
@@ -35,6 +36,10 @@ class RuviaField extends StatelessWidget {
   /// A widget at the end of the box, such as a button that shows a hidden password.
   final Widget? suffixIcon;
 
+  /// What the field asked for is loading, such as what a search finds: a
+  /// [RuviaFieldSpinner] takes the end of the box, in place of [suffixIcon].
+  final bool loading;
+
   /// The room kept around the field when it scrolls into view above the keyboard.
   final EdgeInsets scrollPadding;
 
@@ -66,6 +71,7 @@ class RuviaField extends StatelessWidget {
     this.autocorrect = true,
     this.obscureText = false,
     this.suffixIcon,
+    this.loading = false,
     this.scrollPadding = defaultScrollPadding,
     this.minLines = 1,
     this.maxLines = 1,
@@ -131,7 +137,7 @@ class RuviaField extends StatelessWidget {
                   error: error == null ? null : const SizedBox.shrink(),
                   constraints: const BoxConstraints(minHeight: RuviaSize.control),
                   prefixIcon: icon == null ? null : Icon(icon, size: RuviaSize.iconSmall),
-                  suffixIcon: suffixIcon,
+                  suffixIcon: loading ? const RuviaFieldSpinner() : suffixIcon,
                 ),
               ),
             ),

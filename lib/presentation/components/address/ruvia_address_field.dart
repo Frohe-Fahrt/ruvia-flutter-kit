@@ -9,6 +9,7 @@ import "package:ruvia_kit/logic/cubit/address/address_search_cubit.dart";
 import "package:ruvia_kit/logic/models/ruvia_place.dart";
 import "package:ruvia_kit/logic/services/ruvia_address_search.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
+import "package:ruvia_kit/presentation/components/ruvia_field_spinner.dart";
 import "package:ruvia_kit/presentation/screens/address/ruvia_place_picker.dart";
 
 /// A field for a place: the user types an address and chooses one of the places the
@@ -128,7 +129,6 @@ class _RuviaAddressFieldState extends State<RuviaAddressField> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = RuviaKitLocalizations.of(context)!;
     final colors = RuviaColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final error = widget.errorText;
@@ -148,31 +148,29 @@ class _RuviaAddressFieldState extends State<RuviaAddressField> {
             child: Text(widget.label, style: textTheme.bodySmall?.copyWith(color: colors.inkMuted)),
           ),
           const SizedBox(height: RuviaSpacing.space1),
-          Semantics(
-            label: widget.label,
-            validationResult: error == null ? SemanticsValidationResult.none : SemanticsValidationResult.invalid,
-            child: TextField(
-              controller: _controller,
-              enabled: widget.enabled,
-              style: textTheme.bodyLarge,
-              keyboardType: TextInputType.streetAddress,
-              autocorrect: false,
-              inputFormatters: [LengthLimitingTextInputFormatter(RuviaAddressField.textMaxLength)],
-              onChanged: _search,
-              // Enter stays in the field: it takes a suggestion, it does not leave.
-              onEditingComplete: _chooseFirst,
-              decoration: InputDecoration(
-                // An empty error widget turns the border red and takes no room.
-                error: error == null ? null : const SizedBox.shrink(),
-                constraints: const BoxConstraints(minHeight: RuviaSize.control),
-                suffixIcon: mapTitle == null
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.map_outlined),
-                        color: colors.inkMuted,
-                        tooltip: l10n.addressFieldPickOnMap,
-                        onPressed: widget.enabled ? () => _pickOnMap(mapTitle) : null,
-                      ),
+          // Built again only as the search starts or stops, for the spinner at its end.
+          BlocBuilder<AddressSearchCubit, AddressSearchState>(
+            bloc: _searchCubit,
+            buildWhen: (previous, current) => _searching(previous) != _searching(current),
+            builder: (context, searchState) => Semantics(
+              label: widget.label,
+              validationResult: error == null ? SemanticsValidationResult.none : SemanticsValidationResult.invalid,
+              child: TextField(
+                controller: _controller,
+                enabled: widget.enabled,
+                style: textTheme.bodyLarge,
+                keyboardType: TextInputType.streetAddress,
+                autocorrect: false,
+                inputFormatters: [LengthLimitingTextInputFormatter(RuviaAddressField.textMaxLength)],
+                onChanged: _search,
+                // Enter stays in the field: it takes a suggestion, it does not leave.
+                onEditingComplete: _chooseFirst,
+                decoration: InputDecoration(
+                  // An empty error widget turns the border red and takes no room.
+                  error: error == null ? null : const SizedBox.shrink(),
+                  constraints: const BoxConstraints(minHeight: RuviaSize.control),
+                  suffixIcon: _buildEnd(searchState, mapTitle),
+                ),
               ),
             ),
           ),
@@ -189,12 +187,39 @@ class _RuviaAddressFieldState extends State<RuviaAddressField> {
     );
   }
 
+  static bool _searching(AddressSearchState searchState) => searchState.loadingId == "searchingAddresses";
+
+  /// The end of the box: a spinner while the search runs, also over the places it found
+  /// before, then the button for the map.
+  Widget? _buildEnd(AddressSearchState searchState, String? mapTitle) {
+    final searching = _searching(searchState);
+    if (!searching && mapTitle == null) return null;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (searching) ...[
+          if (mapTitle == null) const SizedBox(width: RuviaSpacing.space3),
+          const RuviaFieldSpinner(),
+          const SizedBox(width: RuviaSpacing.space3),
+        ],
+        if (mapTitle != null)
+          IconButton(
+            icon: const Icon(Icons.map_outlined),
+            color: RuviaColors.of(context).inkMuted,
+            tooltip: RuviaKitLocalizations.of(context)!.addressFieldPickOnMap,
+            onPressed: widget.enabled ? () => _pickOnMap(mapTitle) : null,
+          ),
+      ],
+    );
+  }
+
   /// Under the field while it is searched: the places found, or why there are none.
   Widget _buildSearch(AddressSearchState searchState) {
     final l10n = RuviaKitLocalizations.of(context)!;
     final suggestions = searchState.suggestions;
     final errorType = searchState.errorType;
-    final searching = searchState.loadingId == "searchingAddresses";
+    final searching = _searching(searchState);
 
     if (errorType != null) return _buildNote(errorType.getMessage(context), failed: true);
     if (suggestions != null && suggestions.isNotEmpty) return _buildSuggestions(suggestions);

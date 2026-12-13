@@ -52,6 +52,7 @@ export "presentation/components/picker/ruvia_wheel_sheet.dart";
 export "presentation/components/ruvia_button.dart";
 export "presentation/components/ruvia_card.dart";
 export "presentation/components/ruvia_field.dart";
+export "presentation/components/ruvia_field_spinner.dart";
 export "presentation/components/ruvia_logo.dart";
 export "presentation/components/ruvia_segmented_choice.dart";
 export "presentation/components/ruvia_stop_dot.dart";
