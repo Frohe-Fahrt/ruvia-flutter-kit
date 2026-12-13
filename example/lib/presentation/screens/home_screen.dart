@@ -43,7 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       final lines = [
                         ?viewer.name,
-                        viewer.email,
+                        ?viewer.email,
+                        ?viewer.username,
                         if (viewer.roles.isNotEmpty) [for (final role in viewer.roles) role.getName(context)].join(", "),
                       ];
 

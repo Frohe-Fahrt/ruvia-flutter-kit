@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0
+
+Drivers without an email sign in: many drivers, often retired, have no email address, so the control centre gives them a username and a password.
+
+- `LoginScreen(onSignedInWithPassword: ...)` offers "With email" and "With username". With the username it asks for the username and the password, with a button that shows the password, signs in at once, loads the viewer, marks the app signed in and calls `onSignedInWithPassword`. Without the callback the screen stays as it was.
+- `LoginCubit.signInWithPassword` and `LoginCubit.updateUsesPassword`; `LoginState.usesPassword`. `AuthRepo.signInWithPassword` calls the driver API's `signInWithPassword`.
+- `InvalidCredentialsError` for a wrong username or password, `SignInErrorType.invalidCredentials`, and `SignInErrorType.passwordLocked`, which says how long a username locked by wrong passwords waits, from `retryAfter`: in minutes up to an hour, in hours beyond.
+- `User.username`, which `ViewerRepo.me` now asks for. **Breaking:** `User.email` is nullable, as a driver who signs in with a password may have none; an app that reads `email` as a `String` handles null.
+- `RuviaSegmentedChoice` and `RuviaSegmentedChoiceOption`, the choice on a track the portal and the passenger app each kept a copy of. `RuviaField.obscureText` and `RuviaField.suffixIcon`.
+
 ## 0.11.2
 
 Maps that read: in Christian's test the dark map looked empty, its street names dark grey on black, and its names were English („Germany“, „Cologne“).

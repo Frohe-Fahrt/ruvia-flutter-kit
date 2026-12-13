@@ -77,6 +77,67 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
   String get signInChangeEmail => 'Andere E-Mail-Adresse';
 
   @override
+  String get signInWayLabel => 'Anmelden mit';
+
+  @override
+  String get signInWayEmail => 'Mit E-Mail';
+
+  @override
+  String get signInWayUsername => 'Mit Benutzername';
+
+  @override
+  String get signInPasswordIntro => 'Benutzername und Passwort bekommen Sie von Ihrer Leitstelle.';
+
+  @override
+  String get signInUsernameLabel => 'Benutzername';
+
+  @override
+  String get signInPasswordLabel => 'Passwort';
+
+  @override
+  String get signInShowPassword => 'Passwort zeigen';
+
+  @override
+  String get signInHidePassword => 'Passwort verbergen';
+
+  @override
+  String get signInMissingUsername => 'Bitte geben Sie Ihren Benutzernamen ein.';
+
+  @override
+  String get signInMissingPassword => 'Bitte geben Sie Ihr Passwort ein.';
+
+  @override
+  String get signInInvalidCredentials => 'Benutzername oder Passwort stimmt nicht. Achten Sie auf die Bindestriche, etwa sonnig-ahorn-27.';
+
+  @override
+  String signInPasswordLockedMinutes(int minutes) {
+    final intl.NumberFormat minutesNumberFormat = intl.NumberFormat.compact(locale: localeName);
+    final String minutesString = minutesNumberFormat.format(minutes);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Zu viele Versuche. Bitte warten Sie $minutesString Minuten, oder fragen Sie die Leitstelle nach einem neuen Passwort.',
+      one: 'Zu viele Versuche. Bitte warten Sie 1 Minute, oder fragen Sie die Leitstelle nach einem neuen Passwort.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String signInPasswordLockedHours(int hours) {
+    final intl.NumberFormat hoursNumberFormat = intl.NumberFormat.compact(locale: localeName);
+    final String hoursString = hoursNumberFormat.format(hours);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Zu viele Versuche. Bitte warten Sie $hoursString Stunden, oder fragen Sie die Leitstelle nach einem neuen Passwort.',
+      one: 'Zu viele Versuche. Bitte warten Sie 1 Stunde, oder fragen Sie die Leitstelle nach einem neuen Passwort.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get rolePlatformAdmin => 'Plattform-Administration';
 
   @override

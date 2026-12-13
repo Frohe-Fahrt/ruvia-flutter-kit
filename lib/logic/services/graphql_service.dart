@@ -198,6 +198,7 @@ class GraphqlService {
 
     return switch (extensions["errorCode"]) {
       "InvalidSignInCodeError" => InvalidSignInCodeError(message),
+      "InvalidCredentialsError" => InvalidCredentialsError(message),
       "TooManyRequestsError" => TooManyRequestsError(message, retryAfter: (fields["retryAfter"] as num?)?.toInt() ?? 0),
       "InvalidRefreshTokenError" => InvalidRefreshTokenError(message),
       "UnauthenticatedError" => UnauthenticatedError(message),

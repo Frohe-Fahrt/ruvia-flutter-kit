@@ -1,7 +1,8 @@
 import "package:ruvia_kit/logic/models/session.dart";
 import "package:ruvia_kit/logic/services/graphql_service.dart";
 
-/// Sign-in by a one-time code sent by email, and sign-out.
+/// Sign-in by a one-time code sent by email or, for drivers, by a username and a
+/// password, and sign-out.
 class AuthRepo {
   final GraphqlService graphqlService;
 
@@ -46,6 +47,30 @@ class AuthRepo {
         operationName: "SignIn",
       );
       return Session.fromMap(result.data!["signIn"]["session"]);
+    } catch (error) {
+      rethrow;
+    }
+  }
+
+  /// Signs in with the [username] and [password] the control centre gave and returns the
+  /// new session. Only the driver API takes passwords.
+  Future<Session> signInWithPassword({required String username, required String password}) async {
+    const String mutation = r"""
+      mutation SignInWithPassword($input: SignInWithPasswordInput!) {
+        signInWithPassword(input: $input) {
+          session { accessToken accessTokenExpiresAt refreshToken expiresAt }
+        }
+      }
+    """;
+    try {
+      final result = await graphqlService.performMutation(
+        mutation,
+        variables: {
+          "input": {"username": username.trim(), "password": password.trim()},
+        },
+        operationName: "SignInWithPassword",
+      );
+      return Session.fromMap(result.data!["signInWithPassword"]["session"]);
     } catch (error) {
       rethrow;
     }

@@ -1,12 +1,12 @@
 # ruvia_kit
 
-The shared Flutter package of the RUVIA apps: the design system, the GraphQL client, sign-in by email code, the area map, the address field and the frame of a signed-in app. The portal, the driver app and the passenger app use it; `example/` shows it on its own.
+The shared Flutter package of the RUVIA apps: the design system, the GraphQL client, sign-in by email code or, for drivers, by username and password, the area map, the address field and the frame of a signed-in app. The portal, the driver app and the passenger app use it; `example/` shows it on its own.
 
 | Part | What it gives an app |
 | --- | --- |
-| Design system | `themeData` and `darkThemeData`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, the components `Spinner`, `RuviaButton`, `RuviaField`, `RuviaCard`, `RuviaStopDot` and `RuviaLogo`, and `emailBreakingOnlyBeforeAt`, which keeps an email in a text from wrapping anywhere but before its "@". |
+| Design system | `themeData` and `darkThemeData`, `RuviaColors` and `RuviaTextStyles` as theme extensions, `Palette`, spacing, radius and size constants, Poppins in four weights, the components `Spinner`, `RuviaButton`, `RuviaField` (also hidden, for a password), `RuviaSegmentedChoice`, `RuviaCard`, `RuviaStopDot` and `RuviaLogo`, and `emailBreakingOnlyBeforeAt`, which keeps an email in a text from wrapping anywhere but before its "@". |
 | GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors (`RuviaApiError`, one class per error code the API answers with). |
-| Repos | `AuthRepo` (sign-in code, sign-in, sign-out) and `ViewerRepo` (`me`: the signed-in `User` with their roles; a `Role` is platform admin, dispatcher or driver, and a passenger has none). |
+| Repos | `AuthRepo` (sign-in code, sign-in, sign-in with a username and a password, sign-out) and `ViewerRepo` (`me`: the signed-in `User` with their roles and, for a driver who signs in with a password, their username and maybe no email; a `Role` is platform admin, dispatcher or driver, and a passenger has none). |
 | Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
 | Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty), places to point at (`RuviaMapPoint`) and a trip's pick-up and drop-off or vehicles (`RuviaMapMarker`), each with an optional label such as a plate. |
 | Address field | `RuviaAddressField`: finds a `RuviaPlace` as the user types its address, or on `RuviaPlacePicker`, a map with a pin; both ask the app's `RuviaAddressSearch`. |
@@ -74,6 +74,8 @@ MaterialApp.router(
 LoginScreen(
   sessionExpired: context.read<MainCubit>().state.sessionExpired,
   onCodeSent: () => context.pushNamed(AppRoutes.oneTimePassword.name),
+  // The driver app only: offers "With username" beside "With email".
+  onSignedInWithPassword: () => context.goNamed(AppRoutes.home.name),
 );
 OneTimePasswordScreen(
   onSignedIn: () => context.goNamed(AppRoutes.home.name),
@@ -82,6 +84,7 @@ OneTimePasswordScreen(
 ```
 
 - `LoginScreen` sends the code, sets up the `OneTimePasswordCubit` and calls `onCodeSent`. `OneTimePasswordScreen` signs in, loads the viewer into the `ViewerCubit`, calls `mainCubit.updateAuthenticated(value: true)`, then `onSignedIn`.
+- With `onSignedInWithPassword`, `LoginScreen` offers "With email" and "With username". With the username it asks for the username and the password from the control centre, signs in at once, loads the viewer, marks the app signed in and calls `onSignedInWithPassword`. Only the driver API takes passwords, so only the driver app passes it. A wrong username or password says so under the password; a username locked by wrong passwords says how long to wait, in minutes up to an hour and in hours beyond, from the API's `retryAfter`. `LoginCubit.state.usesPassword` keeps the way chosen while the app runs.
 - `OneTimePasswordCubit.state.codeExpiresAt` is set when a code is sent and cleared once signed in: the app's router opens the code route only while it is set, as `example/lib/config/go_router.dart` does.
 - Each app talks to its own API: `/api/portal`, `/api/driver` or `/api/passenger`. A user who may not use that API gets "This code does not match", as the API refuses the sign-in.
 - When the API refuses to refresh the session, `GraphqlService` ends it and `sessionChanges` emits null; the app's `MainCubit` signs out, and the login says the session has ended.

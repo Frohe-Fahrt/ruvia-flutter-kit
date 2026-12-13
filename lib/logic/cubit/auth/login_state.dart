@@ -10,21 +10,35 @@ class LoginState extends Equatable {
   final DateTime? codeExpiresAt;
   final SignInErrorType? errorType;
 
-  /// Seconds until a new code can be asked for, with [SignInErrorType.tooManyRequests].
+  /// Seconds until a new code can be asked for, with [SignInErrorType.tooManyRequests],
+  /// or another password tried, with [SignInErrorType.passwordLocked].
   final int? retryAfter;
 
-  const LoginState({this.loadingId = "", this.email = "", this.codeExpiresAt, this.errorType, this.retryAfter});
+  /// Whether the user signs in with a username and a password rather than a code by
+  /// email.
+  final bool usesPassword;
 
-  LoginState copyWith({String? loadingId, String? email, DateTime? codeExpiresAt, SignInErrorType? errorType, bool clearErrorType = false, int? retryAfter}) {
+  const LoginState({this.loadingId = "", this.email = "", this.codeExpiresAt, this.errorType, this.retryAfter, this.usesPassword = false});
+
+  LoginState copyWith({
+    String? loadingId,
+    String? email,
+    DateTime? codeExpiresAt,
+    SignInErrorType? errorType,
+    bool clearErrorType = false,
+    int? retryAfter,
+    bool? usesPassword,
+  }) {
     return LoginState(
       loadingId: loadingId ?? this.loadingId,
       email: email ?? this.email,
       codeExpiresAt: codeExpiresAt ?? this.codeExpiresAt,
       errorType: clearErrorType ? null : (errorType ?? this.errorType),
       retryAfter: clearErrorType ? null : (retryAfter ?? this.retryAfter),
+      usesPassword: usesPassword ?? this.usesPassword,
     );
   }
 
   @override
-  List<Object?> get props => [loadingId, email, codeExpiresAt, errorType, retryAfter];
+  List<Object?> get props => [loadingId, email, codeExpiresAt, errorType, retryAfter, usesPassword];
 }

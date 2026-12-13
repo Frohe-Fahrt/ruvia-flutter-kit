@@ -18,8 +18,14 @@ class InvalidSignInCodeError extends RuviaApiError {
   const InvalidSignInCodeError(super.message);
 }
 
-/// Too many sign-in codes were asked for; a new one can be asked for in [retryAfter]
-/// seconds.
+/// The username or the password is wrong, or the user may not sign in to this API with
+/// a password. The API gives the same answer for a username it does not know.
+class InvalidCredentialsError extends RuviaApiError {
+  const InvalidCredentialsError(super.message);
+}
+
+/// Too many sign-in codes were asked for, or too many wrong passwords were given for a
+/// username; a new code or another password can be tried in [retryAfter] seconds.
 class TooManyRequestsError extends RuviaApiError {
   final int retryAfter;
 

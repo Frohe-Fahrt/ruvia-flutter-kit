@@ -10,32 +10,65 @@ import "../../../helpers/screen_test_harness.dart";
 
 class MockAuthRepo extends Mock implements AuthRepo {}
 
+class MockViewerRepo extends Mock implements ViewerRepo {}
+
+class MockGraphqlService extends Mock implements GraphqlService {}
+
 class MockMainCubit extends Mock implements RuviaMainCubit {}
 
 void main() {
   late MockAuthRepo authRepo;
+  late MockViewerRepo viewerRepo;
+  late MockGraphqlService graphqlService;
+  late ViewerCubit viewerCubit;
   late MockMainCubit mainCubit;
   late LoginCubit loginCubit;
   late OneTimePasswordCubit oneTimePasswordCubit;
   late int codesSent;
+  late int passwordSignIns;
   final codeExpiresAt = DateTime(2026, 12, 10, 10, 10);
+  final session = Session(
+    accessToken: "access-1",
+    accessTokenExpiresAt: DateTime(2026, 12, 13, 10, 15),
+    refreshToken: "refresh-1",
+    expiresAt: DateTime(2027, 2, 11, 10),
+  );
+
+  setUpAll(() => registerFallbackValue(session));
 
   setUp(() {
     authRepo = MockAuthRepo();
+    viewerRepo = MockViewerRepo();
+    graphqlService = MockGraphqlService();
+    viewerCubit = ViewerCubit();
     mainCubit = MockMainCubit();
     when(() => mainCubit.authRepo).thenReturn(authRepo);
+    when(() => mainCubit.viewerRepo).thenReturn(viewerRepo);
+    when(() => mainCubit.viewerCubit).thenReturn(viewerCubit);
+    when(() => mainCubit.updateAuthenticated(value: any(named: "value"))).thenAnswer((_) async {});
+    when(() => authRepo.graphqlService).thenReturn(graphqlService);
+    when(() => graphqlService.startSession(any())).thenAnswer((_) async {});
     when(() => authRepo.requestSignInCode(any())).thenAnswer((_) async => codeExpiresAt);
+    when(() => viewerRepo.me()).thenAnswer((_) async => const User(id: "u-2", name: "Erika Krüger", username: "erikakrueger", roles: [Role.driver]));
     loginCubit = LoginCubit(mainCubit: mainCubit);
     oneTimePasswordCubit = OneTimePasswordCubit(mainCubit: mainCubit);
     codesSent = 0;
+    passwordSignIns = 0;
   });
 
   tearDown(() async {
     await loginCubit.close();
     await oneTimePasswordCubit.close();
+    await viewerCubit.close();
   });
 
-  Future<void> pumpScreen(WidgetTester tester, {Locale locale = const Locale("de"), ThemeData? theme, bool sessionExpired = false}) {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    Locale locale = const Locale("de"),
+    ThemeData? theme,
+    bool sessionExpired = false,
+    bool offersPassword = false,
+  }) {
     return pumpLocalizedScreen(
       tester,
       MultiBlocProvider(
@@ -43,11 +76,27 @@ void main() {
           BlocProvider.value(value: loginCubit),
           BlocProvider.value(value: oneTimePasswordCubit),
         ],
-        child: LoginScreen(onCodeSent: () => codesSent++, sessionExpired: sessionExpired),
+        child: LoginScreen(
+          onCodeSent: () => codesSent++,
+          onSignedInWithPassword: offersPassword ? () => passwordSignIns++ : null,
+          sessionExpired: sessionExpired,
+        ),
       ),
       locale: locale,
       theme: theme,
     );
+  }
+
+  Future<void> chooseUsername(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key("loginWayUsername")));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> enterPassword(WidgetTester tester, {required String username, required String password}) async {
+    await tester.enterText(find.byKey(const Key("loginUsernameField")), username);
+    await tester.enterText(find.byKey(const Key("loginPasswordField")), password);
+    await tester.tap(find.byKey(const Key("loginSignInButton")));
+    await tester.pumpAndSettle();
   }
 
   Future<void> enterEmail(WidgetTester tester, String email) async {
@@ -141,6 +190,178 @@ void main() {
     expect(find.text("Sign in"), findsOneWidget);
     expect(find.text("Email address"), findsOneWidget);
     expect(find.text("Send code"), findsOneWidget);
+  });
+
+  group("with a username", () {
+    testWidgets("offers no choice to an app without the password", (tester) async {
+      await pumpScreen(tester);
+
+      expect(find.byKey(const Key("loginWayUsername")), findsNothing);
+      expect(find.text("Mit Benutzername"), findsNothing);
+    });
+
+    testWidgets("starts with the email and offers the username beside it", (tester) async {
+      await pumpScreen(tester, offersPassword: true);
+
+      expect(find.text("Mit E-Mail"), findsOneWidget);
+      expect(find.text("Mit Benutzername"), findsOneWidget);
+      expect(find.byKey(const Key("loginEmailField")), findsOneWidget);
+      expect(find.byKey(const Key("loginUsernameField")), findsNothing);
+    });
+
+    testWidgets("asks for the username and the password from the control centre", (tester) async {
+      await pumpScreen(tester, offersPassword: true);
+
+      await chooseUsername(tester);
+
+      expect(find.text("Benutzername und Passwort bekommen Sie von Ihrer Leitstelle."), findsOneWidget);
+      expect(find.text("Benutzername"), findsOneWidget);
+      expect(find.text("Passwort"), findsOneWidget);
+      expect(find.text("Anmelden"), findsNWidgets(2));
+      expect(find.byKey(const Key("loginEmailField")), findsNothing);
+      expect(find.byKey(const Key("loginSendCodeButton")), findsNothing);
+    });
+
+    testWidgets("signs in, marks the app signed in and moves on", (tester) async {
+      when(() => authRepo.signInWithPassword(username: " ErikaKrueger", password: "sonnig-ahorn-27 ")).thenAnswer((_) async => session);
+      await pumpScreen(tester, offersPassword: true);
+      await chooseUsername(tester);
+
+      await enterPassword(tester, username: " ErikaKrueger", password: "sonnig-ahorn-27 ");
+
+      verify(() => graphqlService.startSession(session)).called(1);
+      verify(() => mainCubit.updateAuthenticated(value: true)).called(1);
+      expect(passwordSignIns, 1);
+      expect(codesSent, 0);
+    });
+
+    testWidgets("asks for both before signing in", (tester) async {
+      await pumpScreen(tester, offersPassword: true);
+      await chooseUsername(tester);
+
+      await enterPassword(tester, username: " ", password: "");
+
+      expect(find.text("Bitte geben Sie Ihren Benutzernamen ein."), findsOneWidget);
+      expect(find.text("Bitte geben Sie Ihr Passwort ein."), findsOneWidget);
+      verifyNever(
+        () => authRepo.signInWithPassword(
+          username: any(named: "username"),
+          password: any(named: "password"),
+        ),
+      );
+    });
+
+    testWidgets("hides the password until the eye shows it", (tester) async {
+      await pumpScreen(tester, offersPassword: true);
+      await chooseUsername(tester);
+      await tester.enterText(find.byKey(const Key("loginPasswordField")), "sonnig-ahorn-27");
+      await tester.pump();
+
+      TextField passwordField() => tester.widget<TextField>(find.descendant(of: find.byKey(const Key("loginPasswordField")), matching: find.byType(TextField)));
+      expect(passwordField().obscureText, isTrue);
+      expect(find.byTooltip("Passwort zeigen"), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key("loginShowPasswordButton")));
+      await tester.pump();
+
+      expect(passwordField().obscureText, isFalse);
+      expect(find.byTooltip("Passwort verbergen"), findsOneWidget);
+    });
+
+    testWidgets("says when the username or the password is wrong, and stays", (tester) async {
+      when(
+        () => authRepo.signInWithPassword(
+          username: any(named: "username"),
+          password: any(named: "password"),
+        ),
+      ).thenThrow(const InvalidCredentialsError("wrong"));
+      await pumpScreen(tester, offersPassword: true);
+      await chooseUsername(tester);
+
+      await enterPassword(tester, username: "erikakrueger", password: "sonnig ahorn 27");
+
+      expect(find.text("Benutzername oder Passwort stimmt nicht. Achten Sie auf die Bindestriche, etwa sonnig-ahorn-27."), findsOneWidget);
+      expect(passwordSignIns, 0);
+    });
+
+    testWidgets("says how long a locked username waits", (tester) async {
+      when(
+        () => authRepo.signInWithPassword(
+          username: any(named: "username"),
+          password: any(named: "password"),
+        ),
+      ).thenThrow(const TooManyRequestsError("locked", retryAfter: 7200));
+      await pumpScreen(tester, offersPassword: true);
+      await chooseUsername(tester);
+
+      await enterPassword(tester, username: "erikakrueger", password: "sonnig-ahorn-27");
+
+      expect(find.text("Zu viele Versuche. Bitte warten Sie 2 Stunden, oder fragen Sie die Leitstelle nach einem neuen Passwort."), findsOneWidget);
+    });
+
+    testWidgets("shows a spinner in the button while the password is checked", (tester) async {
+      final answer = Completer<Session>();
+      when(
+        () => authRepo.signInWithPassword(
+          username: any(named: "username"),
+          password: any(named: "password"),
+        ),
+      ).thenAnswer((_) => answer.future);
+      await pumpScreen(tester, offersPassword: true);
+      await chooseUsername(tester);
+
+      await tester.enterText(find.byKey(const Key("loginUsernameField")), "erikakrueger");
+      await tester.enterText(find.byKey(const Key("loginPasswordField")), "sonnig-ahorn-27");
+      await tester.tap(find.byKey(const Key("loginSignInButton")));
+      await tester.pump();
+
+      expect(find.descendant(of: find.byKey(const Key("loginSignInButton")), matching: find.byType(Spinner)), findsOneWidget);
+      answer.complete(session);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets("goes back to the email and keeps it", (tester) async {
+      await pumpScreen(tester, offersPassword: true);
+      await tester.enterText(find.byKey(const Key("loginEmailField")), "a@b.de");
+      await chooseUsername(tester);
+
+      await tester.tap(find.byKey(const Key("loginWayEmail")));
+      await tester.pumpAndSettle();
+
+      expect(find.text("a@b.de"), findsOneWidget);
+      expect(find.byKey(const Key("loginSendCodeButton")), findsOneWidget);
+    });
+
+    testWidgets("speaks English in an English app", (tester) async {
+      await pumpScreen(tester, offersPassword: true, locale: const Locale("en"));
+      await chooseUsername(tester);
+
+      expect(find.text("With email"), findsOneWidget);
+      expect(find.text("With username"), findsOneWidget);
+      expect(find.text("Username"), findsOneWidget);
+      expect(find.text("Password"), findsOneWidget);
+    });
+
+    for (final (mode, theme) in [("light", themeData), ("dark", darkThemeData)]) {
+      testWidgets("fits a small phone in the $mode theme with the longest error and a notice", (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        when(
+          () => authRepo.signInWithPassword(
+            username: any(named: "username"),
+            password: any(named: "password"),
+          ),
+        ).thenThrow(const TooManyRequestsError("locked", retryAfter: 900));
+
+        await pumpScreen(tester, theme: theme, sessionExpired: true, offersPassword: true);
+        await chooseUsername(tester);
+        await enterPassword(tester, username: "erikakrueger", password: "sonnig-ahorn-27");
+
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key("loginSignInButton")), findsOneWidget);
+      });
+    }
   });
 
   for (final (mode, theme) in [("light", themeData), ("dark", darkThemeData)]) {

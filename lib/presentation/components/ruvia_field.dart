@@ -29,6 +29,12 @@ class RuviaField extends StatelessWidget {
   final bool enabled;
   final bool autocorrect;
 
+  /// Hides what is typed, as for a password.
+  final bool obscureText;
+
+  /// A widget at the end of the box, such as a button that shows a hidden password.
+  final Widget? suffixIcon;
+
   /// The room kept around the field when it scrolls into view above the keyboard.
   final EdgeInsets scrollPadding;
 
@@ -51,6 +57,8 @@ class RuviaField extends StatelessWidget {
     this.autofocus = false,
     this.enabled = true,
     this.autocorrect = true,
+    this.obscureText = false,
+    this.suffixIcon,
     this.scrollPadding = defaultScrollPadding,
   });
 
@@ -103,6 +111,8 @@ class RuviaField extends StatelessWidget {
                 autofocus: autofocus,
                 enabled: enabled,
                 autocorrect: autocorrect,
+                obscureText: obscureText,
+                enableSuggestions: !obscureText,
                 scrollPadding: scrollPadding,
                 decoration: InputDecoration(
                   hintText: hintText,
@@ -110,6 +120,7 @@ class RuviaField extends StatelessWidget {
                   error: error == null ? null : const SizedBox.shrink(),
                   constraints: const BoxConstraints(minHeight: RuviaSize.control),
                   prefixIcon: icon == null ? null : Icon(icon, size: RuviaSize.iconSmall),
+                  suffixIcon: suffixIcon,
                 ),
               ),
             ),
