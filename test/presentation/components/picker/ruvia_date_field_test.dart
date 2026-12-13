@@ -1,5 +1,6 @@
 import "package:flutter/cupertino.dart";
 import "package:flutter/material.dart";
+import "package:flutter/rendering.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/testing.dart";
@@ -346,6 +347,21 @@ void main() {
         tester.getSemantics(quickDay("ruviaQuickDayTomorrow")),
         isSemantics(isButton: true, isSelected: true, hasSelectedState: true, isEnabled: true, hasEnabledState: true, hasTapAction: true),
       );
+    });
+
+    testWidgets("shrinks a name too wide for its button rather than cut it short", (tester) async {
+      await pumpLocalizedScreen(
+        tester,
+        Scaffold(
+          body: SizedBox(width: 200, child: RuviaQuickDays(controller: controller)),
+        ),
+      );
+
+      final name = find.text("Übermorgen");
+      final paragraph = tester.renderObject<RenderParagraph>(name);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(tester.getRect(name).right, lessThanOrEqualTo(tester.getRect(quickDay("ruviaQuickDayAfterTomorrow")).right));
+      expect(tester.getRect(name).width, lessThan(paragraph.size.width));
     });
 
     testWidgets("reads each to a screen reader with its name and day", (tester) async {

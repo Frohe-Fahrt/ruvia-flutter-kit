@@ -249,24 +249,20 @@ class _QuickDay extends StatelessWidget {
             borderRadius: BorderRadius.circular(RuviaRadius.md),
             onTap: onPressed,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: RuviaSpacing.space3, vertical: RuviaSpacing.space2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(color: chosen ? colors.onPrimary : colors.inkMuted),
-                  ),
-                  Text(
-                    shortDay,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelLarge?.copyWith(color: chosen ? colors.onPrimary : colors.ink),
-                  ),
-                ],
+              padding: const EdgeInsets.all(RuviaSpacing.space2),
+              // In a button too narrow for "Übermorgen", on the narrowest phones, the text
+              // shrinks rather than lose its end.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(name, maxLines: 1, style: textTheme.bodySmall?.copyWith(color: chosen ? colors.onPrimary : colors.inkMuted)),
+                    Text(shortDay, maxLines: 1, style: textTheme.labelLarge?.copyWith(color: chosen ? colors.onPrimary : colors.ink)),
+                  ],
+                ),
               ),
             ),
           ),
