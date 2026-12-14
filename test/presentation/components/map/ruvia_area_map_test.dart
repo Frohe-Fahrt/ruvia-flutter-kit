@@ -525,6 +525,51 @@ void main() {
       expect(platform.cameraMoves.last.sublist(2), [32.0, 32.0, 128.0, 64.0]);
     });
 
+    testWidgets("frames labelled stop places with room for their longest name on the right", (tester) async {
+      final platform = await pumpLoadedMap(
+        tester,
+        RuviaAreaMap(
+          markers: [
+            RuviaMapMarker.atStopPlace(const StopPlace(id: "s-1", name: "Parchim, Bahnhof", kind: StopPlaceKind.stop, latitude: 53.4310, longitude: 11.8480)),
+            RuviaMapMarker.atStopPlace(const StopPlace(id: "s-2", name: "Markt", kind: StopPlaceKind.stop, latitude: 53.4250, longitude: 11.8470)),
+          ],
+        ),
+      );
+
+      // 16 characters of 7 px and the gap of 14 px beside the frame's 32 px.
+      expect(platform.cameraMoves.last.sublist(2), [32.0, 32.0, 158.0, 64.0]);
+    });
+
+    testWidgets("keeps the room for a very long name to what a phone's map can spare", (tester) async {
+      final platform = await pumpLoadedMap(
+        tester,
+        RuviaAreaMap(
+          markers: [
+            RuviaMapMarker.atStopPlace(
+              const StopPlace(id: "s-1", name: "Ludwigslust, Schloss, Haupteingang am Bassin", kind: StopPlaceKind.stop, latitude: 53.33, longitude: 11.49),
+            ),
+            RuviaMapMarker.atStopPlace(const StopPlace(id: "s-2", name: "Markt", kind: StopPlaceKind.stop, latitude: 53.32, longitude: 11.50)),
+          ],
+        ),
+      );
+
+      expect(platform.cameraMoves.last.sublist(2), [32.0, 32.0, 192.0, 64.0]);
+    });
+
+    testWidgets("frames markers without labels with no room for them", (tester) async {
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(
+          markers: [
+            RuviaMapMarker(latitude: 53.3500, longitude: 11.4800, type: RuviaMapMarkerType.vehicle),
+            RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle),
+          ],
+        ),
+      );
+
+      expect(platform.cameraMoves.last.sublist(2), [32.0, 32.0, 32.0, 64.0]);
+    });
+
     testWidgets("with a frame key, keeps its view while markers move, and frames them again when the key changes", (tester) async {
       const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
       const moved = RuviaMapMarker(latitude: 53.3300, longitude: 11.4900, type: RuviaMapMarkerType.vehicle);
