@@ -577,6 +577,48 @@ abstract class RuviaKitLocalizations {
   /// In en, this message translates to:
   /// **'Open the page'**
   String get legalTextOpenPage;
+
+  /// StopPlaceKind: a stop with a sign
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stopPlaceKindStop;
+
+  /// StopPlaceKind: a place to stop without a sign, such as a street corner
+  ///
+  /// In en, this message translates to:
+  /// **'Virtual stop'**
+  String get stopPlaceKindVirtualStop;
+
+  /// StopPlaceKind: a kind this app does not know yet
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stopPlaceKindUndefined;
+
+  /// RuviaStopPlaceChoice: below a stop place's name, its kind and the walk to it
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} · {walk}'**
+  String stopPlaceDetail(String kind, String walk);
+
+  /// RuviaWalk: the walk to a stop place, its length and its time
+  ///
+  /// In en, this message translates to:
+  /// **'{distance}, {minutes} min walk'**
+  String walk(String distance, int minutes);
+
+  /// RuviaWalk: the length of a walk under a kilometre
+  ///
+  /// In en, this message translates to:
+  /// **'{metres} m'**
+  String walkMetres(int metres);
+
+  /// RuviaWalk: the length of a walk from a kilometre on, to a tenth
+  ///
+  /// In en, this message translates to:
+  /// **'{kilometres} km'**
+  String walkKilometres(double kilometres);
 }
 
 class _RuviaKitLocalizationsDelegate extends LocalizationsDelegate<RuviaKitLocalizations> {

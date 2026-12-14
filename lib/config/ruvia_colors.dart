@@ -27,6 +27,8 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
   final Color errorText;
   final Color errorSoft;
   final Color route;
+  final Color stop;
+  final Color onStop;
   final Color scrim;
   final Color mapLand;
   final Color mapRoad;
@@ -58,6 +60,8 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
     required this.errorText,
     required this.errorSoft,
     required this.route,
+    required this.stop,
+    required this.onStop,
     required this.scrim,
     required this.mapLand,
     required this.mapRoad,
@@ -91,6 +95,8 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
     errorText: Palette.errorTextLight,
     errorSoft: Palette.errorSoftLight,
     route: Palette.routeLight,
+    stop: Palette.stopLight,
+    onStop: Palette.onStopLight,
     scrim: Palette.scrimLight,
     mapLand: Palette.mapLandLight,
     mapRoad: Palette.mapRoadLight,
@@ -127,6 +133,8 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
     errorText: Palette.errorTextDark,
     errorSoft: Palette.errorSoftDark,
     route: Palette.routeDark,
+    stop: Palette.stopDark,
+    onStop: Palette.onStopDark,
     scrim: Palette.scrimDark,
     mapLand: Palette.mapLandDark,
     mapRoad: Palette.mapRoadDark,
@@ -163,6 +171,8 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
     Color? errorText,
     Color? errorSoft,
     Color? route,
+    Color? stop,
+    Color? onStop,
     Color? scrim,
     Color? mapLand,
     Color? mapRoad,
@@ -194,6 +204,8 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
       errorText: errorText ?? this.errorText,
       errorSoft: errorSoft ?? this.errorSoft,
       route: route ?? this.route,
+      stop: stop ?? this.stop,
+      onStop: onStop ?? this.onStop,
       scrim: scrim ?? this.scrim,
       mapLand: mapLand ?? this.mapLand,
       mapRoad: mapRoad ?? this.mapRoad,
@@ -230,6 +242,8 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
       errorText: Color.lerp(errorText, other.errorText, t)!,
       errorSoft: Color.lerp(errorSoft, other.errorSoft, t)!,
       route: Color.lerp(route, other.route, t)!,
+      stop: Color.lerp(stop, other.stop, t)!,
+      onStop: Color.lerp(onStop, other.onStop, t)!,
       scrim: Color.lerp(scrim, other.scrim, t)!,
       mapLand: Color.lerp(mapLand, other.mapLand, t)!,
       mapRoad: Color.lerp(mapRoad, other.mapRoad, t)!,

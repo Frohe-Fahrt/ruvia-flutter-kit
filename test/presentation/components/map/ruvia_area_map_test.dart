@@ -286,9 +286,11 @@ void main() {
       expect(platform.layers["ruvia-markers"]!.properties["circle-radius"], 7);
       expect(platform.layers["ruvia-markers"]!.properties["circle-stroke-color"], "#f9fafc");
       expect(platform.layers["ruvia-markers"]!.filter, [
-        "!=",
+        "match",
         ["get", "type"],
-        "vehicle",
+        ["pickUp", "dropOff"],
+        true,
+        false,
       ]);
       expect(platform.layers["ruvia-markers-centre"]!.filter, [
         "==",
@@ -327,6 +329,98 @@ void main() {
         "ruvia-vehicle-centre",
         "ruvia-marker-labels",
       ]);
+    });
+
+    testWidgets("marks stop places below a trip's ends, a stop as a disc with an H and a virtual stop as a smaller ring", (tester) async {
+      const stop = StopPlace(id: "sp-1", name: "Hagenow, Markt", kind: StopPlaceKind.stop, latitude: 53.4321, longitude: 11.1877);
+      const corner = StopPlace(id: "sp-2", name: "Lange Straße/Ecke Kirchstraße", kind: StopPlaceKind.virtualStop, latitude: 53.4301, longitude: 11.1901);
+      final markers = [
+        RuviaMapMarker.atStopPlace(stop),
+        RuviaMapMarker.atStopPlace(corner),
+        const RuviaMapMarker(latitude: 53.4310, longitude: 11.1850, type: RuviaMapMarkerType.pickUp),
+      ];
+
+      final platform = await pumpLoadedMap(tester, RuviaAreaMap(markers: markers));
+
+      expect((platform.sources["ruvia-markers"]!["features"] as List).map((feature) => feature["properties"]), [
+        {"type": "stopPlace", "label": "Hagenow, Markt"},
+        {"type": "virtualStopPlace", "label": "Lange Straße/Ecke Kirchstraße"},
+        {"type": "pickUp"},
+      ]);
+      final stopPlaces = platform.layers["ruvia-stop-places"]!;
+      expect(stopPlaces.sourceId, "ruvia-markers");
+      expect(stopPlaces.filter, [
+        "match",
+        ["get", "type"],
+        ["stopPlace", "virtualStopPlace"],
+        true,
+        false,
+      ]);
+      List<Object> byKind(Object stopPlace, Object virtualStopPlace) => [
+        "match",
+        ["get", "type"],
+        "virtualStopPlace",
+        virtualStopPlace,
+        stopPlace,
+      ];
+      expect(stopPlaces.properties["circle-radius"], byKind(9, 6));
+      expect(stopPlaces.properties["circle-color"], byKind("#2f6db5", "#f9fafc"));
+      expect(stopPlaces.properties["circle-stroke-color"], byKind("#f9fafc", "#2f6db5"));
+      expect(stopPlaces.properties["circle-stroke-width"], byKind(2, 3));
+      final signs = platform.layers["ruvia-stop-place-signs"]!;
+      expect(signs.filter, [
+        "==",
+        ["get", "type"],
+        "stopPlace",
+      ]);
+      expect(signs.properties["text-field"], "H");
+      expect(signs.properties["text-color"], "#ffffff");
+      expect(signs.properties["text-allow-overlap"], isTrue);
+      expect(signs.properties["text-ignore-placement"], isTrue);
+      final names = platform.layers["ruvia-stop-place-labels"]!;
+      expect(names.filter, [
+        "all",
+        [
+          "match",
+          ["get", "type"],
+          ["stopPlace", "virtualStopPlace"],
+          true,
+          false,
+        ],
+        ["has", "label"],
+      ]);
+      expect(names.properties["text-field"], ["get", "label"]);
+      expect(names.properties["text-color"], "#1d2b4f");
+      expect(names.properties["text-halo-color"], "#f9fafc");
+      expect(names.properties["text-anchor"], "left");
+      expect(names.properties.containsKey("text-allow-overlap"), isFalse);
+      final order = platform.layers.keys.toList();
+      expect(order.indexOf("ruvia-stop-places"), lessThan(order.indexOf("ruvia-stop-place-signs")));
+      expect(order.indexOf("ruvia-stop-place-signs"), lessThan(order.indexOf("ruvia-stop-place-labels")));
+      expect(order.indexOf("ruvia-stop-place-labels"), lessThan(order.indexOf("ruvia-markers")));
+      expect(order.indexOf("ruvia-areas-outline"), lessThan(order.indexOf("ruvia-stop-places")));
+    });
+
+    testWidgets("draws stop places in the dark stop colour in the dark theme", (tester) async {
+      const stop = StopPlace(id: "sp-1", name: "Hagenow, Markt", kind: StopPlaceKind.stop, latitude: 53.4321, longitude: 11.1877);
+
+      final platform = await pumpLoadedMap(tester, RuviaAreaMap(markers: [RuviaMapMarker.atStopPlace(stop)]), theme: darkThemeData);
+
+      expect(platform.layers["ruvia-stop-places"]!.properties["circle-color"], [
+        "match",
+        ["get", "type"],
+        "virtualStopPlace",
+        "#1a2440",
+        "#4a86cf",
+      ]);
+    });
+
+    testWidgets("marks a stop place without its name when it is not labelled", (tester) async {
+      const stop = StopPlace(id: "sp-1", name: "Hagenow, Markt", kind: StopPlaceKind.stop, latitude: 53.4321, longitude: 11.1877);
+
+      final platform = await pumpLoadedMap(tester, RuviaAreaMap(markers: [RuviaMapMarker.atStopPlace(stop, labelled: false)]));
+
+      expect((platform.sources["ruvia-markers"]!["features"] as List).single["properties"], {"type": "stopPlace"});
     });
 
     testWidgets("frames the vehicle with the trip, and again when it moves", (tester) async {
@@ -375,7 +469,17 @@ void main() {
 
       final labels = platform.layers["ruvia-marker-labels"]!;
       expect(labels.sourceId, "ruvia-markers");
-      expect(labels.filter, ["has", "label"]);
+      expect(labels.filter, [
+        "all",
+        ["has", "label"],
+        [
+          "match",
+          ["get", "type"],
+          ["stopPlace", "virtualStopPlace"],
+          false,
+          true,
+        ],
+      ]);
       expect(labels.properties["text-field"], ["get", "label"]);
       expect(labels.properties["text-font"], ["Noto Sans Bold"]);
       expect(labels.properties["text-size"], 13);

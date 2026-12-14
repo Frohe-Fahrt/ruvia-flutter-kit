@@ -179,5 +179,31 @@
   "legalTextOnOwnPage": "This text is on a page of its own.",
   "@legalTextOnOwnPage": { "description": "RuviaLegalTextScreen: the text was published as a link" },
   "legalTextOpenPage": "Open the page",
-  "@legalTextOpenPage": { "description": "RuviaLegalTextScreen: button that opens the page the text is on" }
+  "@legalTextOpenPage": { "description": "RuviaLegalTextScreen: button that opens the page the text is on" },
+  "stopPlaceKindStop": "Stop",
+  "@stopPlaceKindStop": { "description": "StopPlaceKind: a stop with a sign" },
+  "stopPlaceKindVirtualStop": "Virtual stop",
+  "@stopPlaceKindVirtualStop": { "description": "StopPlaceKind: a place to stop without a sign, such as a street corner" },
+  "stopPlaceKindUndefined": "Stop",
+  "@stopPlaceKindUndefined": { "description": "StopPlaceKind: a kind this app does not know yet" },
+  "stopPlaceDetail": "{kind} · {walk}",
+  "@stopPlaceDetail": {
+    "description": "RuviaStopPlaceChoice: below a stop place's name, its kind and the walk to it",
+    "placeholders": { "kind": { "type": "String" }, "walk": { "type": "String" } }
+  },
+  "walk": "{distance}, {minutes} min walk",
+  "@walk": {
+    "description": "RuviaWalk: the walk to a stop place, its length and its time",
+    "placeholders": { "distance": { "type": "String" }, "minutes": { "type": "int", "format": "compact" } }
+  },
+  "walkMetres": "{metres} m",
+  "@walkMetres": {
+    "description": "RuviaWalk: the length of a walk under a kilometre",
+    "placeholders": { "metres": { "type": "int", "format": "decimalPattern" } }
+  },
+  "walkKilometres": "{kilometres} km",
+  "@walkKilometres": {
+    "description": "RuviaWalk: the length of a walk from a kilometre on, to a tenth",
+    "placeholders": { "kilometres": { "type": "double", "format": "decimalPattern" } }
+  }
 }

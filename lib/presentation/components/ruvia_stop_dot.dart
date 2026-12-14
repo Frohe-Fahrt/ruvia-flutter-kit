@@ -1,11 +1,14 @@
 import "package:flutter/material.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
+import "package:ruvia_kit/logic/models/enums/stop_place_kind.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
+import "package:ruvia_kit/presentation/components/stop_place/ruvia_stop_place_sign.dart";
 import "package:ruvia_kit/presentation/components/ruvia_vehicle_dot.dart";
 
 /// The dot of a trip's stop, as `RuviaAreaMap` marks it: green where passengers board,
-/// ink with a light centre where they alight. Of the vehicle it is a `RuviaVehicleDot`.
+/// ink with a light centre where they alight. Of the vehicle it is a `RuviaVehicleDot`,
+/// of a stop place a `RuviaStopPlaceSign`.
 class RuviaStopDot extends StatelessWidget {
   final RuviaMapMarkerType type;
 
@@ -19,6 +22,8 @@ class RuviaStopDot extends StatelessWidget {
       RuviaMapMarkerType.pickUp => _Dot(color: colors.green),
       RuviaMapMarkerType.dropOff => _Dot(color: colors.ink, centre: colors.surface),
       RuviaMapMarkerType.vehicle => const RuviaVehicleDot(),
+      RuviaMapMarkerType.stopPlace => const RuviaStopPlaceSign(kind: StopPlaceKind.stop),
+      RuviaMapMarkerType.virtualStopPlace => const RuviaStopPlaceSign(kind: StopPlaceKind.virtualStop),
     };
   }
 }

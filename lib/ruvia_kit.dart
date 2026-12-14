@@ -1,5 +1,5 @@
 /// RUVIA's shared Flutter kit: the design system, the GraphQL client, sign-in, the area map, the
-/// address field and the time and date fields.
+/// address field, the time and date fields and the stop places.
 library;
 
 export "config/palette.dart";
@@ -26,13 +26,17 @@ export "logic/models/enums/role.dart";
 export "logic/models/enums/ruvia_audience.dart";
 export "logic/models/enums/ruvia_flavor.dart";
 export "logic/models/enums/sign_in_error_type.dart";
+export "logic/models/enums/stop_place_kind.dart";
 export "logic/models/legal_text.dart";
+export "logic/models/nearby_stop_place.dart";
 export "logic/models/session.dart";
 export "logic/models/ruvia_area_sketch.dart";
 export "logic/models/ruvia_place.dart";
+export "logic/models/stop_place.dart";
 export "logic/models/user.dart";
 export "logic/repos/auth_repo.dart";
 export "logic/repos/legal_text_repo.dart";
+export "logic/repos/stop_place_repo.dart";
 export "logic/repos/viewer_repo.dart";
 export "logic/services/graphql_service.dart";
 export "logic/services/ruvia_address_search.dart";
@@ -61,6 +65,9 @@ export "presentation/components/ruvia_vehicle_dot.dart";
 export "presentation/components/shell/ruvia_app_shell.dart";
 export "presentation/components/shell/ruvia_page.dart";
 export "presentation/components/spinner.dart";
+export "presentation/components/stop_place/ruvia_stop_place_choice.dart";
+export "presentation/components/stop_place/ruvia_stop_place_sign.dart";
+export "presentation/components/stop_place/ruvia_walk.dart";
 export "presentation/screens/address/ruvia_place_picker.dart";
 export "presentation/screens/auth/login_screen.dart";
 export "presentation/screens/auth/one_time_password_screen.dart";
