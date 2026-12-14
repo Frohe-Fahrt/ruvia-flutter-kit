@@ -6,7 +6,7 @@ Names on the map's areas, for the fare zones of RUVIA Standard 7: a dispatcher s
 
 - `RuviaMapArea.label`: a short name `RuviaAreaMap` writes in the middle of the area, in ink on a halo of the surface, above the outlines; names that would overlap are left out until the map is zoomed in. `RuviaAreaSketchMap` writes its guides' labels muted.
 - `RuviaAreaSketchMap` draws a guide of type `faulty` in error, filled and dashed, such as an area the sketch must not overlap; regular guides stay muted.
-- `areaLabelsFeatureCollection(areas)` and `labelPosition(geometry)`: the label sits at the centroid of the outer ring of the area's largest polygon, or the middle of that ring's box when it encloses nothing.
+- `areaLabelsFeatureCollection(areas)` and `labelPosition(geometry)`: the label sits in the area's largest polygon, at the centroid of its outer ring where that lies on the polygon, else in the middle of the polygon's widest stretch along the centroid's line of latitude, such as for a zone that rings a town or a bent one; at the middle of the ring's box when it encloses nothing.
 - Nothing is removed; an area without a label looks as before.
 
 ## 0.25.1
