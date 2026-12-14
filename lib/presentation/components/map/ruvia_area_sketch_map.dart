@@ -25,8 +25,9 @@ import "package:ruvia_kit/presentation/components/map/ruvia_sketch_geojson.dart"
 ///
 /// [guides] show dashed and muted under the sketch, such as an area to trace over or
 /// the areas beside it, each with its label in its middle, a faulty one in error, such
-/// as an area the sketch must not overlap; [problems] show as rings in error. The map frames the sketch and the guides when its
-/// style has loaded, else shows Germany, and moves to [focus] whenever it changes. Its
+/// as an area the sketch must not overlap; [problems] show as rings in error. The map
+/// frames the sketch and the guides when its style has loaded, else shows Germany, and
+/// moves to [focus] whenever it changes. Its
 /// style follows the theme as `RuviaAreaMap`'s does. It fills its constraints, and the
 /// mouse wheel zooms it, so it belongs where no page scrolls around it, such as a dialog.
 /// In a browser its credit is folded behind an (i), as on `RuviaAreaMap`.
@@ -76,9 +77,6 @@ class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
   static const String _problemsSource = "ruvia-sketch-problems";
   static const String _handlesSource = "ruvia-sketch-handles";
   static const CameraPosition _germany = CameraPosition(target: LatLng(51.16, 10.45), zoom: 5);
-
-  /// The font of the guides' labels, as `RuviaAreaMap` writes its labels.
-  static const String _labelFont = "Noto Sans Bold";
 
   /// The zoom of a town and the villages around it.
   static const double _townZoom = 13;
@@ -210,7 +208,7 @@ class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
       "ruvia-sketch-guide-labels",
       SymbolLayerProperties(
         textField: [Expressions.get, "label"],
-        textFont: const [_labelFont],
+        textFont: const [RuviaAreaMap.labelFont],
         textSize: 13,
         textColor: muted,
         textHaloColor: surface,

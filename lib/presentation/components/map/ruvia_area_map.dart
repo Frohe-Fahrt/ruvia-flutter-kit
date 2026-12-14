@@ -13,9 +13,10 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dar
 /// A map of OpenFreeMap (Positron, or Fiord in the dark theme), with its names in the
 /// app's language where the map data has them, that draws [areas] as outlines on the
 /// map as it is, with the map around them dimmed (a faulty area as a surface in error,
-/// cutting out nothing) and the label of each in its middle, [points] as rings and [markers] as the dots of a trip's pick-up and
-/// drop-off and of vehicles, each with its label to its right, and the signs of stop
-/// places below them, with their names where there is room, and frames all of them
+/// cutting out nothing) and the label of each in its middle, [points] as rings and
+/// [markers] as the dots of a trip's pick-up and drop-off and of vehicles, each with its
+/// label to its right, and the signs of stop places below them, with their names where
+/// there is room, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
 /// only when [frameKey] changes; a single place is framed at street level. With nothing
 /// to frame, or when it [framesShapes] not, it shows [center] at street level, or
@@ -34,6 +35,9 @@ class RuviaAreaMap extends StatefulWidget {
   /// The OpenFreeMap style in the dark theme: navy like the apps, and its names read on
   /// it, where Dark writes them in dark grey on black.
   static const String darkStyle = "https://tiles.openfreemap.org/styles/fiord";
+
+  /// The font of the maps' labels; the glyphs come from the styles' own server, which has it.
+  static const String labelFont = "Noto Sans Bold";
 
   /// Whether the map runs in a browser; tests set it to see the web's map.
   @visibleForTesting
@@ -100,9 +104,6 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const double _labelMaxWidth = RuviaSpacing.space8 * 5;
   static const double _labelCharacterWidth = 7;
   static const double _labelGap = 14;
-
-  /// The font of labels; the glyphs come from the style's own server, which has it.
-  static const String _labelFont = "Noto Sans Bold";
 
   /// The radius of a stop's disc, which holds its H, and of a virtual stop's ring.
   static const double _stopPlaceRadius = 9;
@@ -248,7 +249,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       "ruvia-area-labels",
       SymbolLayerProperties(
         textField: [Expressions.get, "label"],
-        textFont: const [_labelFont],
+        textFont: const [RuviaAreaMap.labelFont],
         textSize: 13,
         textColor: ink,
         textHaloColor: surface,
@@ -279,7 +280,14 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await controller.addSymbolLayer(
       _markersSource,
       "ruvia-stop-place-signs",
-      SymbolLayerProperties(textField: "H", textFont: const [_labelFont], textSize: 12, textColor: onStop, textAllowOverlap: true, textIgnorePlacement: true),
+      SymbolLayerProperties(
+        textField: "H",
+        textFont: const [RuviaAreaMap.labelFont],
+        textSize: 12,
+        textColor: onStop,
+        textAllowOverlap: true,
+        textIgnorePlacement: true,
+      ),
       filter: _ofMarkerType(RuviaMapMarkerType.stopPlace),
       enableInteraction: false,
     );
@@ -290,7 +298,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       "ruvia-stop-place-labels",
       SymbolLayerProperties(
         textField: [Expressions.get, "label"],
-        textFont: const [_labelFont],
+        textFont: const [RuviaAreaMap.labelFont],
         textSize: 12,
         textColor: ink,
         textHaloColor: surface,
@@ -342,7 +350,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       "ruvia-marker-labels",
       SymbolLayerProperties(
         textField: [Expressions.get, "label"],
-        textFont: const [_labelFont],
+        textFont: const [RuviaAreaMap.labelFont],
         textSize: 13,
         textColor: ink,
         textHaloColor: surface,
