@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1
+
+- `RuviaAreaMap` frames labelled markers with room for their longest label on the right, about 7 px a character, from the room of a plate such as LUP-RB 101 up to 160 px. A stop place's name at the right edge of the frame no longer runs off the map.
+
 ## 0.25.0
 
 Stops for services that run from stop to stop (RUVIA Standard 6): the API now answers stop places near a place and trips that board and alight at them.

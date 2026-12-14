@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
@@ -90,8 +92,13 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   // edge is framed above it.
   static const EdgeInsets _framePadding = EdgeInsets.fromLTRB(RuviaSpacing.space8, RuviaSpacing.space8, RuviaSpacing.space8, RuviaSpacing.space8 * 2);
 
-  /// The room a label takes to the right of its marker, as a plate such as LUP-RB 101.
-  static const double _labelWidth = RuviaSpacing.space8 * 3;
+  /// The room a label takes to the right of its marker: at least as for a plate such as
+  /// LUP-RB 101, about 7 px a character of the bold font with the gap to the marker,
+  /// and no more than a long stop name takes on a phone's map.
+  static const double _labelMinWidth = RuviaSpacing.space8 * 3;
+  static const double _labelMaxWidth = RuviaSpacing.space8 * 5;
+  static const double _labelCharacterWidth = 7;
+  static const double _labelGap = 14;
 
   /// The font of labels; the glyphs come from the style's own server, which has it.
   static const String _labelFont = "Noto Sans Bold";
@@ -367,13 +374,20 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     _framed = true;
     // A box with no size would zoom in as far as the map goes.
     final single = bounds.southwest == bounds.northeast;
-    final labelled = widget.markers.any((marker) => marker.label != null);
-    final right = _framePadding.right + (labelled ? _labelWidth : 0);
+    final right = _framePadding.right + _labelRoom(widget.markers);
     await controller.moveCamera(
       single
           ? CameraUpdate.newLatLngZoom(bounds.southwest, _streetZoom)
           : CameraUpdate.newLatLngBounds(bounds, left: _framePadding.left, top: _framePadding.top, right: right, bottom: _framePadding.bottom),
     );
+  }
+
+  // The longest label decides, so a stop name framed at the right edge stays whole.
+  static double _labelRoom(List<RuviaMapMarker> markers) {
+    final longest = markers.fold(0, (longest, marker) => max(longest, marker.label?.length ?? 0));
+    if (longest == 0) return 0;
+
+    return (longest * _labelCharacterWidth + _labelGap).clamp(_labelMinWidth, _labelMaxWidth);
   }
 
   void _reportCenter(Function(RuviaMapPoint, double) onCenterIdle) {
