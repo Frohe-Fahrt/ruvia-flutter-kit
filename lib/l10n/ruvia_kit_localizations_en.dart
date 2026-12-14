@@ -290,4 +290,42 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
 
   @override
   String get legalTextOpenPage => 'Open the page';
+
+  @override
+  String get stopPlaceKindStop => 'Stop';
+
+  @override
+  String get stopPlaceKindVirtualStop => 'Virtual stop';
+
+  @override
+  String get stopPlaceKindUndefined => 'Stop';
+
+  @override
+  String stopPlaceDetail(String kind, String walk) {
+    return '$kind · $walk';
+  }
+
+  @override
+  String walk(String distance, int minutes) {
+    final intl.NumberFormat minutesNumberFormat = intl.NumberFormat.compact(locale: localeName);
+    final String minutesString = minutesNumberFormat.format(minutes);
+
+    return '$distance, $minutesString min walk';
+  }
+
+  @override
+  String walkMetres(int metres) {
+    final intl.NumberFormat metresNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String metresString = metresNumberFormat.format(metres);
+
+    return '$metresString m';
+  }
+
+  @override
+  String walkKilometres(double kilometres) {
+    final intl.NumberFormat kilometresNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String kilometresString = kilometresNumberFormat.format(kilometres);
+
+    return '$kilometresString km';
+  }
 }

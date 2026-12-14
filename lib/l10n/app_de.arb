@@ -80,5 +80,12 @@
   "legalTextBack": "Zurück",
   "legalTextNotPublished": "Dieser Text ist noch nicht veröffentlicht.",
   "legalTextOnOwnPage": "Dieser Text steht auf einer eigenen Seite.",
-  "legalTextOpenPage": "Seite öffnen"
+  "legalTextOpenPage": "Seite öffnen",
+  "stopPlaceKindStop": "Haltestelle",
+  "stopPlaceKindVirtualStop": "Virtuelle Haltestelle",
+  "stopPlaceKindUndefined": "Haltestelle",
+  "stopPlaceDetail": "{kind} · {walk}",
+  "walk": "{distance}, {minutes} Min. zu Fuß",
+  "walkMetres": "{metres} m",
+  "walkKilometres": "{kilometres} km"
 }

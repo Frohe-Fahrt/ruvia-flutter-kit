@@ -1,0 +1,38 @@
+import "package:flutter_test/flutter_test.dart";
+import "package:ruvia_kit/ruvia_kit.dart";
+
+void main() {
+  group("fromMap", () {
+    test("reads every field of a stop with a DHID", () {
+      final stopPlace = StopPlace.fromMap({
+        "id": "sp-1",
+        "name": "Hagenow, Markt",
+        "kind": "STOP",
+        "nationalId": "de:13076:3120",
+        "latitude": 53.4321,
+        "longitude": 11.1877,
+      });
+
+      expect(
+        stopPlace,
+        const StopPlace(id: "sp-1", name: "Hagenow, Markt", kind: StopPlaceKind.stop, nationalId: "de:13076:3120", latitude: 53.4321, longitude: 11.1877),
+      );
+    });
+
+    test("reads a virtual stop without a DHID, at whole degrees", () {
+      final stopPlace = StopPlace.fromMap({
+        "id": "sp-2",
+        "name": "Lange Straße/Ecke Kirchstraße",
+        "kind": "VIRTUAL_STOP",
+        "nationalId": null,
+        "latitude": 53,
+        "longitude": 11,
+      });
+
+      expect(stopPlace.kind, StopPlaceKind.virtualStop);
+      expect(stopPlace.nationalId, isNull);
+      expect(stopPlace.latitude, 53.0);
+      expect(stopPlace.longitude, 11.0);
+    });
+  });
+}

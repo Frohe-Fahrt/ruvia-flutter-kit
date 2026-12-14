@@ -57,6 +57,12 @@ class Palette {
   static const Color routeLight = inkLight;
   static const Color routeDark = inkDark;
 
+  // Stop places: the sign of a stop on the map and in a list.
+  static const Color stopLight = Color(0xFF2F6DB5);
+  static const Color stopDark = Color(0xFF4A86CF);
+  static const Color onStopLight = Color(0xFFFFFFFF);
+  static const Color onStopDark = Color(0xFFFFFFFF);
+
   // Overlays.
   static const Color scrimLight = Color.fromRGBO(18, 26, 46, 0.48);
   static const Color scrimDark = Color.fromRGBO(6, 10, 20, 0.64);

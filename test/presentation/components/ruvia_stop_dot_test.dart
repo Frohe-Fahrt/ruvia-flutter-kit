@@ -35,6 +35,18 @@ void main() {
         expect(find.byType(RuviaVehicleDot), findsOneWidget);
         expect(decorationOf(tester, find.byType(Container).first).color, colors.gold);
       });
+
+      testWidgets("is a stop place's sign for a stop place in the $mode theme", (tester) async {
+        await pumpComponent(tester, const RuviaStopDot(type: RuviaMapMarkerType.stopPlace), theme: theme);
+
+        expect(tester.widget<RuviaStopPlaceSign>(find.byType(RuviaStopPlaceSign)).kind, StopPlaceKind.stop);
+      });
+
+      testWidgets("is a virtual stop's sign for a virtual stop place in the $mode theme", (tester) async {
+        await pumpComponent(tester, const RuviaStopDot(type: RuviaMapMarkerType.virtualStopPlace), theme: theme);
+
+        expect(tester.widget<RuviaStopPlaceSign>(find.byType(RuviaStopPlaceSign)).kind, StopPlaceKind.virtualStop);
+      });
     }
   });
 }

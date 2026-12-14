@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.25.0
+
+Stops for services that run from stop to stop (RUVIA Standard 6): the API now answers stop places near a place and trips that board and alight at them.
+
+- `StopPlace`, `NearbyStopPlace` and `StopPlaceKind` (stop or virtual stop, named "Haltestelle" and "Virtuelle Haltestelle"); `StopPlaceRepo.nearbyStopPlaces(onDemandServiceId, latitude, longitude)` answers up to five stop places the shortest walk first, and `StopPlaceRepo.stopPlaceFragment` serves an app's own operations on stop places.
+- `RuviaPlace` reads the API's `TripPlace`: `stopPlaceId`, `stopPlaceKind`, `walkMetres` and `walkSeconds`, all null at an address, and `atStopPlace`. `RuviaPlace.atStopPlace(nearby)` is the place at a nearby stop place. `toJson()` sends `stopPlaceId` when the place has one, as `TripPlaceInput` takes it, and nothing more, so a `LocationInput` stays as it was.
+- `RuviaAreaMap` marks stop places with `RuviaMapMarkerType.stopPlace` (a disc in the new stop colour with an H) and `virtualStopPlace` (a smaller ring), below a trip's ends and its vehicle, with their names to the right where there is room: names that would overlap are left out until the map is zoomed in. `RuviaMapMarker.atStopPlace(stopPlace)` builds the marker.
+- `RuviaStopPlaceSign`: the same sign as a widget, 22 wide by default; `RuviaStopDot` draws it for a stop place.
+- `RuviaStopPlaceChoice`: the nearby stop places under a title, one radio row each with the sign, the name, and the kind with the walk ("Haltestelle · 280 m, 4 Min. zu Fuß"). It shows nothing without stop places.
+- `RuviaWalk.text`, `distance` and `minutes`: a walk rounded to ten metres, to a tenth of a kilometre from one kilometre on, and to whole minutes rounded up.
+- New colour tokens `stop` and `on-stop` in `design/tokens.json` and `RuviaColors`.
+- Nothing is removed. An app with an exhaustive `switch` over `RuviaMapMarkerType` adds the two new types.
+
 ## 0.24.0
 
 The service area stands out on every map: Christian asked for the area served to look like the map itself and the rest to be dimmed, the other way round from the tinted surface so far.

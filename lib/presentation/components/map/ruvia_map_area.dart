@@ -1,4 +1,6 @@
 import "package:equatable/equatable.dart";
+import "package:ruvia_kit/logic/models/enums/stop_place_kind.dart";
+import "package:ruvia_kit/logic/models/stop_place.dart";
 
 /// How a [RuviaMapArea] is drawn.
 enum RuviaMapAreaType {
@@ -33,7 +35,8 @@ class RuviaMapPoint extends Equatable {
   List<Object?> get props => [latitude, longitude];
 }
 
-/// What a [RuviaMapMarker] marks: an end of a trip, or the vehicle driving it.
+/// What a [RuviaMapMarker] marks: an end of a trip, the vehicle driving it, or a stop
+/// place.
 enum RuviaMapMarkerType {
   /// Where the trip starts: a dot in green.
   pickUp,
@@ -43,9 +46,16 @@ enum RuviaMapMarkerType {
 
   /// Where the vehicle is: a larger dot in gold with an ink centre, above the stops.
   vehicle,
+
+  /// A stop with a sign: a disc in the stop colour with an H, below a trip's ends.
+  stopPlace,
+
+  /// A virtual stop, a place to stop without a sign: a smaller ring in the stop colour.
+  virtualStopPlace,
 }
 
-/// The pick-up or the drop-off of a trip, or its vehicle, to mark on a `RuviaAreaMap`.
+/// The pick-up or the drop-off of a trip, its vehicle or a stop place, to mark on a
+/// `RuviaAreaMap`.
 class RuviaMapMarker extends Equatable {
   final double latitude;
   final double longitude;
@@ -55,6 +65,14 @@ class RuviaMapMarker extends Equatable {
   final String? label;
 
   const RuviaMapMarker({required this.latitude, required this.longitude, required this.type, this.label});
+
+  /// The marker of [stopPlace], by its kind, with its name as the label unless it is not
+  /// [labelled].
+  RuviaMapMarker.atStopPlace(StopPlace stopPlace, {bool labelled = true})
+    : latitude = stopPlace.latitude,
+      longitude = stopPlace.longitude,
+      type = stopPlace.kind == StopPlaceKind.virtualStop ? RuviaMapMarkerType.virtualStopPlace : RuviaMapMarkerType.stopPlace,
+      label = labelled ? stopPlace.name : null;
 
   @override
   List<Object?> get props => [latitude, longitude, type, label];

@@ -12,7 +12,8 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dar
 /// app's language where the map data has them, that draws [areas] as outlines on the
 /// map as it is, with the map around them dimmed (a faulty area as a surface in error,
 /// cutting out nothing), [points] as rings and [markers] as the dots of a trip's pick-up and
-/// drop-off and of vehicles, each with its label to its right, and frames all of them
+/// drop-off and of vehicles, each with its label to its right, and the signs of stop
+/// places below them, with their names where there is room, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
 /// only when [frameKey] changes; a single place is framed at street level. With nothing
 /// to frame, or when it [framesShapes] not, it shows [center] at street level, or
@@ -94,6 +95,10 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
 
   /// The font of labels; the glyphs come from the style's own server, which has it.
   static const String _labelFont = "Noto Sans Bold";
+
+  /// The radius of a stop's disc, which holds its H, and of a virtual stop's ring.
+  static const double _stopPlaceRadius = 9;
+  static const double _virtualStopPlaceRadius = 6;
 
   /// How far the theme's scrim dims the map outside the areas: enough to set them
   /// apart, little enough to read the places around them. Fiord's navy needs more.
@@ -189,6 +194,8 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     final ink = colors.ink.toHexStringRGB();
     final surface = colors.surface.toHexStringRGB();
     final scrim = colors.scrim.toHexStringRGB();
+    final stop = colors.stop.toHexStringRGB();
+    final onStop = colors.onStop.toHexStringRGB();
     final language = Localizations.maybeLocaleOf(context)?.languageCode ?? "de";
     final areas = widget.areas;
     final points = widget.points;
@@ -233,11 +240,56 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       CircleLayerProperties(circleRadius: 10, circleColor: error, circleOpacity: 0.16, circleStrokeColor: error, circleStrokeWidth: 2),
       enableInteraction: false,
     );
+    // Stop places come before a trip's ends and its vehicle, which show above them.
+    await controller.addCircleLayer(
+      _markersSource,
+      "ruvia-stop-places",
+      CircleLayerProperties(
+        circleRadius: _byStopPlaceKind(_stopPlaceRadius, _virtualStopPlaceRadius),
+        circleColor: _byStopPlaceKind(stop, surface),
+        circleStrokeColor: _byStopPlaceKind(surface, stop),
+        circleStrokeWidth: _byStopPlaceKind(2, 3),
+      ),
+      filter: _ofMarkerTypes(_stopPlaceTypes),
+      enableInteraction: false,
+    );
+    await controller.addSymbolLayer(
+      _markersSource,
+      "ruvia-stop-place-signs",
+      SymbolLayerProperties(textField: "H", textFont: const [_labelFont], textSize: 12, textColor: onStop, textAllowOverlap: true, textIgnorePlacement: true),
+      filter: _ofMarkerType(RuviaMapMarkerType.stopPlace),
+      enableInteraction: false,
+    );
+    // Hundreds of stop places can crowd a map: where their names would overlap, the map
+    // leaves some out until it is zoomed in.
+    await controller.addSymbolLayer(
+      _markersSource,
+      "ruvia-stop-place-labels",
+      SymbolLayerProperties(
+        textField: [Expressions.get, "label"],
+        textFont: const [_labelFont],
+        textSize: 12,
+        textColor: ink,
+        textHaloColor: surface,
+        textHaloWidth: 2,
+        textAnchor: "left",
+        textOffset: [
+          Expressions.literal,
+          [1.1, 0],
+        ],
+      ),
+      filter: [
+        "all",
+        _ofMarkerTypes(_stopPlaceTypes),
+        const [Expressions.has, "label"],
+      ],
+      enableInteraction: false,
+    );
     await controller.addCircleLayer(
       _markersSource,
       "ruvia-markers",
       CircleLayerProperties(circleRadius: RuviaSize.stop / 2, circleColor: _byMarkerType(green, ink), circleStrokeColor: surface, circleStrokeWidth: 3),
-      filter: _notOfMarkerType(RuviaMapMarkerType.vehicle),
+      filter: _ofMarkerTypes(const [RuviaMapMarkerType.pickUp, RuviaMapMarkerType.dropOff]),
       enableInteraction: false,
     );
     await controller.addCircleLayer(
@@ -281,7 +333,11 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
         textAllowOverlap: true,
         textIgnorePlacement: true,
       ),
-      filter: const [Expressions.has, "label"],
+      filter: [
+        "all",
+        const [Expressions.has, "label"],
+        _ofMarkerTypes(_stopPlaceTypes, matching: false),
+      ],
       enableInteraction: false,
     );
     if (!mounted) return;
@@ -346,9 +402,22 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     type.name,
   ];
 
-  static List<Object> _notOfMarkerType(RuviaMapMarkerType type) => [
-    "!=",
+  static const List<RuviaMapMarkerType> _stopPlaceTypes = [RuviaMapMarkerType.stopPlace, RuviaMapMarkerType.virtualStopPlace];
+
+  /// Whether a marker is one of [types], or with [matching] false, none of them.
+  static List<Object> _ofMarkerTypes(List<RuviaMapMarkerType> types, {bool matching = true}) => [
+    "match",
     ["get", "type"],
-    type.name,
+    [for (final type in types) type.name],
+    matching,
+    !matching,
+  ];
+
+  static List<Object> _byStopPlaceKind(Object stopPlace, Object virtualStopPlace) => [
+    "match",
+    ["get", "type"],
+    RuviaMapMarkerType.virtualStopPlace.name,
+    virtualStopPlace,
+    stopPlace,
   ];
 }
