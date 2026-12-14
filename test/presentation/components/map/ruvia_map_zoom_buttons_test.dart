@@ -1,0 +1,42 @@
+import "package:flutter_test/flutter_test.dart";
+import "package:pointer_interceptor/pointer_interceptor.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dart";
+
+import "../../../helpers/screen_test_harness.dart";
+
+void main() {
+  late List<String> pressed;
+
+  setUp(() => pressed = []);
+
+  Future<void> pump(WidgetTester tester) {
+    return pumpComponent(tester, RuviaMapZoomButtons(onZoomIn: () => pressed.add("in"), onZoomOut: () => pressed.add("out")));
+  }
+
+  testWidgets("zooms in and out, each button named in German", (tester) async {
+    await pump(tester);
+
+    await tester.tap(find.byTooltip("Vergrößern"));
+    await tester.tap(find.byTooltip("Verkleinern"));
+
+    expect(pressed, ["in", "out"]);
+  });
+
+  testWidgets("keeps its clicks from the map below in a browser", (tester) async {
+    RuviaMapZoomButtons.debugRunsOnWeb = true;
+    addTearDown(() => RuviaMapZoomButtons.debugRunsOnWeb = false);
+
+    await pump(tester);
+
+    final shield = find.byType(PointerInterceptor);
+    expect(find.descendant(of: shield, matching: find.byTooltip("Vergrößern")), findsOneWidget);
+    expect(find.descendant(of: shield, matching: find.byTooltip("Verkleinern")), findsOneWidget);
+    expect(tester.widget<PointerInterceptor>(shield).intercepting, isTrue);
+  });
+
+  testWidgets("puts no view of its own under the buttons in an app, where Flutter keeps the clicks from the map", (tester) async {
+    await pump(tester);
+
+    expect(tester.widget<PointerInterceptor>(find.byType(PointerInterceptor)).intercepting, isFalse);
+  });
+}

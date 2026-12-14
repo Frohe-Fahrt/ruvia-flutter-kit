@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.1
+
+- In a browser, a click on a map's zoom buttons or on its (i) and the credit it opens no longer reaches the map below as well. On `RuviaAreaSketchMap` such a click set a point where the button sat. `RuviaMapZoomButtons` and `RuviaMapAttribution` sit on an element of their own (`pointer_interceptor`, Flutter's package for this), so the map gets only the clicks meant for it. In an app nothing changes: Flutter keeps the clicks from the map there already.
+
 ## 0.26.0
 
 Names on the map's areas, for the fare zones of RUVIA Standard 7: a dispatcher sees which zone is which, and while drawing one, the zones beside it with their names and the zone it overlaps in error.

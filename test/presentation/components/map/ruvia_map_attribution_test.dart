@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:pointer_interceptor/pointer_interceptor.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
 
@@ -70,6 +71,18 @@ void main() {
 
     expect(tester.getBottomRight(find.byIcon(Icons.info_outline)), folded);
     expect(tester.getTopRight(find.byKey(const Key("mapAttributionCredits"))).dx, lessThan(tester.getTopLeft(find.byIcon(Icons.info_outline)).dx));
+  });
+
+  testWidgets("keeps its clicks from the map below, folded and open", (tester) async {
+    await pump(tester);
+    final shield = find.byType(PointerInterceptor);
+    expect(find.descendant(of: shield, matching: find.byKey(const Key("mapAttributionButton"))), findsOneWidget);
+    expect(tester.widget<PointerInterceptor>(shield).intercepting, isTrue);
+
+    await open(tester);
+
+    expect(find.descendant(of: shield, matching: find.byKey(const Key("mapAttributionCredits"))), findsOneWidget);
+    expect(find.descendant(of: shield, matching: find.byKey(const Key("mapAttributionButton"))), findsOneWidget);
   });
 
   testWidgets("opens the page of each name", (tester) async {
