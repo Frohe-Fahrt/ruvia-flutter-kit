@@ -23,9 +23,11 @@ import "package:ruvia_kit/presentation/components/map/ruvia_sketch_geojson.dart"
 /// - A click on the middle of a side is [onMidpointTap]; dragging it is [onMidpointTap]
 ///   at the start, then [onVertexMoved] of the new point.
 ///
-/// [guides] show dashed and muted under the sketch, such as an area to trace over;
-/// [problems] show as rings in error. The map frames the sketch and the guides when its
-/// style has loaded, else shows Germany, and moves to [focus] whenever it changes. Its
+/// [guides] show dashed and muted under the sketch, such as an area to trace over or
+/// the areas beside it, each with its label in its middle, a faulty one in error, such
+/// as an area the sketch must not overlap; [problems] show as rings in error. The map
+/// frames the sketch and the guides when its style has loaded, else shows Germany, and
+/// moves to [focus] whenever it changes. Its
 /// style follows the theme as `RuviaAreaMap`'s does. It fills its constraints, and the
 /// mouse wheel zooms it, so it belongs where no page scrolls around it, such as a dialog.
 /// In a browser its credit is folded behind an (i), as on `RuviaAreaMap`.
@@ -69,6 +71,7 @@ class RuviaAreaSketchMap extends StatefulWidget {
 
 class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
   static const String _guidesSource = "ruvia-sketch-guides";
+  static const String _guideLabelsSource = "ruvia-sketch-guide-labels";
   static const String _areasSource = "ruvia-sketch-areas";
   static const String _linesSource = "ruvia-sketch-lines";
   static const String _problemsSource = "ruvia-sketch-problems";
@@ -183,6 +186,7 @@ class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
     final language = Localizations.maybeLocaleOf(context)?.languageCode ?? "de";
 
     await controller.addGeoJsonSource(_guidesSource, areasFeatureCollection(widget.guides));
+    await controller.addGeoJsonSource(_guideLabelsSource, areaLabelsFeatureCollection(widget.guides));
     await controller.addGeoJsonSource(_areasSource, _areas());
     await controller.addGeoJsonSource(_linesSource, _lines());
     await controller.addGeoJsonSource(_problemsSource, pointsFeatureCollection(widget.problems));
@@ -190,13 +194,27 @@ class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
     await controller.addFillLayer(
       _guidesSource,
       "ruvia-sketch-guides-fill",
-      FillLayerProperties(fillColor: muted, fillOpacity: 0.06),
+      FillLayerProperties(fillColor: _byType(muted, error), fillOpacity: _byType(0.06, 0.10)),
       enableInteraction: false,
     );
     await controller.addLineLayer(
       _guidesSource,
       "ruvia-sketch-guides-outline",
-      LineLayerProperties(lineColor: muted, lineWidth: 2, lineDasharray: [3, 2]),
+      LineLayerProperties(lineColor: _byType(muted, error), lineWidth: 2, lineDasharray: [3, 2]),
+      enableInteraction: false,
+    );
+    await controller.addSymbolLayer(
+      _guideLabelsSource,
+      "ruvia-sketch-guide-labels",
+      SymbolLayerProperties(
+        textField: [Expressions.get, "label"],
+        textFont: const [RuviaAreaMap.labelFont],
+        textSize: 13,
+        textColor: muted,
+        textHaloColor: surface,
+        textHaloWidth: 2,
+        textMaxWidth: 8,
+      ),
       enableInteraction: false,
     );
     await controller.addFillLayer(
@@ -291,6 +309,7 @@ class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
   Future<void> _showShapes() async {
     final controller = _controller!;
     await controller.setGeoJsonSource(_guidesSource, areasFeatureCollection(widget.guides));
+    await controller.setGeoJsonSource(_guideLabelsSource, areaLabelsFeatureCollection(widget.guides));
     await controller.setGeoJsonSource(_areasSource, _areas());
     await controller.setGeoJsonSource(_linesSource, _lines());
     await controller.setGeoJsonSource(_problemsSource, pointsFeatureCollection(widget.problems));

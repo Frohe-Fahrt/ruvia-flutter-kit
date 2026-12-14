@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_sketch_geojson.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/testing.dart";
@@ -141,6 +142,38 @@ void main() {
       expect(platform.layers["ruvia-sketch-guides-outline"]!.properties["line-dasharray"], [3, 2]);
       expect(platform.layers["ruvia-sketch-line-faulty"]!.properties["line-dasharray"], [2, 1.5]);
       expect(platform.layers["ruvia-sketch-problems"]!.properties["circle-stroke-color"], "#c8553d");
+    });
+
+    testWidgets("draws the guides muted with their labels, and a faulty guide in error", (tester) async {
+      final beside = RuviaMapArea(geometry: _triangle.toGeometry()!, label: "Hagenow Land");
+      final overlapped = RuviaMapArea(geometry: _triangle.toGeometry()!, label: "Wittenburg", type: RuviaMapAreaType.faulty);
+      final platform = await pumpLoadedMap(tester, sketchMap(_Calls(), guides: [beside, overlapped]));
+
+      expect(platform.sources["ruvia-sketch-guide-labels"], areaLabelsFeatureCollection([beside, overlapped]));
+      expect((platform.sources["ruvia-sketch-guide-labels"]!["features"] as List).map((feature) => feature["properties"]["label"]), [
+        "Hagenow Land",
+        "Wittenburg",
+      ]);
+      final byType = [
+        "match",
+        ["get", "type"],
+        "faulty",
+        "#c8553d",
+        "#4d5a76",
+      ];
+      expect(platform.layers["ruvia-sketch-guides-fill"]!.properties["fill-color"], byType);
+      expect(platform.layers["ruvia-sketch-guides-outline"]!.properties["line-color"], byType);
+      expect(platform.layers["ruvia-sketch-guides-fill"]!.properties["fill-opacity"], [
+        "match",
+        ["get", "type"],
+        "faulty",
+        0.10,
+        0.06,
+      ]);
+      final labels = platform.layers["ruvia-sketch-guide-labels"]!;
+      expect(labels.sourceId, "ruvia-sketch-guide-labels");
+      expect(labels.properties["text-field"], ["get", "label"]);
+      expect(labels.properties["text-color"], "#4d5a76");
     });
 
     testWidgets("lets only the handles take clicks and drags, each kind drawn by its own layer", (tester) async {
@@ -343,6 +376,7 @@ void main() {
         ),
       );
       expect(platform.sources["ruvia-sketch-guides"]!["features"], hasLength(1));
+      expect(platform.sources["ruvia-sketch-guide-labels"]!["features"], isEmpty);
 
       await show(
         sketchMap(
@@ -351,7 +385,19 @@ void main() {
           selected: third,
           faulty: true,
           problems: [_d],
-          guides: [RuviaMapArea(geometry: _triangle.toGeometry()!)],
+          guides: [RuviaMapArea(geometry: _triangle.toGeometry()!, label: "Hagenow Land")],
+        ),
+      );
+      expect(platform.sources["ruvia-sketch-guide-labels"]!["features"], hasLength(1));
+
+      await show(
+        sketchMap(
+          calls,
+          sketch: _triangle,
+          selected: third,
+          faulty: true,
+          problems: [_d],
+          guides: [RuviaMapArea(geometry: _triangle.toGeometry()!, label: "Hagenow Land")],
         ),
       );
       expect(platform.sourceUpdates, isEmpty);

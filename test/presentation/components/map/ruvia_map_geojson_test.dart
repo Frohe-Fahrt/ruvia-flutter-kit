@@ -326,6 +326,242 @@ void main() {
     });
   });
 
+  group("areaLabelsFeatureCollection", () {
+    test("writes each labelled area's label in its middle, and skips areas without a label or a polygon", () {
+      final collection = areaLabelsFeatureCollection([
+        const RuviaMapArea(geometry: _square, label: "Hagenow Stadt"),
+        const RuviaMapArea(geometry: _square),
+        const RuviaMapArea(geometry: {"type": "Polygon", "coordinates": []}, label: "Leer"),
+      ]);
+
+      expect(collection, {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {"label": "Hagenow Stadt"},
+            "geometry": {
+              "type": "Point",
+              "coordinates": [11.5, 53.5],
+            },
+          },
+        ],
+      });
+    });
+  });
+
+  group("labelPosition", () {
+    test("is the centroid of the outer ring where it lies on the polygon, whichever way it winds", () {
+      // The triangle winds clockwise. Its centroid, 53.2333 / 11.4, is neither the middle of
+      // its box, 53.3 / 11.5, nor the middle of its stretch along that latitude, 11.4322.
+      const triangle = {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [11.0, 53.0],
+            [11.2, 53.6],
+            [12.0, 53.1],
+            [11.0, 53.0],
+          ],
+        ],
+      };
+
+      final position = labelPosition(triangle)!;
+
+      expect(position.latitude, closeTo(159.7 / 3, 1e-9));
+      expect(position.longitude, closeTo(11.4, 1e-9));
+    });
+
+    test("takes the largest polygon of a multipolygon, whatever its place, and leaves the holes out", () {
+      const multiPolygon = {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [10.0, 52.0],
+              [10.1, 52.0],
+              [10.1, 52.1],
+              [10.0, 52.1],
+              [10.0, 52.0],
+            ],
+          ],
+          [
+            [
+              [11.0, 53.0],
+              [12.0, 53.0],
+              [12.0, 54.0],
+              [11.0, 54.0],
+              [11.0, 53.0],
+            ],
+            [
+              [11.1, 53.1],
+              [11.4, 53.1],
+              [11.4, 53.4],
+              [11.1, 53.4],
+              [11.1, 53.1],
+            ],
+          ],
+        ],
+      };
+
+      final position = labelPosition(multiPolygon)!;
+
+      expect(position.latitude, closeTo(53.5, 1e-9));
+      expect(position.longitude, closeTo(11.5, 1e-9));
+    });
+
+    test("is in the middle of the widest stretch along the centroid's latitude when the centroid lies in a hole", () {
+      // A zone around a town: the outer ring's centroid, 53.5 / 11.5, lies in the town, a
+      // diamond whose corners lie on that line of latitude, at 11.2 and 11.6. A corner
+      // counts once, so the stretches are 11.0 to 11.2 and 11.6 to 12.0.
+      const ring = {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [11.0, 53.0],
+            [12.0, 53.0],
+            [12.0, 54.0],
+            [11.0, 54.0],
+            [11.0, 53.0],
+          ],
+          [
+            [11.2, 53.5],
+            [11.4, 53.3],
+            [11.6, 53.5],
+            [11.4, 53.7],
+            [11.2, 53.5],
+          ],
+        ],
+      };
+
+      final position = labelPosition(ring)!;
+
+      expect(position.latitude, closeTo(53.5, 1e-9));
+      expect(position.longitude, closeTo(11.8, 1e-9));
+    });
+
+    test("is in the middle of the widest stretch along the centroid's latitude when the centroid lies outside a bent zone", () {
+      // A U whose arms are 11.0 to 11.2 and 11.7 to 12.0 wide: its centroid, 53.4333 / 11.5333,
+      // lies between the arms.
+      const bent = {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [11.0, 53.0],
+            [12.0, 53.0],
+            [12.0, 54.0],
+            [11.7, 54.0],
+            [11.7, 53.2],
+            [11.2, 53.2],
+            [11.2, 54.0],
+            [11.0, 54.0],
+            [11.0, 53.0],
+          ],
+        ],
+      };
+
+      final position = labelPosition(bent)!;
+
+      expect(position.latitude, closeTo(32.06 / 0.6, 1e-9));
+      expect(position.longitude, closeTo(11.85, 1e-9));
+    });
+
+    test("takes the westernmost of equally wide stretches", () {
+      const ring = {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [11.0, 53.0],
+            [12.0, 53.0],
+            [12.0, 54.0],
+            [11.0, 54.0],
+            [11.0, 53.0],
+          ],
+          [
+            [11.25, 53.25],
+            [11.75, 53.25],
+            [11.75, 53.75],
+            [11.25, 53.75],
+            [11.25, 53.25],
+          ],
+        ],
+      };
+
+      final position = labelPosition(ring)!;
+
+      expect(position.latitude, closeTo(53.5, 1e-9));
+      expect(position.longitude, closeTo(11.125, 1e-9));
+    });
+
+    test("is the middle of the box of a ring that encloses nothing", () {
+      const line = {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [11.0, 53.0],
+            [12.0, 54.0],
+            [11.0, 53.0],
+          ],
+        ],
+      };
+
+      expect(labelPosition(line), const LatLng(53.5, 11.5));
+    });
+
+    test("skips a polygon without rings and a ring without positions", () {
+      const multiPolygon = {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [],
+          [
+            [
+              ["a", "b"],
+            ],
+          ],
+          [
+            [
+              [11.0, 53.0],
+              [12.0, 53.0],
+              [12.0, 54.0],
+              [11.0, 54.0],
+              [11.0, 53.0],
+            ],
+          ],
+        ],
+      };
+
+      final position = labelPosition(multiPolygon)!;
+
+      expect(position.latitude, closeTo(53.5, 1e-9));
+      expect(position.longitude, closeTo(11.5, 1e-9));
+    });
+
+    test("is null for a polygon whose rings have no positions", () {
+      expect(
+        labelPosition(const {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              ["a", "b"],
+            ],
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test("is null for a geometry without a polygon", () {
+      expect(
+        labelPosition(const {
+          "type": "Point",
+          "coordinates": [11.0, 53.0],
+        }),
+        isNull,
+      );
+      expect(labelPosition(const {"type": "MultiPolygon", "coordinates": []}), isNull);
+    });
+  });
+
   group("pointsFeatureCollection", () {
     test("puts each point into a Point feature, longitude first", () {
       final collection = pointsFeatureCollection([const RuviaMapPoint(latitude: 53.1, longitude: 12.2)]);
@@ -456,3 +692,16 @@ void main() {
     });
   });
 }
+
+const Map<String, dynamic> _square = {
+  "type": "Polygon",
+  "coordinates": [
+    [
+      [11.0, 53.0],
+      [12.0, 53.0],
+      [12.0, 54.0],
+      [11.0, 54.0],
+      [11.0, 53.0],
+    ],
+  ],
+};

@@ -13,9 +13,10 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dar
 /// A map of OpenFreeMap (Positron, or Fiord in the dark theme), with its names in the
 /// app's language where the map data has them, that draws [areas] as outlines on the
 /// map as it is, with the map around them dimmed (a faulty area as a surface in error,
-/// cutting out nothing), [points] as rings and [markers] as the dots of a trip's pick-up and
-/// drop-off and of vehicles, each with its label to its right, and the signs of stop
-/// places below them, with their names where there is room, and frames all of them
+/// cutting out nothing) and the label of each in its middle, [points] as rings and
+/// [markers] as the dots of a trip's pick-up and drop-off and of vehicles, each with its
+/// label to its right, and the signs of stop places below them, with their names where
+/// there is room, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
 /// only when [frameKey] changes; a single place is framed at street level. With nothing
 /// to frame, or when it [framesShapes] not, it shows [center] at street level, or
@@ -34,6 +35,9 @@ class RuviaAreaMap extends StatefulWidget {
   /// The OpenFreeMap style in the dark theme: navy like the apps, and its names read on
   /// it, where Dark writes them in dark grey on black.
   static const String darkStyle = "https://tiles.openfreemap.org/styles/fiord";
+
+  /// The font of the maps' labels; the glyphs come from the styles' own server, which has it.
+  static const String labelFont = "Noto Sans Bold";
 
   /// Whether the map runs in a browser; tests set it to see the web's map.
   @visibleForTesting
@@ -81,6 +85,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const String _maskSource = "ruvia-areas-mask";
   static const String _areasSource = "ruvia-areas";
   static const String _outlinesSource = "ruvia-area-outlines";
+  static const String _areaLabelsSource = "ruvia-area-labels";
   static const String _pointsSource = "ruvia-points";
   static const String _markersSource = "ruvia-markers";
   static const CameraPosition _germany = CameraPosition(target: LatLng(51.16, 10.45), zoom: 5);
@@ -99,9 +104,6 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const double _labelMaxWidth = RuviaSpacing.space8 * 5;
   static const double _labelCharacterWidth = 7;
   static const double _labelGap = 14;
-
-  /// The font of labels; the glyphs come from the style's own server, which has it.
-  static const String _labelFont = "Noto Sans Bold";
 
   /// The radius of a stop's disc, which holds its H, and of a virtual stop's ring.
   static const double _stopPlaceRadius = 9;
@@ -211,6 +213,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await controller.addGeoJsonSource(_maskSource, maskFeatureCollection(areas));
     await controller.addGeoJsonSource(_areasSource, areasFeatureCollection(areas));
     await controller.addGeoJsonSource(_outlinesSource, outlinesFeatureCollection(areas));
+    await controller.addGeoJsonSource(_areaLabelsSource, areaLabelsFeatureCollection(areas));
     await controller.addGeoJsonSource(_pointsSource, pointsFeatureCollection(points));
     await controller.addGeoJsonSource(_markersSource, markersFeatureCollection(markers));
     // First, so that the outlines, rings and markers show above it.
@@ -241,6 +244,20 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       filter: _ofType(RuviaMapAreaType.faulty),
       enableInteraction: false,
     );
+    await controller.addSymbolLayer(
+      _areaLabelsSource,
+      "ruvia-area-labels",
+      SymbolLayerProperties(
+        textField: [Expressions.get, "label"],
+        textFont: const [RuviaAreaMap.labelFont],
+        textSize: 13,
+        textColor: ink,
+        textHaloColor: surface,
+        textHaloWidth: 2,
+        textMaxWidth: 8,
+      ),
+      enableInteraction: false,
+    );
     await controller.addCircleLayer(
       _pointsSource,
       "ruvia-points",
@@ -263,7 +280,14 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await controller.addSymbolLayer(
       _markersSource,
       "ruvia-stop-place-signs",
-      SymbolLayerProperties(textField: "H", textFont: const [_labelFont], textSize: 12, textColor: onStop, textAllowOverlap: true, textIgnorePlacement: true),
+      SymbolLayerProperties(
+        textField: "H",
+        textFont: const [RuviaAreaMap.labelFont],
+        textSize: 12,
+        textColor: onStop,
+        textAllowOverlap: true,
+        textIgnorePlacement: true,
+      ),
       filter: _ofMarkerType(RuviaMapMarkerType.stopPlace),
       enableInteraction: false,
     );
@@ -274,7 +298,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       "ruvia-stop-place-labels",
       SymbolLayerProperties(
         textField: [Expressions.get, "label"],
-        textFont: const [_labelFont],
+        textFont: const [RuviaAreaMap.labelFont],
         textSize: 12,
         textColor: ink,
         textHaloColor: surface,
@@ -326,7 +350,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       "ruvia-marker-labels",
       SymbolLayerProperties(
         textField: [Expressions.get, "label"],
-        textFont: const [_labelFont],
+        textFont: const [RuviaAreaMap.labelFont],
         textSize: 13,
         textColor: ink,
         textHaloColor: surface,
@@ -362,6 +386,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await controller.setGeoJsonSource(_maskSource, maskFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_areasSource, areasFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_outlinesSource, outlinesFeatureCollection(widget.areas));
+    await controller.setGeoJsonSource(_areaLabelsSource, areaLabelsFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_pointsSource, pointsFeatureCollection(widget.points));
     await controller.setGeoJsonSource(_markersSource, markersFeatureCollection(widget.markers));
     if (frame || !_framed) await _frame(controller);

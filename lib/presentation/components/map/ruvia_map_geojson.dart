@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:clipper2/clipper2.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
@@ -69,6 +71,47 @@ Map<String, dynamic> maskFeatureCollection(List<RuviaMapArea> areas) {
         },
     ],
   };
+}
+
+/// The labels of [areas] as one GeoJSON FeatureCollection of Points, each with its text
+/// in the property `label`: one for each area with a label, in the middle of its largest
+/// polygon. An area without a polygon has nowhere to write it.
+Map<String, dynamic> areaLabelsFeatureCollection(List<RuviaMapArea> areas) {
+  return {
+    "type": "FeatureCollection",
+    "features": [
+      for (final area in areas)
+        if ((area.label, labelPosition(area.geometry)) case (final label?, final position?))
+          {
+            "type": "Feature",
+            "properties": {"label": label},
+            "geometry": {
+              "type": "Point",
+              "coordinates": [position.longitude, position.latitude],
+            },
+          },
+    ],
+  };
+}
+
+/// Where to write the name of an area of [geometry], in its largest polygon: at the
+/// centroid of the outer ring where that lies on the polygon, else in the middle of the
+/// polygon's widest stretch along the centroid's line of latitude, the westernmost of
+/// equals, such as for a zone that rings a town, whose centroid lies in the town; at the
+/// middle of the outer ring's box when the ring encloses nothing; null for a geometry
+/// without a polygon.
+LatLng? labelPosition(Map<String, dynamic> geometry) {
+  final polygons = [
+    for (final polygon in _polygons(geometry))
+      if (polygon.isNotEmpty) [for (final ring in polygon) _positions(ring).toList()],
+  ].where((rings) => rings.first.isNotEmpty);
+  if (polygons.isEmpty) return null;
+
+  final largest = polygons.reduce((largest, rings) => _signedArea(rings.first).abs() > _signedArea(largest.first).abs() ? rings : largest);
+  final centroid = _centroid(largest.first);
+  if (centroid == null) return _boxMiddle(largest.first);
+  if (_inside(centroid, largest)) return centroid;
+  return _widestMiddle(centroid, largest);
 }
 
 /// The [points] as one GeoJSON FeatureCollection of Points.
@@ -144,6 +187,77 @@ Iterable<LatLng> _positions(Object? coordinates) sync* {
   for (final nested in coordinates) {
     yield* _positions(nested);
   }
+}
+
+// Twice the area a ring encloses, by the shoelace formula, in square degrees: the sign
+// says which way it winds.
+double _signedArea(List<LatLng> ring) {
+  var twice = 0.0;
+  for (var index = 0; index < ring.length; index++) {
+    final current = ring[index];
+    final next = ring[(index + 1) % ring.length];
+    twice += current.longitude * next.latitude - next.longitude * current.latitude;
+  }
+  return twice;
+}
+
+// The centroid of the surface a ring encloses, or null when it encloses none.
+LatLng? _centroid(List<LatLng> ring) {
+  final twiceArea = _signedArea(ring);
+  if (twiceArea == 0) return null;
+
+  var longitude = 0.0;
+  var latitude = 0.0;
+  for (var index = 0; index < ring.length; index++) {
+    final current = ring[index];
+    final next = ring[(index + 1) % ring.length];
+    final cross = current.longitude * next.latitude - next.longitude * current.latitude;
+    longitude += (current.longitude + next.longitude) * cross;
+    latitude += (current.latitude + next.latitude) * cross;
+  }
+  return LatLng(latitude / (3 * twiceArea), longitude / (3 * twiceArea));
+}
+
+// Whether [point] lies on the surface of a polygon's [rings] by the even-odd rule: the
+// outer ring takes it in, a hole leaves it out.
+bool _inside(LatLng point, List<List<LatLng>> rings) {
+  var inside = false;
+  for (final ring in rings) {
+    for (var index = 0; index < ring.length; index++) {
+      if (_crossing(ring[index], ring[(index + 1) % ring.length], point.latitude) case final longitude? when point.longitude < longitude) {
+        inside = !inside;
+      }
+    }
+  }
+  return inside;
+}
+
+// The middle of the widest stretch of a polygon's [rings] along the line of latitude
+// through [point]: the line enters and leaves the surface by turns, holes included.
+LatLng _widestMiddle(LatLng point, List<List<LatLng>> rings) {
+  final crossings = [
+    for (final ring in rings)
+      for (var index = 0; index < ring.length; index++) ?_crossing(ring[index], ring[(index + 1) % ring.length], point.latitude),
+  ]..sort();
+  var widest = (point.longitude, point.longitude);
+  for (var index = 0; index + 1 < crossings.length; index += 2) {
+    if (crossings[index + 1] - crossings[index] > widest.$2 - widest.$1) widest = (crossings[index], crossings[index + 1]);
+  }
+  return LatLng(point.latitude, (widest.$1 + widest.$2) / 2);
+}
+
+// The longitude where the side from [from] to [to] crosses the line of [latitude], or
+// null where it does not: a side counts its southern end and not its northern one, so
+// a line through a corner crosses once.
+double? _crossing(LatLng from, LatLng to, double latitude) {
+  if ((from.latitude > latitude) == (to.latitude > latitude)) return null;
+  return from.longitude + (latitude - from.latitude) * (to.longitude - from.longitude) / (to.latitude - from.latitude);
+}
+
+LatLng _boxMiddle(List<LatLng> ring) {
+  final latitudes = ring.map((position) => position.latitude);
+  final longitudes = ring.map((position) => position.longitude);
+  return LatLng((latitudes.reduce(min) + latitudes.reduce(max)) / 2, (longitudes.reduce(min) + longitudes.reduce(max)) / 2);
 }
 
 // The rings of a Polygon or MultiPolygon; anything that is not a list is skipped.

@@ -9,7 +9,7 @@ The shared Flutter package of the RUVIA apps: the design system, the GraphQL cli
 | GraphQL client | `GraphqlService`: the access token on every request, the session refreshed before it expires, typed errors (`RuviaApiError`, one class per error code the API answers with). |
 | Repos | `AuthRepo` (sign-in code, sign-in, sign-in with a username and a password, sign-out) and `ViewerRepo` (`me`: the signed-in `User` with their roles and, for a driver who signs in with a password, their username and maybe no email; a `Role` is platform admin, dispatcher or driver, and a passenger has none). |
 | Sign-in | The core cubit `ViewerCubit`, the screen cubits `LoginCubit` and `OneTimePasswordCubit`, and the `LoginScreen` and `OneTimePasswordScreen`; the session kept in secure storage. |
-| Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty), places to point at (`RuviaMapPoint`) and a trip's pick-up and drop-off or vehicles (`RuviaMapMarker`), each with an optional label such as a plate. |
+| Area map | `RuviaAreaMap`: OpenFreeMap through MapLibre, with service areas as outlined surfaces (`RuviaMapArea`, in order or faulty, each with an optional name in its middle), places to point at (`RuviaMapPoint`) and a trip's pick-up and drop-off or vehicles (`RuviaMapMarker`), each with an optional label such as a plate. |
 | Address field | `RuviaAddressField`: finds a `RuviaPlace` as the user types its address, or on `RuviaPlacePicker`, a map with a pin; both ask the app's `RuviaAddressSearch`. |
 | Time and day fields | `RuviaTimeField` and `RuviaDateField`: on a phone a field that opens `RuviaWheelSheet`, wheels in a bottom sheet; at a desk a time typed and a day in Material's calendar dialog, with buttons for today, tomorrow and the day after. `package:ruvia_kit/testing.dart` sets them in an app's tests. |
 | App frame | `RuviaAppShell`: the parts of a signed-in app and the navigation between them, at the bottom on a phone and on top in a wider window. `RuviaPage`: a page inside it, with its main action pinned to the bottom on a phone. |
@@ -136,7 +136,8 @@ SizedBox(
 );
 ```
 
-- An area's `geometry` is a GeoJSON Polygon or MultiPolygon in WGS 84, as the API gives it. A regular area is a surface in primary with a solid outline; a faulty one is in error with a dashed outline; a point is a ring in error. A pick-up is a green dot, a drop-off an ink dot with a light centre, both ringed in the surface colour.
+- An area's `geometry` is a GeoJSON Polygon or MultiPolygon in WGS 84, as the API gives it. A regular area is a surface in primary with a solid outline; a faulty one is in error with a dashed outline; a point is a ring in error.
+- An area's `label`, such as a fare zone's name, is written in ink on a halo of the surface in the area's largest polygon: at the centroid of its outer ring where that lies on the polygon, else in the middle of the polygon's widest stretch along that line of latitude, such as for a zone that rings a town. Names that would overlap stay hidden until the map is zoomed in. A pick-up is a green dot, a drop-off an ink dot with a light centre, both ringed in the surface colour.
 - The outlines are drawn from the rings themselves, so a polygon that crosses itself into no area at all, which MapLibre would drop as a surface, still shows.
 - On iOS the map needs iOS 15.5 (`platform :ios, '15.5'` in the app's Podfile, and the same deployment target in Xcode). On the web it is maplibre-gl-js, which the plugin loads from unpkg.com, and the tiles come from tiles.openfreemap.org: a Content-Security-Policy must allow both.
 - Widget tests have no native map: `addTearDown(useMapPlaceholder())` from `package:ruvia_kit/testing.dart` makes every map an empty box.
@@ -164,7 +165,7 @@ RuviaAreaSketchMap(
 
 - A click off the handles is `onMapTap`; a click on a point is `onVertexTap`. Dragging a point reports `onVertexMoved` at every step. The middle of a side is `onMidpointTap` when clicked; dragged, it is `onMidpointTap` at the start and then `onVertexMoved` of the new point.
 - The first point of the line being drawn is mint and larger, as a click on it closes the line; the selected point is filled. While a line is drawn, a dashed line runs from its last point to the mouse.
-- `guides` show dashed and muted under the sketch, `problems` as rings in error, and `faulty` draws the sketch in error. The map frames the sketch and the guides when its style has loaded, else goes to `focus` or shows Germany, and flies to `focus` whenever it changes.
+- `guides` show dashed and muted under the sketch, each with its `label` in its middle, muted too; a guide of type `faulty`, such as an area the sketch must not overlap, shows in error. `problems` show as rings in error, and `faulty` draws the sketch in error. The map frames the sketch and the guides when its style has loaded, else goes to `focus` or shows Germany, and flies to `focus` whenever it changes.
 - It fills its constraints and the mouse wheel zooms it, so it belongs where no page scrolls around it, such as a dialog. A double click sets two points rather than zooming. Feature drags work with a mouse and a finger in the browser.
 
 ## The address field

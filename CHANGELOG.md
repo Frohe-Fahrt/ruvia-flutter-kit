@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.26.0
+
+Names on the map's areas, for the fare zones of RUVIA Standard 7: a dispatcher sees which zone is which, and while drawing one, the zones beside it with their names and the zone it overlaps in error.
+
+- `RuviaMapArea.label`: a short name `RuviaAreaMap` writes in the middle of the area, in ink on a halo of the surface, above the outlines; names that would overlap are left out until the map is zoomed in. `RuviaAreaSketchMap` writes its guides' labels muted.
+- `RuviaAreaSketchMap` draws a guide of type `faulty` in error, filled and dashed, such as an area the sketch must not overlap; regular guides stay muted.
+- `areaLabelsFeatureCollection(areas)` and `labelPosition(geometry)`: the label sits in the area's largest polygon, at the centroid of its outer ring where that lies on the polygon, else in the middle of the polygon's widest stretch along the centroid's line of latitude, such as for a zone that rings a town or a bent one; at the middle of the ring's box when it encloses nothing.
+- Nothing is removed; an area without a label looks as before.
+
 ## 0.25.1
 
 - `RuviaAreaMap` frames labelled markers with room for their longest label on the right, about 7 px a character, from the room of a plate such as LUP-RB 101 up to 160 px. A stop place's name at the right edge of the frame no longer runs off the map.
