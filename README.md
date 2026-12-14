@@ -166,7 +166,7 @@ RuviaAreaSketchMap(
 - A click off the handles is `onMapTap`; a click on a point is `onVertexTap`. Dragging a point reports `onVertexMoved` at every step. The middle of a side is `onMidpointTap` when clicked; dragged, it is `onMidpointTap` at the start and then `onVertexMoved` of the new point.
 - The first point of the line being drawn is mint and larger, as a click on it closes the line; the selected point is filled. While a line is drawn, a dashed line runs from its last point to the mouse.
 - `guides` show dashed and muted under the sketch, each with its `label` in its middle, muted too; a guide of type `faulty`, such as an area the sketch must not overlap, shows in error. `problems` show as rings in error, and `faulty` draws the sketch in error. The map frames the sketch and the guides when its style has loaded, else goes to `focus` or shows Germany, and flies to `focus` whenever it changes.
-- It fills its constraints and the mouse wheel zooms it, so it belongs where no page scrolls around it, such as a dialog. A double click sets two points rather than zooming. Feature drags work with a mouse and a finger in the browser.
+- It fills its constraints and the mouse wheel zooms it, so it belongs where no page scrolls around it, such as a dialog. A double click sets two points rather than zooming. Feature drags work with a mouse and a finger in the browser. A click on the zoom buttons or the (i) and its credit sets no point: in a browser these overlays keep their clicks from the map below.
 
 ## The address field
 
