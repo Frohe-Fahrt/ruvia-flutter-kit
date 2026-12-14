@@ -163,6 +163,13 @@ void main() {
       ];
       expect(platform.layers["ruvia-sketch-guides-fill"]!.properties["fill-color"], byType);
       expect(platform.layers["ruvia-sketch-guides-outline"]!.properties["line-color"], byType);
+      expect(platform.layers["ruvia-sketch-guides-fill"]!.properties["fill-opacity"], [
+        "match",
+        ["get", "type"],
+        "faulty",
+        0.10,
+        0.06,
+      ]);
       final labels = platform.layers["ruvia-sketch-guide-labels"]!;
       expect(labels.sourceId, "ruvia-sketch-guide-labels");
       expect(labels.properties["text-field"], ["get", "label"]);
