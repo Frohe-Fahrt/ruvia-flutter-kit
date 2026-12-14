@@ -326,6 +326,158 @@ void main() {
     });
   });
 
+  group("areaLabelsFeatureCollection", () {
+    test("writes each labelled area's label in its middle, and skips areas without a label or a polygon", () {
+      final collection = areaLabelsFeatureCollection([
+        const RuviaMapArea(geometry: _square, label: "Hagenow Stadt"),
+        const RuviaMapArea(geometry: _square),
+        const RuviaMapArea(geometry: {"type": "Polygon", "coordinates": []}, label: "Leer"),
+      ]);
+
+      expect(collection, {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {"label": "Hagenow Stadt"},
+            "geometry": {
+              "type": "Point",
+              "coordinates": [11.5, 53.5],
+            },
+          },
+        ],
+      });
+    });
+  });
+
+  group("labelPosition", () {
+    test("is the centroid of the outer ring, whichever way it winds, not the middle of its box", () {
+      // A triangle's centroid lies a third of the way up, its box's middle half way.
+      const triangle = {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [11.0, 53.0],
+            [11.0, 53.3],
+            [12.0, 53.0],
+            [11.0, 53.0],
+          ],
+        ],
+      };
+
+      final position = labelPosition(triangle)!;
+
+      expect(position.latitude, closeTo(53.1, 1e-9));
+      expect(position.longitude, closeTo(11.0 + 1 / 3, 1e-9));
+    });
+
+    test("takes the largest polygon of a multipolygon, whatever its place, and leaves the holes out", () {
+      const multiPolygon = {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [10.0, 52.0],
+              [10.1, 52.0],
+              [10.1, 52.1],
+              [10.0, 52.1],
+              [10.0, 52.0],
+            ],
+          ],
+          [
+            [
+              [11.0, 53.0],
+              [12.0, 53.0],
+              [12.0, 54.0],
+              [11.0, 54.0],
+              [11.0, 53.0],
+            ],
+            [
+              [11.1, 53.1],
+              [11.4, 53.1],
+              [11.4, 53.4],
+              [11.1, 53.4],
+              [11.1, 53.1],
+            ],
+          ],
+        ],
+      };
+
+      final position = labelPosition(multiPolygon)!;
+
+      expect(position.latitude, closeTo(53.5, 1e-9));
+      expect(position.longitude, closeTo(11.5, 1e-9));
+    });
+
+    test("is the middle of the box of a ring that encloses nothing", () {
+      const line = {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [11.0, 53.0],
+            [12.0, 54.0],
+            [11.0, 53.0],
+          ],
+        ],
+      };
+
+      expect(labelPosition(line), const LatLng(53.5, 11.5));
+    });
+
+    test("skips a polygon without rings and a ring without positions", () {
+      const multiPolygon = {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [],
+          [
+            [
+              ["a", "b"],
+            ],
+          ],
+          [
+            [
+              [11.0, 53.0],
+              [12.0, 53.0],
+              [12.0, 54.0],
+              [11.0, 54.0],
+              [11.0, 53.0],
+            ],
+          ],
+        ],
+      };
+
+      final position = labelPosition(multiPolygon)!;
+
+      expect(position.latitude, closeTo(53.5, 1e-9));
+      expect(position.longitude, closeTo(11.5, 1e-9));
+    });
+
+    test("is null for a polygon whose rings have no positions", () {
+      expect(
+        labelPosition(const {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              ["a", "b"],
+            ],
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test("is null for a geometry without a polygon", () {
+      expect(
+        labelPosition(const {
+          "type": "Point",
+          "coordinates": [11.0, 53.0],
+        }),
+        isNull,
+      );
+      expect(labelPosition(const {"type": "MultiPolygon", "coordinates": []}), isNull);
+    });
+  });
+
   group("pointsFeatureCollection", () {
     test("puts each point into a Point feature, longitude first", () {
       final collection = pointsFeatureCollection([const RuviaMapPoint(latitude: 53.1, longitude: 12.2)]);
@@ -456,3 +608,16 @@ void main() {
     });
   });
 }
+
+const Map<String, dynamic> _square = {
+  "type": "Polygon",
+  "coordinates": [
+    [
+      [11.0, 53.0],
+      [12.0, 53.0],
+      [12.0, 54.0],
+      [11.0, 54.0],
+      [11.0, 53.0],
+    ],
+  ],
+};

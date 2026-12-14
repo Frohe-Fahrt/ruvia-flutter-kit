@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:clipper2/clipper2.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
@@ -69,6 +71,41 @@ Map<String, dynamic> maskFeatureCollection(List<RuviaMapArea> areas) {
         },
     ],
   };
+}
+
+/// The labels of [areas] as one GeoJSON FeatureCollection of Points, each with its text
+/// in the property `label`: one for each area with a label, in the middle of its largest
+/// polygon. An area without a polygon has nowhere to write it.
+Map<String, dynamic> areaLabelsFeatureCollection(List<RuviaMapArea> areas) {
+  return {
+    "type": "FeatureCollection",
+    "features": [
+      for (final area in areas)
+        if ((area.label, labelPosition(area.geometry)) case (final label?, final position?))
+          {
+            "type": "Feature",
+            "properties": {"label": label},
+            "geometry": {
+              "type": "Point",
+              "coordinates": [position.longitude, position.latitude],
+            },
+          },
+    ],
+  };
+}
+
+/// Where to write the name of an area of [geometry]: the centroid of the outer ring of
+/// its largest polygon, or the middle of that ring's box when the ring encloses nothing;
+/// null for a geometry without a polygon.
+LatLng? labelPosition(Map<String, dynamic> geometry) {
+  final rings = [
+    for (final polygon in _polygons(geometry))
+      if (polygon.isNotEmpty) _positions(polygon.first).toList(),
+  ].where((ring) => ring.isNotEmpty);
+  if (rings.isEmpty) return null;
+
+  final largest = rings.reduce((largest, ring) => _signedArea(ring).abs() > _signedArea(largest).abs() ? ring : largest);
+  return _centroid(largest) ?? _boxMiddle(largest);
 }
 
 /// The [points] as one GeoJSON FeatureCollection of Points.
@@ -144,6 +181,41 @@ Iterable<LatLng> _positions(Object? coordinates) sync* {
   for (final nested in coordinates) {
     yield* _positions(nested);
   }
+}
+
+// Twice the area a ring encloses, by the shoelace formula, in square degrees: the sign
+// says which way it winds.
+double _signedArea(List<LatLng> ring) {
+  var twice = 0.0;
+  for (var index = 0; index < ring.length; index++) {
+    final current = ring[index];
+    final next = ring[(index + 1) % ring.length];
+    twice += current.longitude * next.latitude - next.longitude * current.latitude;
+  }
+  return twice;
+}
+
+// The centroid of the surface a ring encloses, or null when it encloses none.
+LatLng? _centroid(List<LatLng> ring) {
+  final twiceArea = _signedArea(ring);
+  if (twiceArea == 0) return null;
+
+  var longitude = 0.0;
+  var latitude = 0.0;
+  for (var index = 0; index < ring.length; index++) {
+    final current = ring[index];
+    final next = ring[(index + 1) % ring.length];
+    final cross = current.longitude * next.latitude - next.longitude * current.latitude;
+    longitude += (current.longitude + next.longitude) * cross;
+    latitude += (current.latitude + next.latitude) * cross;
+  }
+  return LatLng(latitude / (3 * twiceArea), longitude / (3 * twiceArea));
+}
+
+LatLng _boxMiddle(List<LatLng> ring) {
+  final latitudes = ring.map((position) => position.latitude);
+  final longitudes = ring.map((position) => position.longitude);
+  return LatLng((latitudes.reduce(min) + latitudes.reduce(max)) / 2, (longitudes.reduce(min) + longitudes.reduce(max)) / 2);
 }
 
 // The rings of a Polygon or MultiPolygon; anything that is not a list is skipped.

@@ -170,7 +170,11 @@ void main() {
     testWidgets("dims the map around the areas, outlines their rings, fills only a faulty area and draws the points as rings", (tester) async {
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(areas: [parchim, bowTie], points: [crossing]));
 
-      expect(platform.sources.keys, unorderedEquals(["ruvia-areas-mask", "ruvia-areas", "ruvia-area-outlines", "ruvia-points", "ruvia-markers"]));
+      expect(
+        platform.sources.keys,
+        unorderedEquals(["ruvia-areas-mask", "ruvia-areas", "ruvia-area-outlines", "ruvia-area-labels", "ruvia-points", "ruvia-markers"]),
+      );
+      expect(platform.sources["ruvia-area-labels"]!["features"], isEmpty);
       expect(platform.sources["ruvia-markers"]!["features"], isEmpty);
       expect(platform.sources["ruvia-areas-mask"], maskFeatureCollection([parchim, bowTie]));
       expect(platform.sources["ruvia-areas-mask"]!["features"], hasLength(1));
@@ -204,6 +208,45 @@ void main() {
       expect(platform.layers["ruvia-areas-faulty-outline"]!.properties["line-dasharray"], [2, 1.5]);
       expect(platform.layers["ruvia-points"]!.sourceId, "ruvia-points");
       expect(platform.layers["ruvia-points"]!.properties["circle-stroke-color"], "#c8553d");
+    });
+
+    testWidgets("writes each area's label in its middle, in ink on a halo of the surface, above the outlines", (tester) async {
+      const zone = RuviaMapArea(geometry: {"type": "Polygon", "coordinates": []}, label: "Leer");
+      final labelled = RuviaMapArea(geometry: parchim.geometry, label: "Parchim");
+      final platform = await pumpLoadedMap(tester, RuviaAreaMap(areas: [labelled, bowTie, zone]));
+
+      expect(platform.sources["ruvia-area-labels"], areaLabelsFeatureCollection([labelled, bowTie, zone]));
+      expect((platform.sources["ruvia-area-labels"]!["features"] as List).map((feature) => feature["properties"]["label"]), ["Parchim"]);
+      final labels = platform.layers["ruvia-area-labels"]!;
+      expect(labels.sourceId, "ruvia-area-labels");
+      expect(labels.properties["text-field"], ["get", "label"]);
+      expect(labels.properties["text-font"], ["Noto Sans Bold"]);
+      expect(labels.properties["text-color"], "#1d2b4f");
+      expect(labels.properties["text-halo-color"], "#f9fafc");
+      final layerIds = platform.layers.keys.toList();
+      expect(layerIds.indexOf("ruvia-area-labels"), greaterThan(layerIds.indexOf("ruvia-areas-faulty-outline")));
+      expect(layerIds.indexOf("ruvia-area-labels"), lessThan(layerIds.indexOf("ruvia-points")));
+    });
+
+    testWidgets("writes a new label when an area's label changes", (tester) async {
+      final platform = await pumpLoadedMap(
+        tester,
+        RuviaAreaMap(
+          areas: [RuviaMapArea(geometry: parchim.geometry, label: "Parchim")],
+        ),
+      );
+
+      await pumpComponent(
+        tester,
+        sized(
+          RuviaAreaMap(
+            areas: [RuviaMapArea(geometry: parchim.geometry, label: "Parchim Stadt")],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect((platform.sources["ruvia-area-labels"]!["features"] as List).map((feature) => feature["properties"]["label"]), ["Parchim Stadt"]);
     });
 
     testWidgets("writes the names on the base map in the app's language, where the style has them", (tester) async {

@@ -17,10 +17,13 @@ class RuviaMapArea extends Equatable {
   final Map<String, dynamic> geometry;
   final RuviaMapAreaType type;
 
-  const RuviaMapArea({required this.geometry, this.type = RuviaMapAreaType.regular});
+  /// A short name the map writes in the middle of the area, such as a fare zone's.
+  final String? label;
+
+  const RuviaMapArea({required this.geometry, this.type = RuviaMapAreaType.regular, this.label});
 
   @override
-  List<Object?> get props => [geometry, type];
+  List<Object?> get props => [geometry, type, label];
 }
 
 /// A place to point at on a `RuviaAreaMap`, such as where a polygon crosses itself:

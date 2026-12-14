@@ -13,7 +13,7 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dar
 /// A map of OpenFreeMap (Positron, or Fiord in the dark theme), with its names in the
 /// app's language where the map data has them, that draws [areas] as outlines on the
 /// map as it is, with the map around them dimmed (a faulty area as a surface in error,
-/// cutting out nothing), [points] as rings and [markers] as the dots of a trip's pick-up and
+/// cutting out nothing) and the label of each in its middle, [points] as rings and [markers] as the dots of a trip's pick-up and
 /// drop-off and of vehicles, each with its label to its right, and the signs of stop
 /// places below them, with their names where there is room, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
@@ -81,6 +81,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const String _maskSource = "ruvia-areas-mask";
   static const String _areasSource = "ruvia-areas";
   static const String _outlinesSource = "ruvia-area-outlines";
+  static const String _areaLabelsSource = "ruvia-area-labels";
   static const String _pointsSource = "ruvia-points";
   static const String _markersSource = "ruvia-markers";
   static const CameraPosition _germany = CameraPosition(target: LatLng(51.16, 10.45), zoom: 5);
@@ -211,6 +212,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await controller.addGeoJsonSource(_maskSource, maskFeatureCollection(areas));
     await controller.addGeoJsonSource(_areasSource, areasFeatureCollection(areas));
     await controller.addGeoJsonSource(_outlinesSource, outlinesFeatureCollection(areas));
+    await controller.addGeoJsonSource(_areaLabelsSource, areaLabelsFeatureCollection(areas));
     await controller.addGeoJsonSource(_pointsSource, pointsFeatureCollection(points));
     await controller.addGeoJsonSource(_markersSource, markersFeatureCollection(markers));
     // First, so that the outlines, rings and markers show above it.
@@ -239,6 +241,20 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       "ruvia-areas-faulty-outline",
       LineLayerProperties(lineColor: error, lineWidth: 2, lineDasharray: [2, 1.5]),
       filter: _ofType(RuviaMapAreaType.faulty),
+      enableInteraction: false,
+    );
+    await controller.addSymbolLayer(
+      _areaLabelsSource,
+      "ruvia-area-labels",
+      SymbolLayerProperties(
+        textField: [Expressions.get, "label"],
+        textFont: const [_labelFont],
+        textSize: 13,
+        textColor: ink,
+        textHaloColor: surface,
+        textHaloWidth: 2,
+        textMaxWidth: 8,
+      ),
       enableInteraction: false,
     );
     await controller.addCircleLayer(
@@ -362,6 +378,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await controller.setGeoJsonSource(_maskSource, maskFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_areasSource, areasFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_outlinesSource, outlinesFeatureCollection(widget.areas));
+    await controller.setGeoJsonSource(_areaLabelsSource, areaLabelsFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_pointsSource, pointsFeatureCollection(widget.points));
     await controller.setGeoJsonSource(_markersSource, markersFeatureCollection(widget.markers));
     if (frame || !_framed) await _frame(controller);

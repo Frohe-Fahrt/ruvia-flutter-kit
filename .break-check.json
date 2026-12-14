@@ -1,0 +1,22 @@
+{
+  "profiles": {
+    "flutter": {
+      "command": [
+        "flutter",
+        "test",
+        "--reporter",
+        "expanded",
+        "{files}"
+      ],
+      "failing_test": "^\\d+:\\d+ \\+\\d+(?: ~\\d+)? -\\d+: (?:\\S+_test\\.dart: )?(.+?) \\[E\\]$",
+      "compile_error": "(?m)^\\S+\\.dart:\\d+:\\d+: Error: ",
+      "timeout": 600,
+      "watched": [
+        "lib/logic",
+        "lib/presentation",
+        "lib/config"
+      ],
+      "noise": "\\A\\s*(?://.*|import\\s.*;|[\\]\\)\\};,.]*)\\s*\\z"
+    }
+  }
+}
