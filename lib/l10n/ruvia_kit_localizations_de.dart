@@ -10,6 +10,38 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
   RuviaKitLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get announcementKindInformation => 'Information';
+
+  @override
+  String get announcementKindDisruption => 'Einschränkung';
+
+  @override
+  String get announcementKindUndefined => 'Hinweis';
+
+  @override
+  String announcementUntil(DateTime day, DateTime time) {
+    final intl.DateFormat dayDateFormat = intl.DateFormat.Md(localeName);
+    final String dayString = dayDateFormat.format(day);
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return 'Bis $dayString, $timeString Uhr';
+  }
+
+  @override
+  String announcementServicesUntil(String services, DateTime day, DateTime time) {
+    final intl.DateFormat dayDateFormat = intl.DateFormat.Md(localeName);
+    final String dayString = dayDateFormat.format(day);
+    final intl.DateFormat timeDateFormat = intl.DateFormat.Hm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return '$services · bis $dayString, $timeString Uhr';
+  }
+
+  @override
+  String get announcementDismiss => 'Hinweis ausblenden';
+
+  @override
   String get signInEmailTitle => 'Anmelden';
 
   @override

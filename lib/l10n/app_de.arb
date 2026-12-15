@@ -1,5 +1,11 @@
 {
   "@@locale": "de",
+  "announcementKindInformation": "Information",
+  "announcementKindDisruption": "Einschränkung",
+  "announcementKindUndefined": "Hinweis",
+  "announcementUntil": "Bis {day}, {time} Uhr",
+  "announcementServicesUntil": "{services} · bis {day}, {time} Uhr",
+  "announcementDismiss": "Hinweis ausblenden",
   "signInEmailTitle": "Anmelden",
   "signInEmailIntro": "Geben Sie Ihre E-Mail-Adresse ein. Wir schicken Ihnen einen Code zum Anmelden.",
   "signInEmailLabel": "E-Mail-Adresse",

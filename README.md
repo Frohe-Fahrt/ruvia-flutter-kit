@@ -13,6 +13,7 @@ The shared Flutter package of the RUVIA apps: the design system, the GraphQL cli
 | Address field | `RuviaAddressField`: finds a `RuviaPlace` as the user types its address, or on `RuviaPlacePicker`, a map with a pin; both ask the app's `RuviaAddressSearch`. |
 | Time and day fields | `RuviaTimeField` and `RuviaDateField`: on a phone a field that opens `RuviaWheelSheet`, wheels in a bottom sheet; at a desk a time typed and a day in Material's calendar dialog, with buttons for today, tomorrow and the day after. `package:ruvia_kit/testing.dart` sets them in an app's tests. |
 | App frame | `RuviaAppShell`: the parts of a signed-in app and the navigation between them, at the bottom on a phone and on top in a wider window. `RuviaPage`: a page inside it, with its main action pinned to the bottom on a phone. |
+| Announcements | `RuviaAnnouncementBanner`: a notice of the control centre as passengers see it, a restriction on gold with a warning sign and anything else on grey with an i, with the services it names and until when it shows, and a button to hide it when the app passes one; `AnnouncementKind`, its kind as the API sends it. |
 | Copy | `RuviaKitLocalizations`, English and German. |
 
 The kit follows the apps' Flutter conventions (`flutter-conventions-guide`), with fahrtenfinder_dashboard as the template: three cubit tiers, `mainCommon`, `Constants`, go_router. The kit has no app of its own, so its screen cubits take the app's `MainCubit` through the interface `RuviaMainCubit`, and its screens hand navigation back to the app through callbacks.

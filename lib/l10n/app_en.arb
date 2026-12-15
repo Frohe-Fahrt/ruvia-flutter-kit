@@ -1,5 +1,23 @@
 {
   "@@locale": "en",
+  "announcementKindInformation": "Information",
+  "@announcementKindInformation": { "description": "AnnouncementKind: news, such as a new stop" },
+  "announcementKindDisruption": "Restriction",
+  "@announcementKindDisruption": { "description": "AnnouncementKind: a restriction of the service, such as icy roads" },
+  "announcementKindUndefined": "Notice",
+  "@announcementKindUndefined": { "description": "AnnouncementKind: a kind this app does not know yet" },
+  "announcementUntil": "Until {day}, {time}",
+  "@announcementUntil": {
+    "description": "RuviaAnnouncementBanner: until when an announcement about every service shows",
+    "placeholders": { "day": { "type": "DateTime", "format": "Md" }, "time": { "type": "DateTime", "format": "Hm" } }
+  },
+  "announcementServicesUntil": "{services} · until {day}, {time}",
+  "@announcementServicesUntil": {
+    "description": "RuviaAnnouncementBanner: the services an announcement is about, and until when it shows",
+    "placeholders": { "services": { "type": "String" }, "day": { "type": "DateTime", "format": "Md" }, "time": { "type": "DateTime", "format": "Hm" } }
+  },
+  "announcementDismiss": "Hide notice",
+  "@announcementDismiss": { "description": "RuviaAnnouncementBanner: button that hides the announcement" },
   "signInEmailTitle": "Sign in",
   "@signInEmailTitle": { "description": "LoginScreen: title" },
   "signInEmailIntro": "Enter your email address and we will send you a code to sign in.",
