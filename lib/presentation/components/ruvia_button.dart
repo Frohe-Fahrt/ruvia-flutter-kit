@@ -3,7 +3,7 @@ import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/presentation/components/spinner.dart";
 
-enum RuviaButtonType { primary, secondary, ghost, danger }
+enum RuviaButtonType { primary, secondary, ghost, danger, emergency }
 
 /// A button labelled with a short verb. One primary button per view; in the apps it
 /// spans the width at the bottom, inside a `SizedBox(width: double.infinity)`.
@@ -33,6 +33,11 @@ class RuviaButton extends StatefulWidget {
   /// A destructive action, followed by a confirmation: text in error-text.
   const RuviaButton.danger({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false})
     : type = RuviaButtonType.danger;
+
+  /// A call for help, such as raising an alarm: filled in error-text, so it stands
+  /// out on any page.
+  const RuviaButton.emergency({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false})
+    : type = RuviaButtonType.emergency;
 
   @override
   State<RuviaButton> createState() => _RuviaButtonState();
@@ -127,6 +132,8 @@ class _RuviaButtonState extends State<RuviaButton> {
       RuviaButtonType.secondary => (colors.surface, colors.ink, colors.lineStrong),
       RuviaButtonType.ghost => (Colors.transparent, colors.ink, null),
       RuviaButtonType.danger => (Colors.transparent, colors.errorText, null),
+      // On-primary reads on error-text in both themes: white on the dark red, navy on the light one.
+      RuviaButtonType.emergency => (colors.errorText, colors.onPrimary, null),
     };
   }
 
