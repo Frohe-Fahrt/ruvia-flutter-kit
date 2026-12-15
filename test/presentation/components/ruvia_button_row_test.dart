@@ -108,6 +108,22 @@ void main() {
 
       await pumpComponent(tester, const RuviaButtonRow(children: []));
       expect(tester.getSize(find.byType(RuviaButtonRow)), Size.zero);
+      expect(renderOf(tester, find.byType(RuviaButtonRow)).getMaxIntrinsicWidth(double.infinity), 0);
+    });
+
+    testWidgets("is as high as its highest button side by side, and as high as it is told", (tester) async {
+      Widget row() => RuviaButtonRow(
+        children: [
+          RuviaButton.primary(label: "Ja", onPressed: () {}),
+          RuviaButton.primary(label: "Nein", onPressed: () {}, small: true),
+        ],
+      );
+
+      await pumpComponent(tester, SizedBox(width: 400, child: row()));
+      expect(tester.getSize(find.byType(RuviaButtonRow)), const Size(400, 48));
+
+      await pumpComponent(tester, SizedBox(width: 400, height: 80, child: row()));
+      expect(tester.getSize(find.byType(RuviaButtonRow)), const Size(400, 80));
     });
 
     testWidgets("keeps the gap it is given, and a new one once it changes", (tester) async {
