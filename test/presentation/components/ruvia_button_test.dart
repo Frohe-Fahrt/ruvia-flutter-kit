@@ -17,6 +17,7 @@ void main() {
       ("secondary", RuviaButton.secondary(label: "Anrufen", onPressed: () {}), colors.surface, colors.ink),
       ("ghost", RuviaButton.ghost(label: "Später", onPressed: () {}), Colors.transparent, colors.ink),
       ("danger", RuviaButton.danger(label: "Stornieren", onPressed: () {}), Colors.transparent, colors.errorText),
+      ("emergency", RuviaButton.emergency(label: "Notruf", onPressed: () {}), colors.errorText, colors.onPrimary),
     ]) {
       testWidgets("$name has its background and label colour", (tester) async {
         await pumpComponent(tester, button);
@@ -32,6 +33,28 @@ void main() {
 
       await pumpComponent(tester, RuviaButton.primary(label: "Buchen", onPressed: () {}));
       expect(styleOf(tester).side!.resolve(none()), BorderSide.none);
+
+      await pumpComponent(tester, RuviaButton.emergency(label: "Notruf", onPressed: () {}));
+      expect(styleOf(tester).side!.resolve(none()), BorderSide.none);
+    });
+
+    testWidgets("emergency is navy on the light red in the dark theme, and its label reads in both themes", (tester) async {
+      double contrast(Color a, Color b) {
+        final (light, dark) = a.computeLuminance() > b.computeLuminance() ? (a, b) : (b, a);
+        return (light.computeLuminance() + 0.05) / (dark.computeLuminance() + 0.05);
+      }
+
+      await pumpComponent(
+        tester,
+        RuviaButton.emergency(label: "Notruf", onPressed: () {}),
+        theme: darkThemeData,
+      );
+
+      final background = styleOf(tester).backgroundColor!.resolve(none())!;
+      final foreground = styleOf(tester).foregroundColor!.resolve(none())!;
+      expect([background, foreground], [RuviaColors.dark.errorText, Palette.navy]);
+      expect(contrast(background, foreground), greaterThanOrEqualTo(4.5));
+      expect(contrast(colors.errorText, colors.onPrimary), greaterThanOrEqualTo(4.5));
     });
 
     testWidgets("is 48 high, and 40 when small", (tester) async {

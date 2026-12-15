@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.28.0
+
+Buttons for the driver app's help on a running tour (RUVIA Standard 9): reporting a fault beside raising an alarm, which has to stand out.
+
+- `RuviaButton.emergency`: a call for help, filled in error-text with its label in on-primary, white on the dark red in the light theme and navy on the light red in the dark one.
+- `RuviaButtonRow`: buttons side by side, as wide as each other, while each shows its label on one line there; otherwise one under the other, each across the width, so a label never wraps inside its button on a small phone or with large text. Each button is measured as it shows now; `spacing` is the gap, 8 unless given.
+- Nothing is removed.
+
 ## 0.27.0
 
 - `NoShiftRunningError`: the API refuses a message to every running shift while none runs, for the portal's „An alle schreiben“ of RUVIA Standard 9. Until now it came as an `UnhandledError`.
