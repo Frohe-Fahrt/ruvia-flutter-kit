@@ -115,6 +115,11 @@ class NoRoomInShiftError extends RuviaApiError {
   const NoRoomInShiftError(super.message);
 }
 
+/// No shift runs right now: a message to every running shift would reach nobody.
+class NoShiftRunningError extends RuviaApiError {
+  const NoShiftRunningError(super.message);
+}
+
 /// The ride fits the shift picked only [delayMinutes] later than booked; with a reason
 /// the control centre assigns it anyway.
 class RideLateError extends RuviaApiError {
