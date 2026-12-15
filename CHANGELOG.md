@@ -4,7 +4,7 @@
 
 The announcements of RUVIA Standard 10: the control centre writes them in the portal, and the passenger app shows them on top of booking and of the rides.
 
-- `RuviaAnnouncementBanner`: an announcement as passengers see it. A restriction (`AnnouncementKind.disruption`) lies on gold with a warning sign, anything else on grey with an i; a screen reader hears the kind with the sign. Under the title and the text stand the names of the services it is about, when it names some, and until when it shows: „Rufbus Hagenow · bis 31.12., 23:59 Uhr“, or „Bis 16.12., 12:00 Uhr“. With `onDismiss` it has a button to hide it, „Hinweis ausblenden“; the portal's preview passes none.
+- `RuviaAnnouncementBanner`: an announcement as passengers see it. A restriction (`AnnouncementKind.disruption`) lies on gold with a warning sign, anything else on grey with an i; a screen reader hears the kind with the sign. Under the title and the text stand the names of the services it is about, when it names some, and until when it shows: „Rufbus Hagenow · bis 31.12., 23:59 Uhr“, or „Bis 16.12., 12:00 Uhr“. With `onDismiss` it has a button to hide it, „Hinweis ausblenden“, which a screen reader names after its notice, „Hinweis „Glätte“ ausblenden“; the portal's preview passes none.
 - `AnnouncementKind`: `information`, `disruption` and `undefined` for a kind the app does not know yet, read with `fromString`, named with `getName` (Information, Einschränkung, Hinweis), and `choices`, the kinds a form offers.
 - Nothing is removed.
 

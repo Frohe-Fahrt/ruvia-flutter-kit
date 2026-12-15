@@ -42,6 +42,11 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
   String get announcementDismiss => 'Hinweis ausblenden';
 
   @override
+  String announcementDismissTitled(String title) {
+    return 'Hinweis „$title“ ausblenden';
+  }
+
+  @override
   String get signInEmailTitle => 'Anmelden';
 
   @override

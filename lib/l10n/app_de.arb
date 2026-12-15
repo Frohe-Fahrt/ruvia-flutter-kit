@@ -6,6 +6,7 @@
   "announcementUntil": "Bis {day}, {time} Uhr",
   "announcementServicesUntil": "{services} · bis {day}, {time} Uhr",
   "announcementDismiss": "Hinweis ausblenden",
+  "announcementDismissTitled": "Hinweis „{title}“ ausblenden",
   "signInEmailTitle": "Anmelden",
   "signInEmailIntro": "Geben Sie Ihre E-Mail-Adresse ein. Wir schicken Ihnen einen Code zum Anmelden.",
   "signInEmailLabel": "E-Mail-Adresse",

@@ -96,6 +96,28 @@ void main() {
       expect(dismissed, 1);
     });
 
+    testWidgets("tells a screen reader which notice its button hides, and hides it from there", (tester) async {
+      final semantics = tester.ensureSemantics();
+      var dismissed = 0;
+      await pumpComponent(
+        tester,
+        RuviaAnnouncementBanner(
+          kind: AnnouncementKind.information,
+          title: "Neue Haltestelle",
+          body: "Am Klinikum.",
+          endsAt: DateTime(2026, 12, 31, 23, 59),
+          onDismiss: () => dismissed++,
+        ),
+      );
+
+      final button = find.bySemanticsLabel("Hinweis „Neue Haltestelle“ ausblenden");
+      expect(button, findsOneWidget);
+      expect(tester.getSemantics(find.byKey(const Key("ruviaAnnouncementDismiss"))).label, "Hinweis „Neue Haltestelle“ ausblenden");
+      tester.semantics.tap(find.semantics.byLabel("Hinweis „Neue Haltestelle“ ausblenden"));
+      expect(dismissed, 1);
+      semantics.dispose();
+    });
+
     testWidgets("leaves the room of its button at the right edge to the button", (tester) async {
       await pumpComponent(
         tester,

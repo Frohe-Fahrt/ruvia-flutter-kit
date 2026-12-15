@@ -128,6 +128,12 @@ abstract class RuviaKitLocalizations {
   /// **'Hide notice'**
   String get announcementDismiss;
 
+  /// RuviaAnnouncementBanner: what a screen reader says for the button that hides the announcement
+  ///
+  /// In en, this message translates to:
+  /// **'Hide notice “{title}”'**
+  String announcementDismissTitled(String title);
+
   /// LoginScreen: title
   ///
   /// In en, this message translates to:

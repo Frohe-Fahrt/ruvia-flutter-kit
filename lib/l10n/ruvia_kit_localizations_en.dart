@@ -42,6 +42,11 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   String get announcementDismiss => 'Hide notice';
 
   @override
+  String announcementDismissTitled(String title) {
+    return 'Hide notice “$title”';
+  }
+
+  @override
   String get signInEmailTitle => 'Sign in';
 
   @override

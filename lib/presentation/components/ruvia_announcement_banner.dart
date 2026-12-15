@@ -78,11 +78,18 @@ class RuviaAnnouncementBanner extends StatelessWidget {
             // The button keeps its full target but sits as high as the title.
             Transform.translate(
               offset: const Offset(0, -RuviaSpacing.space2),
-              child: IconButton(
-                key: const Key("ruviaAnnouncementDismiss"),
-                icon: Icon(Icons.close, size: RuviaSize.iconSmall, color: colors.ink),
-                tooltip: l10n.announcementDismiss,
-                onPressed: dismiss,
+              // A screen reader hears which notice the button hides, among several.
+              child: Semantics(
+                button: true,
+                label: l10n.announcementDismissTitled(title),
+                onTap: dismiss,
+                excludeSemantics: true,
+                child: IconButton(
+                  key: const Key("ruviaAnnouncementDismiss"),
+                  icon: Icon(Icons.close, size: RuviaSize.iconSmall, color: colors.ink),
+                  tooltip: l10n.announcementDismiss,
+                  onPressed: dismiss,
+                ),
               ),
             ),
         ],

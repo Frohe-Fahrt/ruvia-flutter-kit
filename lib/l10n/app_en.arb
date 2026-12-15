@@ -18,6 +18,11 @@
   },
   "announcementDismiss": "Hide notice",
   "@announcementDismiss": { "description": "RuviaAnnouncementBanner: button that hides the announcement" },
+  "announcementDismissTitled": "Hide notice “{title}”",
+  "@announcementDismissTitled": {
+    "description": "RuviaAnnouncementBanner: what a screen reader says for the button that hides the announcement",
+    "placeholders": { "title": { "type": "String" } }
+  },
   "signInEmailTitle": "Sign in",
   "@signInEmailTitle": { "description": "LoginScreen: title" },
   "signInEmailIntro": "Enter your email address and we will send you a code to sign in.",
