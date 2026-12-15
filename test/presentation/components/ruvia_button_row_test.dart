@@ -90,6 +90,24 @@ void main() {
       expect(rectOf(tester, "Notruf").top, greaterThan(rectOf(tester, "Störung melden").bottom));
     });
 
+    testWidgets("keeps each button as wide as its label when rounding leaves a hair less room", (tester) async {
+      final report = RuviaButton.secondary(label: "Störung melden", icon: Icons.build_outlined, onPressed: () {});
+      final alarm = RuviaButton.emergency(label: "Notruf", icon: Icons.warning_amber_rounded, onPressed: () {});
+      final reportWidth = await widthAlone(tester, report);
+      final alarmWidth = await widthAlone(tester, alarm);
+
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: reportWidth + alarmWidth + 8 - 1e-11,
+          child: RuviaButtonRow(children: [report, alarm]),
+        ),
+      );
+
+      expect(rectOf(tester, "Notruf").top, rectOf(tester, "Störung melden").top);
+      expect([rectOf(tester, "Störung melden").width, rectOf(tester, "Notruf").width], [reportWidth, alarmWidth]);
+    });
+
     testWidgets("stacks buttons whose labels fit at the usual size once the text is large", (tester) async {
       Future<void> pumpRow() => pumpComponent(
         tester,
