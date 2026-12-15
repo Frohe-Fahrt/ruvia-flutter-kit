@@ -1,17 +1,18 @@
 import "dart:math" as math;
 
+import "package:flutter/foundation.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter/widgets.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 
-/// Buttons side by side, as wide as each other, while each shows its label on one
-/// line there; otherwise one under the other, each across the width. Actions of
-/// equal weight, such as reporting a fault and raising an alarm, keep their labels
-/// whole on a small phone and with large text.
+/// Buttons side by side while each shows its label on one line there, sharing the
+/// room left over equally; otherwise one under the other, each across the width.
+/// Actions of equal weight, such as reporting a fault and raising an alarm, keep
+/// their labels whole on a small phone and with large text.
 ///
 /// The buttons are measured as they show now: one that loads is as wide as its
 /// spinner. Without a bounded width the buttons sit side by side, each as wide as
-/// the widest.
+/// its label needs.
 class RuviaButtonRow extends MultiChildRenderObjectWidget {
   /// The gap between the buttons, across or down.
   final double spacing;
@@ -46,20 +47,17 @@ class _RenderButtonRow extends RenderBox
 
   double get _gaps => _spacing * math.max(childCount - 1, 0);
 
-  double _widest(double Function(RenderBox child) width) => getChildrenAsList().fold(0, (widest, child) => math.max(widest, width(child)));
+  /// How wide each button is with its label on one line.
+  List<double> _oneLineWidths() => [for (final child in getChildrenAsList()) child.getMaxIntrinsicWidth(double.infinity)];
 
-  double _share(double width) => (width - _gaps) / childCount;
-
-  bool _sideBySide(double width) {
-    final share = _share(width);
-    return getChildrenAsList().every((child) => child.getMaxIntrinsicWidth(double.infinity) <= share);
-  }
+  double _total(List<double> widths) => widths.fold(0, (total, width) => total + width);
 
   @override
-  double computeMinIntrinsicWidth(double height) => _widest((child) => child.getMinIntrinsicWidth(double.infinity));
+  double computeMinIntrinsicWidth(double height) =>
+      getChildrenAsList().fold(0, (widest, child) => math.max(widest, child.getMinIntrinsicWidth(double.infinity)));
 
   @override
-  double computeMaxIntrinsicWidth(double height) => _widest((child) => child.getMaxIntrinsicWidth(double.infinity)) * childCount + _gaps;
+  double computeMaxIntrinsicWidth(double height) => _total(_oneLineWidths()) + _gaps;
 
   @override
   double computeMinIntrinsicHeight(double width) => _arrange(BoxConstraints(maxWidth: width), place: false).height;
@@ -80,13 +78,16 @@ class _RenderButtonRow extends RenderBox
   Size _arrange(BoxConstraints constraints, {required bool place}) {
     if (childCount == 0) return constraints.smallest;
 
-    final width = constraints.hasBoundedWidth ? constraints.maxWidth : computeMaxIntrinsicWidth(double.infinity);
-    final sideBySide = _sideBySide(width);
-    final childConstraints = BoxConstraints.tightFor(width: sideBySide ? _share(width) : width);
+    final widths = _oneLineWidths();
+    final width = constraints.hasBoundedWidth ? constraints.maxWidth : _total(widths) + _gaps;
+    final room = width - _gaps - _total(widths);
+    final sideBySide = room >= -precisionErrorTolerance;
+    final extra = math.max(room, 0) / childCount;
     var offset = Offset.zero;
     var height = 0.0;
 
-    for (final child in getChildrenAsList()) {
+    for (final (index, child) in getChildrenAsList().indexed) {
+      final childConstraints = BoxConstraints.tightFor(width: sideBySide ? widths[index] + extra : width);
       final childSize = place ? _layOut(child, childConstraints, offset) : child.getDryLayout(childConstraints);
       height = sideBySide ? math.max(height, childSize.height) : offset.dy + childSize.height;
       offset = sideBySide ? offset.translate(childSize.width + _spacing, 0) : offset.translate(0, childSize.height + _spacing);

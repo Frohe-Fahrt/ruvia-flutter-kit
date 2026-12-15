@@ -8,8 +8,14 @@ void main() {
   Rect rectOf(WidgetTester tester, String label) => tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(RuviaButton)));
   RenderBox renderOf(WidgetTester tester, Finder finder) => tester.renderObject<RenderBox>(finder);
 
+  /// How wide [button] is on its own, hugging its label.
+  Future<double> widthAlone(WidgetTester tester, RuviaButton button) async {
+    await pumpComponent(tester, button);
+    return tester.getSize(find.byType(RuviaButton)).width;
+  }
+
   group("RuviaButtonRow", () {
-    testWidgets("puts its buttons side by side, as wide as each other, while each label fits on one line", (tester) async {
+    testWidgets("puts buttons side by side while their labels fit on one line, as wide as each other for labels as long", (tester) async {
       await pumpComponent(
         tester,
         SizedBox(
@@ -17,16 +23,29 @@ void main() {
           child: RuviaButtonRow(
             children: [
               RuviaButton.secondary(label: "Ja", onPressed: () {}),
-              RuviaButton.primary(label: "Nein", onPressed: () {}),
+              RuviaButton.primary(label: "Ok", onPressed: () {}),
             ],
           ),
         ),
       );
 
       final yes = rectOf(tester, "Ja");
-      final no = rectOf(tester, "Nein");
-      expect([yes.width, no.width, no.left - yes.right, no.top - yes.top], [196, 196, 8, 0]);
+      final ok = rectOf(tester, "Ok");
+      expect([yes.width, ok.width, ok.left - yes.right, ok.top - yes.top], [196, 196, 8, 0]);
       expect(tester.getSize(find.byType(RuviaButtonRow)), const Size(400, 48));
+    });
+
+    testWidgets("shares the room their labels leave equally between the buttons", (tester) async {
+      final report = RuviaButton.secondary(label: "Störung melden", icon: Icons.build_outlined, onPressed: () {});
+      final alarm = RuviaButton.emergency(label: "Notruf", icon: Icons.warning_amber_rounded, onPressed: () {});
+      final reportWidth = await widthAlone(tester, report);
+      final alarmWidth = await widthAlone(tester, alarm);
+
+      await pumpComponent(tester, SizedBox(width: 600, child: RuviaButtonRow(children: [report, alarm])));
+
+      final extra = (600 - 8 - reportWidth - alarmWidth) / 2;
+      expect(rectOf(tester, "Störung melden").width, moreOrLessEquals(reportWidth + extra));
+      expect(rectOf(tester, "Notruf").width, moreOrLessEquals(alarmWidth + extra));
     });
 
     testWidgets("stacks its buttons across the width once a label would wrap side by side", (tester) async {
@@ -49,39 +68,33 @@ void main() {
       expect(tester.getSize(find.byType(RuviaButtonRow)), const Size(300, 104));
     });
 
-    testWidgets("keeps the buttons side by side up to the width where the widest no longer fits its share", (tester) async {
-      final widest = RuviaButton.secondary(label: "Störung melden", icon: Icons.build_outlined, onPressed: () {});
-      await pumpComponent(tester, widest);
-      final width = tester.getSize(find.byType(RuviaButton)).width;
+    testWidgets("keeps the buttons side by side down to the width their labels and the gap take", (tester) async {
+      final report = RuviaButton.secondary(label: "Störung melden", icon: Icons.build_outlined, onPressed: () {});
+      final alarm = RuviaButton.emergency(label: "Notruf", icon: Icons.warning_amber_rounded, onPressed: () {});
+      final reportWidth = await widthAlone(tester, report);
+      final alarmWidth = await widthAlone(tester, alarm);
 
       Future<void> pumpRow(double rowWidth) => pumpComponent(
         tester,
         SizedBox(
           width: rowWidth,
-          child: RuviaButtonRow(
-            children: [
-              widest,
-              RuviaButton.emergency(label: "Notruf", onPressed: () {}),
-            ],
-          ),
+          child: RuviaButtonRow(children: [report, alarm]),
         ),
       );
 
-      await pumpRow(width * 2 + 8);
+      await pumpRow(reportWidth + alarmWidth + 8);
       expect(rectOf(tester, "Notruf").top, rectOf(tester, "Störung melden").top);
+      expect(rectOf(tester, "Störung melden").width, moreOrLessEquals(reportWidth));
 
-      await pumpRow(width * 2 + 7);
+      await pumpRow(reportWidth + alarmWidth + 7);
       expect(rectOf(tester, "Notruf").top, greaterThan(rectOf(tester, "Störung melden").bottom));
     });
 
     testWidgets("stacks buttons whose labels fit at the usual size once the text is large", (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 2.5;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-
-      await pumpComponent(
+      Future<void> pumpRow() => pumpComponent(
         tester,
         SizedBox(
-          width: 300,
+          width: 250,
           child: RuviaButtonRow(
             children: [
               RuviaButton.secondary(label: "Ja", onPressed: () {}),
@@ -91,6 +104,12 @@ void main() {
         ),
       );
 
+      await pumpRow();
+      expect(rectOf(tester, "Nein").top, rectOf(tester, "Ja").top);
+
+      tester.platformDispatcher.textScaleFactorTestValue = 2.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpRow();
       expect(rectOf(tester, "Nein").top, greaterThan(rectOf(tester, "Ja").bottom));
     });
 
@@ -172,10 +191,9 @@ void main() {
       expect(taps, ["Störung melden", "Störung melden", "Ja"]);
     });
 
-    testWidgets("is as wide as its widest button side by side when nothing bounds its width", (tester) async {
-      final widest = RuviaButton.secondary(label: "Störung melden", onPressed: () {});
-      await pumpComponent(tester, widest);
-      final width = tester.getSize(find.byType(RuviaButton)).width;
+    testWidgets("hugs its labels side by side when nothing bounds its width", (tester) async {
+      final yesWidth = await widthAlone(tester, RuviaButton.primary(label: "Ja", onPressed: () {}));
+      final reportWidth = await widthAlone(tester, RuviaButton.secondary(label: "Störung melden", onPressed: () {}));
 
       await pumpComponent(
         tester,
@@ -185,15 +203,16 @@ void main() {
             RuviaButtonRow(
               children: [
                 RuviaButton.primary(label: "Ja", onPressed: () {}),
-                widest,
+                RuviaButton.secondary(label: "Störung melden", onPressed: () {}),
               ],
             ),
           ],
         ),
       );
 
-      expect([rectOf(tester, "Ja").width, rectOf(tester, "Störung melden").width], [width, width]);
+      expect([rectOf(tester, "Ja").width, rectOf(tester, "Störung melden").width], [yesWidth, reportWidth]);
       expect(rectOf(tester, "Ja").top, rectOf(tester, "Störung melden").top);
+      expect(tester.getSize(find.byType(RuviaButtonRow)).width, yesWidth + reportWidth + 8);
     });
 
     testWidgets("answers its intrinsic sizes: the widest button for its narrowest, side by side for its widest, the height it takes", (tester) async {
@@ -210,10 +229,11 @@ void main() {
         ),
       );
       final row = renderOf(tester, find.byType(RuviaButtonRow));
+      final yes = renderOf(tester, find.ancestor(of: find.text("Ja"), matching: find.byType(RuviaButton)));
       final report = renderOf(tester, find.ancestor(of: find.text("Störung melden"), matching: find.byType(RuviaButton)));
 
       expect(row.getMinIntrinsicWidth(double.infinity), report.getMinIntrinsicWidth(double.infinity));
-      expect(row.getMaxIntrinsicWidth(double.infinity), report.getMaxIntrinsicWidth(double.infinity) * 2 + 8);
+      expect(row.getMaxIntrinsicWidth(double.infinity), yes.getMaxIntrinsicWidth(double.infinity) + report.getMaxIntrinsicWidth(double.infinity) + 8);
       expect([row.getMinIntrinsicHeight(300), row.getMaxIntrinsicHeight(300)], [104, 104]);
       expect([row.getMinIntrinsicHeight(double.infinity), row.getMaxIntrinsicHeight(double.infinity)], [48, 48]);
       expect(row.getDryLayout(const BoxConstraints(maxWidth: 300)), const Size(300, 104));
