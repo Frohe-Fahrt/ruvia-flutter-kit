@@ -218,6 +218,7 @@ class GraphqlService {
       "BookingNotChangeableError" => BookingNotChangeableError(message),
       "ShiftNotAssignableError" => ShiftNotAssignableError(message),
       "NoRoomInShiftError" => NoRoomInShiftError(message),
+      "NoShiftRunningError" => NoShiftRunningError(message),
       "RideLateError" => RideLateError(message, delayMinutes: (fields["delayMinutes"] as num?)?.toInt() ?? 0),
       "LegalTextsNotAcceptedError" => LegalTextsNotAcceptedError(message),
       "LegalTextOutdatedError" => LegalTextOutdatedError(message),

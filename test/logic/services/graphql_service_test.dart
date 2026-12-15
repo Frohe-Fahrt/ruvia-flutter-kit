@@ -237,6 +237,11 @@ void main() {
       await expectLater(service.performQuery(_meQuery), throwsA(isA<NoRoomInShiftError>()));
     });
 
+    test("NoShiftRunningError", () async {
+      api.answer("Me", (_) => errorResponse("NoShiftRunningError"));
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<NoShiftRunningError>()));
+    });
+
     test("LegalTextsNotAcceptedError", () async {
       api.answer("Me", (_) => errorResponse("LegalTextsNotAcceptedError"));
       await expectLater(service.performQuery(_meQuery), throwsA(isA<LegalTextsNotAcceptedError>()));

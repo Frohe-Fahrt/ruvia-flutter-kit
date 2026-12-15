@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.0
+
+- `NoShiftRunningError`: the API refuses a message to every running shift while none runs, for the portal's „An alle schreiben“ of RUVIA Standard 9. Until now it came as an `UnhandledError`.
+- Nothing is removed.
+
 ## 0.26.1
 
 - In a browser, a click on a map's zoom buttons or on its (i) and the credit it opens no longer reaches the map below as well. On `RuviaAreaSketchMap` such a click set a point where the button sat. `RuviaMapZoomButtons` and `RuviaMapAttribution` sit on an element of their own (`pointer_interceptor`, Flutter's package for this), so the map gets only the clicks meant for it. In an app nothing changes: Flutter keeps the clicks from the map there already.
