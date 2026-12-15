@@ -92,6 +92,48 @@ abstract class RuviaKitLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('de'), Locale('en')];
 
+  /// AnnouncementKind: news, such as a new stop
+  ///
+  /// In en, this message translates to:
+  /// **'Information'**
+  String get announcementKindInformation;
+
+  /// AnnouncementKind: a restriction of the service, such as icy roads
+  ///
+  /// In en, this message translates to:
+  /// **'Restriction'**
+  String get announcementKindDisruption;
+
+  /// AnnouncementKind: a kind this app does not know yet
+  ///
+  /// In en, this message translates to:
+  /// **'Notice'**
+  String get announcementKindUndefined;
+
+  /// RuviaAnnouncementBanner: until when an announcement about every service shows
+  ///
+  /// In en, this message translates to:
+  /// **'Until {day}, {time}'**
+  String announcementUntil(DateTime day, DateTime time);
+
+  /// RuviaAnnouncementBanner: the services an announcement is about, and until when it shows
+  ///
+  /// In en, this message translates to:
+  /// **'{services} · until {day}, {time}'**
+  String announcementServicesUntil(String services, DateTime day, DateTime time);
+
+  /// RuviaAnnouncementBanner: button that hides the announcement
+  ///
+  /// In en, this message translates to:
+  /// **'Hide notice'**
+  String get announcementDismiss;
+
+  /// RuviaAnnouncementBanner: what a screen reader says for the button that hides the announcement
+  ///
+  /// In en, this message translates to:
+  /// **'Hide notice “{title}”'**
+  String announcementDismissTitled(String title);
+
   /// LoginScreen: title
   ///
   /// In en, this message translates to:
