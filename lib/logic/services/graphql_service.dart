@@ -16,6 +16,10 @@ import "package:ruvia_kit/logic/services/session_store.dart";
 /// the refresh token, the session ends: [sessionChanges] emits null and the request
 /// throws [SessionExpiredError].
 ///
+/// A request sent in a session that ends before its answer comes throws
+/// [SessionExpiredError] too, whatever the answer: it belongs to whoever was signed in,
+/// not to the next user on the device.
+///
 /// It sends to [RuviaConstants.apiBaseUrl], which `startRuviaApp` sets before creating it.
 class GraphqlService {
   final SessionStore sessionStore;
@@ -30,6 +34,7 @@ class GraphqlService {
   final StreamController<Session?> _sessionChanges = StreamController<Session?>.broadcast();
   late final GraphQLClient _client;
   Session? _session;
+  int _sessionsEnded = 0;
   Future<void>? _refreshing;
 
   static const int _queryRetries = 2;
@@ -89,31 +94,54 @@ class GraphqlService {
   /// Forgets the session here and in storage.
   Future<void> endSession() async {
     _session = null;
+    _sessionsEnded++;
     await sessionStore.delete();
     _sessionChanges.add(null);
   }
 
   /// Sends a query; one that gets no answer is sent again twice.
-  Future<QueryResult> performQuery(String query, {Map<String, dynamic> variables = const {}, String? operationName}) async {
-    var retries = 0;
+  Future<QueryResult> performQuery(String query, {Map<String, dynamic> variables = const {}, String? operationName}) {
+    return _inSession(() async {
+      var retries = 0;
 
-    while (true) {
-      try {
-        return await _send(query, variables, operationName: operationName, isMutation: false);
-      } on NetworkError {
-        if (retries == _queryRetries) rethrow;
-        retries++;
-        await Future<void>.delayed(retryDelay);
+      while (true) {
+        try {
+          return await _send(query, variables, operationName: operationName, isMutation: false);
+        } on NetworkError {
+          if (retries == _queryRetries) rethrow;
+          retries++;
+          await Future<void>.delayed(retryDelay);
+        }
       }
-    }
+    });
   }
 
   /// Sends a mutation once: sending a code or signing in twice is not harmless.
   Future<QueryResult> performMutation(String mutation, {Map<String, dynamic> variables = const {}, String? operationName}) {
-    return _send(mutation, variables, operationName: operationName, isMutation: true);
+    return _inSession(() => _send(mutation, variables, operationName: operationName, isMutation: true));
   }
 
   Future<void> close() => _sessionChanges.close();
+
+  // A request without a session carries nobody's data, so only one sent with a session
+  // is dropped when that session ends before the answer.
+  Future<QueryResult> _inSession(Future<QueryResult> Function() send) async {
+    if (_session == null) return send();
+
+    final sessionsEnded = _sessionsEnded;
+    try {
+      final result = await send();
+      _throwIfEnded(sessionsEnded);
+      return result;
+    } on RuviaApiError {
+      _throwIfEnded(sessionsEnded);
+      rethrow;
+    }
+  }
+
+  void _throwIfEnded(int sessionsEnded) {
+    if (sessionsEnded != _sessionsEnded) throw const SessionExpiredError("The session ended before the answer came.");
+  }
 
   Future<QueryResult> _send(String document, Map<String, dynamic> variables, {required String? operationName, required bool isMutation}) async {
     await _refreshIfExpiring();

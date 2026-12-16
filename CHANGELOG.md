@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.0
+
+An answer to a session that has ended is dropped, so the next user on a shared device never sees the last one's data (found in the review of the passenger app's complaints, RUVIA Standard 13).
+
+- `GraphqlService.performQuery` and `performMutation` throw `SessionExpiredError` when the request was sent with a session that ended before its answer came, by `endSession` or a refused refresh, whatever the answer: data or an API error. A request sent without a session keeps its answer. An app that maps `SessionExpiredError` to no message, as the RUVIA apps do, shows nothing for it.
+- Nothing is removed.
+
 ## 0.32.0
 
 Stars for the ratings of RUVIA Standard 13: the passenger app rates a ride with them and shows the rating given, the portal shows the ratings and their average.
