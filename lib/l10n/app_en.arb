@@ -240,5 +240,10 @@
   "@walkKilometres": {
     "description": "RuviaWalk: the length of a walk from a kilometre on, to a tenth",
     "placeholders": { "kilometres": { "type": "double", "format": "decimalPattern" } }
+  },
+  "starsOfFive": "{stars} of 5 stars",
+  "@starsOfFive": {
+    "description": "RuviaStars, RuviaStarChoice: a rating's stars as a screen reader hears them, and below the choice",
+    "placeholders": { "stars": { "type": "int" } }
   }
 }

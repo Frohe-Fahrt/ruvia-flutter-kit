@@ -110,6 +110,7 @@ final Map<String, Color Function(RuviaColors)> _colorFields = {
   "mint-soft": (c) => c.mintSoft,
   "gold": (c) => c.gold,
   "gold-soft": (c) => c.goldSoft,
+  "star": (c) => c.star,
   "green": (c) => c.green,
   "success-text": (c) => c.successText,
   "error": (c) => c.error,
