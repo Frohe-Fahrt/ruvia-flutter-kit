@@ -18,7 +18,8 @@ import "package:ruvia_kit/logic/services/session_store.dart";
 ///
 /// A request sent in a session that ends before its answer comes throws
 /// [SessionExpiredError] too, whatever the answer: it belongs to whoever was signed in,
-/// not to the next user on the device.
+/// not to the next user on the device. Nor does a refresh or a second try of that session
+/// reach the next one.
 ///
 /// It sends to [RuviaConstants.apiBaseUrl], which `startRuviaApp` sets before creating it.
 class GraphqlService {
@@ -146,11 +147,14 @@ class GraphqlService {
   Future<QueryResult> _send(String document, Map<String, dynamic> variables, {required String? operationName, required bool isMutation}) async {
     await _refreshIfExpiring();
     final accessToken = _session?.accessToken;
+    final sessionsEnded = _sessionsEnded;
 
     try {
       return await _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: accessToken);
     } on UnauthenticatedError {
       if (accessToken == null) rethrow;
+      // Sent again under the next user's session, the request would act in their account.
+      _throwIfEnded(sessionsEnded);
       // Another request may have refreshed the session meanwhile; refresh only when
       // the refused token is still the current one.
       if (_session?.accessToken == accessToken) await _refresh();
@@ -172,6 +176,7 @@ class GraphqlService {
     final session = _session;
     if (session == null) throw const SessionExpiredError("There is no session to refresh.");
 
+    final sessionsEnded = _sessionsEnded;
     try {
       final result = await _execute(
         _refreshSessionMutation,
@@ -182,8 +187,12 @@ class GraphqlService {
         isMutation: true,
         accessToken: null,
       );
+      // The tokens of a session that ended meanwhile would sign its user in again.
+      _throwIfEnded(sessionsEnded);
       await startSession(Session.fromMap(result.data!["refreshSession"]["session"]));
     } on InvalidRefreshTokenError {
+      // A session that ended meanwhile is not the one to end: it may be the next user's.
+      _throwIfEnded(sessionsEnded);
       await endSession();
       throw const SessionExpiredError("The session has ended; sign in again.");
     }
