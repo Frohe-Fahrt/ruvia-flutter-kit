@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 
@@ -85,6 +86,21 @@ void main() {
       await pumpChoice(tester);
 
       expect(tester.getSize(find.byKey(const Key("need-WHEELCHAIR"))).height, greaterThanOrEqualTo(RuviaSize.control));
+    });
+
+    testWidgets("lets a keyboard reach each need once and toggle it", (tester) async {
+      final changes = await pumpChoice(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      expect(changes, [
+        [PassengerNeed.walkingAid],
+      ]);
     });
 
     testWidgets("tells a screen reader each need's name and whether it is chosen", (tester) async {

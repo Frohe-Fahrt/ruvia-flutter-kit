@@ -4,18 +4,18 @@ import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 /// What a passenger needs on a ride, so that the driver knows and the ride gets the time
 /// it takes. No diagnoses: only what helps on the way.
 enum PassengerNeed {
-  wheelchair("WHEELCHAIR", Icons.accessible),
-  walkingAid("WALKING_AID", Icons.assist_walker),
-  moreTimeToBoard("MORE_TIME_TO_BOARD", Icons.hourglass_empty),
-  helpToBoard("HELP_TO_BOARD", Icons.back_hand_outlined),
-  assistanceDog("ASSISTANCE_DOG", Icons.pets_outlined),
-  companion("COMPANION", Icons.people_outline),
-  undefined("UNDEFINED", Icons.help_outline);
+  wheelchair("WHEELCHAIR", icon: Icons.accessible),
+  walkingAid("WALKING_AID", icon: Icons.assist_walker),
+  moreTimeToBoard("MORE_TIME_TO_BOARD", icon: Icons.hourglass_empty),
+  helpToBoard("HELP_TO_BOARD", icon: Icons.back_hand_outlined),
+  assistanceDog("ASSISTANCE_DOG", icon: Icons.pets_outlined),
+  companion("COMPANION", icon: Icons.people_outline),
+  undefined("UNDEFINED", icon: Icons.help_outline);
 
   final String label;
   final IconData icon;
 
-  const PassengerNeed(this.label, this.icon);
+  const PassengerNeed(this.label, {required this.icon});
 
   /// The needs a profile offers, in the order a form shows them.
   static const List<PassengerNeed> profileChoices = [wheelchair, walkingAid, moreTimeToBoard, helpToBoard, assistanceDog, companion];

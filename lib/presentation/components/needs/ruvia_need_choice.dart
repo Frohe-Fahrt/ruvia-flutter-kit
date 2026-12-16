@@ -61,12 +61,14 @@ class _NeedRow extends StatelessWidget {
           child: Row(
             spacing: RuviaSpacing.space3,
             children: [
-              Checkbox(
-                value: checked,
-                onChanged: onToggle == null ? null : (_) => onToggle!(),
-                activeColor: colors.primary,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.compact,
+              ExcludeFocus(
+                child: Checkbox(
+                  value: checked,
+                  onChanged: onToggle == null ? null : (_) => onToggle!(),
+                  activeColor: colors.primary,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                ),
               ),
               Icon(need.icon, size: RuviaSize.iconSmall, color: colors.inkMuted),
               Expanded(
