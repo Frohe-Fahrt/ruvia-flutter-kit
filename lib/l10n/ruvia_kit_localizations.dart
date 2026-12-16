@@ -344,6 +344,48 @@ abstract class RuviaKitLocalizations {
   /// **'Other role'**
   String get roleUndefined;
 
+  /// PassengerNeed: they ride in their wheelchair
+  ///
+  /// In en, this message translates to:
+  /// **'Wheelchair'**
+  String get passengerNeedWheelchair;
+
+  /// PassengerNeed: they walk with a rollator or another walking aid
+  ///
+  /// In en, this message translates to:
+  /// **'Rollator or walking aid'**
+  String get passengerNeedWalkingAid;
+
+  /// PassengerNeed: they need more time to get in and out
+  ///
+  /// In en, this message translates to:
+  /// **'More time to get in and out'**
+  String get passengerNeedMoreTimeToBoard;
+
+  /// PassengerNeed: they need the driver's help to get in and out
+  ///
+  /// In en, this message translates to:
+  /// **'Help to get in and out'**
+  String get passengerNeedHelpToBoard;
+
+  /// PassengerNeed: an assistance dog rides with them
+  ///
+  /// In en, this message translates to:
+  /// **'Assistance dog'**
+  String get passengerNeedAssistanceDog;
+
+  /// PassengerNeed: a companion who helps them rides with them
+  ///
+  /// In en, this message translates to:
+  /// **'Companion'**
+  String get passengerNeedCompanion;
+
+  /// PassengerNeed: a need this app does not know yet
+  ///
+  /// In en, this message translates to:
+  /// **'Other support'**
+  String get passengerNeedUndefined;
+
   /// Map: the button that zooms in
   ///
   /// In en, this message translates to:

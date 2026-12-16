@@ -187,6 +187,27 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   String get roleUndefined => 'Other role';
 
   @override
+  String get passengerNeedWheelchair => 'Wheelchair';
+
+  @override
+  String get passengerNeedWalkingAid => 'Rollator or walking aid';
+
+  @override
+  String get passengerNeedMoreTimeToBoard => 'More time to get in and out';
+
+  @override
+  String get passengerNeedHelpToBoard => 'Help to get in and out';
+
+  @override
+  String get passengerNeedAssistanceDog => 'Assistance dog';
+
+  @override
+  String get passengerNeedCompanion => 'Companion';
+
+  @override
+  String get passengerNeedUndefined => 'Other support';
+
+  @override
   String get mapZoomIn => 'Zoom in';
 
   @override

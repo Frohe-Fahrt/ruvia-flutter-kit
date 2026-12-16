@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.30.0
+
+What a passenger needs on their rides, for RUVIA Standard 11: the passenger app and the portal let them choose it, the driver app and the portal show it.
+
+- `PassengerNeed`: `wheelchair`, `walkingAid`, `moreTimeToBoard`, `helpToBoard`, `assistanceDog`, `companion` and `undefined` for a need the app does not know yet, read with `fromString` and `listFromStrings` (null as none), named with `getName` (Rollstuhl, Rollator oder Gehhilfe, Mehr Zeit beim Ein- und Aussteigen, Hilfe beim Ein- und Aussteigen, Assistenzhund, Begleitperson, Andere Unterstützung), each with its `icon`. `profileChoices` are the six a profile offers, `rideChoices` the five of a ride, without the wheelchair, which a ride counts in its wheelchairs. `ofRide(needs, wheelchairs:)` is what a ride shows: the wheelchair first when it carries one, then its needs, each once.
+- `RuviaNeedChoice`: the needs to choose from, each a row with a checkbox, its icon and its name, at least a tap target high; it hands on the needs chosen in the order of its choices. A screen reader hears each need's name and whether it is chosen.
+- `RuviaNeedChips`: a ride's needs to read, as grey pills with their icons, the wheelchair first when the ride carries one; nothing when there are none.
+- Nothing is removed.
+
 ## 0.29.0
 
 The announcements of RUVIA Standard 10: the control centre writes them in the portal, and the passenger app shows them on top of booking and of the rides.
