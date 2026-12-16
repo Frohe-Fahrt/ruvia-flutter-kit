@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 
@@ -35,6 +36,18 @@ void main() {
       await tester.tap(find.byKey(const Key("star-1")));
 
       expect(changes, [4, 1]);
+    });
+
+    testWidgets("hands on the stars of the star a keyboard reaches and presses", (tester) async {
+      final changes = await pumpChoice(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+
+      expect(changes, [3]);
     });
 
     testWidgets("hands on nothing when disabled", (tester) async {

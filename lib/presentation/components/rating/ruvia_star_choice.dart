@@ -4,9 +4,9 @@ import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 import "package:ruvia_kit/presentation/components/rating/ruvia_star.dart";
 
 /// Five stars to rate with, each a tap target of 52: a tap gives that many stars, the
-/// stars up to it fill, and „2 von 5 Sternen“ stands below once some are given. A
-/// screen reader hears the five as a group of choices, each „n von 5 Sternen“ and
-/// whether it is the one chosen.
+/// stars up to it fill, and the stars given stand below in words, "2 of 5 stars", once
+/// some are. A screen reader hears the five as a group of choices, each "n of 5 stars"
+/// and whether it is the one chosen.
 class RuviaStarChoice extends StatelessWidget {
   /// The stars given, 1 to 5, or null while none are.
   final int? value;

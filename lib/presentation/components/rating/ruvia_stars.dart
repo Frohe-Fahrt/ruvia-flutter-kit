@@ -3,7 +3,7 @@ import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 import "package:ruvia_kit/presentation/components/rating/ruvia_star.dart";
 
 /// A rating of [stars] out of five to read: five stars side by side, the first [stars]
-/// filled. A screen reader hears „2 von 5 Sternen“.
+/// filled. A screen reader hears "2 of 5 stars".
 class RuviaStars extends StatelessWidget {
   final int stars;
   final double size;
