@@ -255,6 +255,8 @@ sequenceDiagram
 
 - One refresh runs at a time; requests that need it wait for it. Refresh tokens are single-use, so two refreshes at once would end the session.
 - `InvalidRefreshTokenError` on a refresh ends the session: it is removed from storage, `sessionChanges` emits null and the request throws `SessionExpiredError`.
+- A request sent with a session whose answer comes after that session ended, by `endSession` or a refused refresh, throws `SessionExpiredError` in place of its data or its error: the answer belongs to whoever was signed in, so the next user on the device never sees it, even after signing in meanwhile. A request sent without a session, such as a sign-in, keeps its answer.
+- What a session that ended leaves running does not reach the next session either: a refresh that answers afterwards starts no session and ends none, and a request refused afterwards is not sent again with the next user's token.
 - A query that gets no answer is sent twice more, two seconds apart, then throws `NetworkError`. A mutation is sent once: sending a code twice is not harmless.
 - Every `extensions.errorCode` of the API has its `RuviaApiError` subclass in `lib/logic/exceptions.dart`; an unknown code becomes `UnhandledError`.
 

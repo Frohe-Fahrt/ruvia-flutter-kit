@@ -432,6 +432,158 @@ void main() {
       expect(changes, [null]);
       await subscription.cancel();
     });
+
+    test("turns the answer of a query sent in the session into SessionExpiredError", () async {
+      final answer = Completer<http.Response>();
+      api.answer("Me", (_) => answer.future);
+      await service.startSession(_session(now));
+      final query = service.performQuery(_meQuery);
+      await pumpEventQueue();
+
+      await service.endSession();
+      answer.complete(dataResponse({"me": _me()}));
+
+      await expectLater(query, throwsA(isA<SessionExpiredError>()));
+    });
+
+    test("turns the error of a query sent in the session into SessionExpiredError", () async {
+      final answer = Completer<http.Response>();
+      api.answer("Me", (_) => answer.future);
+      await service.startSession(_session(now));
+      final query = service.performQuery(_meQuery);
+      await pumpEventQueue();
+
+      await service.endSession();
+      answer.complete(errorResponse("ForbiddenError", fields: {"action": "read"}));
+
+      await expectLater(query, throwsA(isA<SessionExpiredError>()));
+    });
+
+    test("turns the answer of a mutation sent in the session into SessionExpiredError", () async {
+      final answer = Completer<http.Response>();
+      api.answer("SignOut", (_) => answer.future);
+      await service.startSession(_session(now));
+      final mutation = service.performMutation(_signOutMutation);
+      await pumpEventQueue();
+
+      await service.endSession();
+      answer.complete(dataResponse({"signOut": null}));
+
+      await expectLater(mutation, throwsA(isA<SessionExpiredError>()));
+    });
+
+    test("drops the answer also when the next session has started meanwhile", () async {
+      final answer = Completer<http.Response>();
+      api.answer("Me", (_) => answer.future);
+      await service.startSession(_session(now, accessToken: "access-a"));
+      final query = service.performQuery(_meQuery);
+      await pumpEventQueue();
+
+      await service.endSession();
+      await service.startSession(_session(now, accessToken: "access-b"));
+      answer.complete(dataResponse({"me": _me()}));
+
+      await expectLater(query, throwsA(isA<SessionExpiredError>()));
+    });
+
+    test("returns the answer of a request sent without a session", () async {
+      final answer = Completer<http.Response>();
+      api.answer("Me", (_) => answer.future);
+      final query = service.performQuery(_meQuery);
+      await pumpEventQueue();
+
+      await service.startSession(_session(now));
+      await service.endSession();
+      answer.complete(dataResponse({"me": _me()}));
+
+      expect((await query).data!["me"]["id"], "u-1");
+    });
+
+    test("starts no session from a refresh that answers after its session ended", () async {
+      final refresh = Completer<http.Response>();
+      api.answer("RefreshSession", (_) => refresh.future);
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+      await service.startSession(_session(now, accessToken: "access-a", refreshToken: "refresh-a", accessTokenValidFor: const Duration(seconds: 10)));
+      final changes = <Session?>[];
+      final subscription = service.sessionChanges.listen(changes.add);
+      final query = service.performQuery(_meQuery);
+      await pumpEventQueue();
+
+      await service.endSession();
+      refresh.complete(dataResponse({"refreshSession": _sessionPayload(now, accessToken: "access-a2", refreshToken: "refresh-a2")}));
+
+      await expectLater(query, throwsA(isA<SessionExpiredError>()));
+      await pumpEventQueue();
+      expect(service.session, isNull);
+      expect(await const SessionStore().read(), isNull);
+      expect(changes, [null]);
+      expect(api.operations, ["RefreshSession"]);
+      await subscription.cancel();
+    });
+
+    test("keeps the next session when a refresh of the ended one answers", () async {
+      final refresh = Completer<http.Response>();
+      api.answer("RefreshSession", (_) => refresh.future);
+      await service.startSession(_session(now, accessToken: "access-a", accessTokenValidFor: const Duration(seconds: 10)));
+      final query = service.performQuery(_meQuery);
+      await pumpEventQueue();
+
+      await service.endSession();
+      await service.startSession(_session(now, accessToken: "access-b", refreshToken: "refresh-b"));
+      refresh.complete(dataResponse({"refreshSession": _sessionPayload(now, accessToken: "access-a2")}));
+
+      await expectLater(query, throwsA(isA<SessionExpiredError>()));
+      expect(service.session!.accessToken, "access-b");
+      expect((await const SessionStore().read())!.accessToken, "access-b");
+    });
+
+    test("keeps the next session when a refresh of the ended one is refused", () async {
+      final refresh = Completer<http.Response>();
+      api.answer("RefreshSession", (_) => refresh.future);
+      await service.startSession(_session(now, accessToken: "access-a", accessTokenValidFor: const Duration(seconds: 10)));
+      final query = service.performQuery(_meQuery);
+      await pumpEventQueue();
+
+      await service.endSession();
+      await service.startSession(_session(now, accessToken: "access-b", refreshToken: "refresh-b"));
+      final changes = <Session?>[];
+      final subscription = service.sessionChanges.listen(changes.add);
+      refresh.complete(errorResponse("InvalidRefreshTokenError"));
+
+      await expectLater(query, throwsA(isA<SessionExpiredError>()));
+      await pumpEventQueue();
+      expect(service.session!.accessToken, "access-b");
+      expect(changes, isEmpty);
+      await subscription.cancel();
+    });
+
+    test("does not send a request again under the next session when the ended one is refused", () async {
+      final answer = Completer<http.Response>();
+      api.answer("SignOut", (_) => answer.future);
+      await service.startSession(_session(now, accessToken: "access-a"));
+      final mutation = service.performMutation(_signOutMutation);
+      await pumpEventQueue();
+
+      await service.endSession();
+      await service.startSession(_session(now, accessToken: "access-b", refreshToken: "refresh-b"));
+      answer.complete(errorResponse("UnauthenticatedError"));
+
+      await expectLater(mutation, throwsA(isA<SessionExpiredError>()));
+      expect(api.operations, ["SignOut"]);
+      expect(api.requests.single.authorization, "Bearer access-a");
+    });
+
+    test("returns the answer of a request whose session is still on", () async {
+      final answer = Completer<http.Response>();
+      api.answer("Me", (_) => answer.future);
+      await service.startSession(_session(now));
+      final query = service.performQuery(_meQuery);
+      await pumpEventQueue();
+
+      answer.complete(dataResponse({"me": _me()}));
+
+      expect((await query).data!["me"]["id"], "u-1");
+    });
   });
 }
 
