@@ -202,9 +202,6 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   String get passengerNeedAssistanceDog => 'Assistance dog';
 
   @override
-  String get passengerNeedCompanion => 'Companion';
-
-  @override
   String get passengerNeedUndefined => 'Other support';
 
   @override

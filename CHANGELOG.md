@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.0
+
+A companion rides as a passenger, not as a need (Christian's choice for RUVIA Standard 11 on 2026-12-16): who travels with a companion counts them under „Wer fährt mit?“, where the passenger type „Begleitperson“ stays.
+
+- `PassengerNeed.companion` and its name „Begleitperson“ are removed: `profileChoices` offers five needs, `rideChoices` four. `COMPANION` from an older API reads as `undefined`.
+- Nothing is added.
+
 ## 0.30.0
 
 What a passenger needs on their rides, for RUVIA Standard 11: the passenger app and the portal let them choose it, the driver app and the portal show it.

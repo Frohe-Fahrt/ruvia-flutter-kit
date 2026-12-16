@@ -12,7 +12,10 @@ void main() {
       expect(PassengerNeed.fromString("MORE_TIME_TO_BOARD"), PassengerNeed.moreTimeToBoard);
       expect(PassengerNeed.fromString("HELP_TO_BOARD"), PassengerNeed.helpToBoard);
       expect(PassengerNeed.fromString("ASSISTANCE_DOG"), PassengerNeed.assistanceDog);
-      expect(PassengerNeed.fromString("COMPANION"), PassengerNeed.companion);
+    });
+
+    test("reads a companion as undefined: a companion rides as a passenger, not as a need", () {
+      expect(PassengerNeed.fromString("COMPANION"), PassengerNeed.undefined);
     });
 
     test("reads a value it does not know as undefined", () {
@@ -22,7 +25,7 @@ void main() {
 
   group("listFromStrings", () {
     test("reads each value of the list in its order", () {
-      expect(PassengerNeed.listFromStrings(["HELP_TO_BOARD", "COMPANION"]), [PassengerNeed.helpToBoard, PassengerNeed.companion]);
+      expect(PassengerNeed.listFromStrings(["HELP_TO_BOARD", "ASSISTANCE_DOG"]), [PassengerNeed.helpToBoard, PassengerNeed.assistanceDog]);
     });
 
     test("reads null as no needs", () {
@@ -31,22 +34,15 @@ void main() {
   });
 
   group("profileChoices and rideChoices", () {
-    test("a profile offers all six needs, a ride all but the wheelchair, never undefined", () {
+    test("a profile offers all five needs, a ride all but the wheelchair, never undefined", () {
       expect(PassengerNeed.profileChoices, [
         PassengerNeed.wheelchair,
         PassengerNeed.walkingAid,
         PassengerNeed.moreTimeToBoard,
         PassengerNeed.helpToBoard,
         PassengerNeed.assistanceDog,
-        PassengerNeed.companion,
       ]);
-      expect(PassengerNeed.rideChoices, [
-        PassengerNeed.walkingAid,
-        PassengerNeed.moreTimeToBoard,
-        PassengerNeed.helpToBoard,
-        PassengerNeed.assistanceDog,
-        PassengerNeed.companion,
-      ]);
+      expect(PassengerNeed.rideChoices, [PassengerNeed.walkingAid, PassengerNeed.moreTimeToBoard, PassengerNeed.helpToBoard, PassengerNeed.assistanceDog]);
     });
   });
 
@@ -60,7 +56,10 @@ void main() {
     });
 
     test("shows the wheelchair once when the needs hold it too", () {
-      expect(PassengerNeed.ofRide([PassengerNeed.wheelchair, PassengerNeed.companion], wheelchairs: 2), [PassengerNeed.wheelchair, PassengerNeed.companion]);
+      expect(PassengerNeed.ofRide([PassengerNeed.wheelchair, PassengerNeed.assistanceDog], wheelchairs: 2), [
+        PassengerNeed.wheelchair,
+        PassengerNeed.assistanceDog,
+      ]);
     });
   });
 
@@ -86,7 +85,6 @@ void main() {
       expect(await nameOf(tester, PassengerNeed.moreTimeToBoard), "Mehr Zeit beim Ein- und Aussteigen");
       expect(await nameOf(tester, PassengerNeed.helpToBoard), "Hilfe beim Ein- und Aussteigen");
       expect(await nameOf(tester, PassengerNeed.assistanceDog), "Assistenzhund");
-      expect(await nameOf(tester, PassengerNeed.companion), "Begleitperson");
       expect(await nameOf(tester, PassengerNeed.undefined), "Andere Unterstützung");
     });
 
@@ -97,7 +95,6 @@ void main() {
       expect(await nameOf(tester, PassengerNeed.moreTimeToBoard, locale: en), "More time to get in and out");
       expect(await nameOf(tester, PassengerNeed.helpToBoard, locale: en), "Help to get in and out");
       expect(await nameOf(tester, PassengerNeed.assistanceDog, locale: en), "Assistance dog");
-      expect(await nameOf(tester, PassengerNeed.companion, locale: en), "Companion");
       expect(await nameOf(tester, PassengerNeed.undefined, locale: en), "Other support");
     });
   });

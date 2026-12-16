@@ -9,7 +9,6 @@ enum PassengerNeed {
   moreTimeToBoard("MORE_TIME_TO_BOARD", icon: Icons.hourglass_empty),
   helpToBoard("HELP_TO_BOARD", icon: Icons.back_hand_outlined),
   assistanceDog("ASSISTANCE_DOG", icon: Icons.pets_outlined),
-  companion("COMPANION", icon: Icons.people_outline),
   undefined("UNDEFINED", icon: Icons.help_outline);
 
   final String label;
@@ -18,11 +17,11 @@ enum PassengerNeed {
   const PassengerNeed(this.label, {required this.icon});
 
   /// The needs a profile offers, in the order a form shows them.
-  static const List<PassengerNeed> profileChoices = [wheelchair, walkingAid, moreTimeToBoard, helpToBoard, assistanceDog, companion];
+  static const List<PassengerNeed> profileChoices = [wheelchair, walkingAid, moreTimeToBoard, helpToBoard, assistanceDog];
 
   /// The needs a ride offers: those of a profile but [wheelchair], which a ride counts
   /// in its wheelchairs.
-  static const List<PassengerNeed> rideChoices = [walkingAid, moreTimeToBoard, helpToBoard, assistanceDog, companion];
+  static const List<PassengerNeed> rideChoices = [walkingAid, moreTimeToBoard, helpToBoard, assistanceDog];
 
   String getName(BuildContext context) {
     final l10n = RuviaKitLocalizations.of(context)!;
@@ -33,7 +32,6 @@ enum PassengerNeed {
       moreTimeToBoard => l10n.passengerNeedMoreTimeToBoard,
       helpToBoard => l10n.passengerNeedHelpToBoard,
       assistanceDog => l10n.passengerNeedAssistanceDog,
-      companion => l10n.passengerNeedCompanion,
       undefined => l10n.passengerNeedUndefined,
     };
   }
