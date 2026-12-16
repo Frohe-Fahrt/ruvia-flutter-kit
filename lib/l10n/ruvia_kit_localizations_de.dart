@@ -383,4 +383,9 @@ class RuviaKitLocalizationsDe extends RuviaKitLocalizations {
 
     return '$kilometresString km';
   }
+
+  @override
+  String starsOfFive(int stars) {
+    return '$stars von 5 Sternen';
+  }
 }

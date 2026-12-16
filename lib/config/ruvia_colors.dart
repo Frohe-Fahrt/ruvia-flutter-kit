@@ -21,6 +21,9 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
   final Color mintSoft;
   final Color gold;
   final Color goldSoft;
+
+  /// A chosen star of a rating, and the outline of a star that stands for stars.
+  final Color star;
   final Color green;
   final Color successText;
   final Color error;
@@ -54,6 +57,7 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
     required this.mintSoft,
     required this.gold,
     required this.goldSoft,
+    required this.star,
     required this.green,
     required this.successText,
     required this.error,
@@ -89,6 +93,7 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
     mintSoft: Palette.mintSoftLight,
     gold: Palette.gold,
     goldSoft: Palette.goldSoftLight,
+    star: Palette.starLight,
     green: Palette.green,
     successText: Palette.successTextLight,
     error: Palette.errorLight,
@@ -127,6 +132,7 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
     mintSoft: Palette.mintSoftDark,
     gold: Palette.gold,
     goldSoft: Palette.goldSoftDark,
+    star: Palette.gold,
     green: Palette.green,
     successText: Palette.successTextDark,
     error: Palette.errorDark,
@@ -165,6 +171,7 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
     Color? mintSoft,
     Color? gold,
     Color? goldSoft,
+    Color? star,
     Color? green,
     Color? successText,
     Color? error,
@@ -198,6 +205,7 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
       mintSoft: mintSoft ?? this.mintSoft,
       gold: gold ?? this.gold,
       goldSoft: goldSoft ?? this.goldSoft,
+      star: star ?? this.star,
       green: green ?? this.green,
       successText: successText ?? this.successText,
       error: error ?? this.error,
@@ -236,6 +244,7 @@ class RuviaColors extends ThemeExtension<RuviaColors> {
       mintSoft: Color.lerp(mintSoft, other.mintSoft, t)!,
       gold: Color.lerp(gold, other.gold, t)!,
       goldSoft: Color.lerp(goldSoft, other.goldSoft, t)!,
+      star: Color.lerp(star, other.star, t)!,
       green: Color.lerp(green, other.green, t)!,
       successText: Color.lerp(successText, other.successText, t)!,
       error: Color.lerp(error, other.error, t)!,

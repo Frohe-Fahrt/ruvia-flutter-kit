@@ -100,5 +100,6 @@
   "stopPlaceDetail": "{kind} · {walk}",
   "walk": "{distance}, {minutes} Min. zu Fuß",
   "walkMetres": "{metres} m",
-  "walkKilometres": "{kilometres} km"
+  "walkKilometres": "{kilometres} km",
+  "starsOfFive": "{stars} von 5 Sternen"
 }

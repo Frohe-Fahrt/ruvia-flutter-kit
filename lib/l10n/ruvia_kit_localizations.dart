@@ -697,6 +697,12 @@ abstract class RuviaKitLocalizations {
   /// In en, this message translates to:
   /// **'{kilometres} km'**
   String walkKilometres(double kilometres);
+
+  /// RuviaStars, RuviaStarChoice: a rating's stars as a screen reader hears them, and below the choice
+  ///
+  /// In en, this message translates to:
+  /// **'{stars} of 5 stars'**
+  String starsOfFive(int stars);
 }
 
 class _RuviaKitLocalizationsDelegate extends LocalizationsDelegate<RuviaKitLocalizations> {

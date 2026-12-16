@@ -9,6 +9,10 @@ class Palette {
   static const Color navy = Color(0xFF1D2B4F);
   static const Color mint = Color(0xFF8FD3B6);
   static const Color gold = Color(0xFFF2B134);
+
+  /// A chosen star on light surfaces: gold darkened to a contrast of at least 3:1 with
+  /// the surface and the background.
+  static const Color starLight = Color(0xFFB87E00);
   static const Color green = Color(0xFF2F9A74);
 
   // Surfaces.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.32.0
+
+Stars for the ratings of RUVIA Standard 13: the passenger app rates a ride with them and shows the rating given, the portal shows the ratings and their average.
+
+- `RuviaStarChoice`: five stars to rate with, each a tap target of 52 with a star of 40. A tap hands on that many stars; the stars up to the one given fill, and „2 von 5 Sternen“ stands below once some are. A screen reader hears the five as a group of choices, each „n von 5 Sternen“ and whether it is the one chosen.
+- `RuviaStars`: a rating of 0 to 5 stars to read, five stars of `size` (18 unless given), the first ones filled; a screen reader hears „4 von 5 Sternen“.
+- `RuviaStar` and `StarPainter`: one star of the design, `filled` in the star colour, `empty` as a grey outline, or `outlined` in the star colour where it stands for stars, such as beside a count.
+- `RuviaColors.star`, the colour of a star given: `#B87E00` in light, darker than gold so a star stands out 3:1 against the surface and the background, and gold in dark. In `design/tokens.json` as `star`.
+- Nothing is removed.
+
 ## 0.31.0
 
 A companion rides as a passenger, not as a need (Christian's choice for RUVIA Standard 11 on 2026-12-16): who travels with a companion counts them under „Wer fährt mit?“, where the passenger type „Begleitperson“ stays.
