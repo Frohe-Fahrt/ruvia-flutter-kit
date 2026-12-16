@@ -114,7 +114,17 @@ void main() {
       final halfway = RuviaColors.light.lerp(RuviaColors.dark, 0.5);
 
       expect(halfway.bg, Color.lerp(Palette.bgLight, Palette.bgDark, 0.5));
+      expect(halfway.star, Color.lerp(Palette.starLight, Palette.gold, 0.5));
       expect(RuviaColors.light.lerp(null, 0.5), RuviaColors.light);
+    });
+
+    test("copyWith replaces the colours it is given and keeps the rest", () {
+      final copy = RuviaColors.light.copyWith(star: Palette.gold);
+
+      expect(copy.star, Palette.gold);
+      expect(copy.gold, Palette.gold);
+      expect(copy.bg, Palette.bgLight);
+      expect(RuviaColors.light.copyWith().star, Palette.starLight);
     });
   });
 }

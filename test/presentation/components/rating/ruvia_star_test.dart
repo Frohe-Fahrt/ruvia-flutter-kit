@@ -52,6 +52,27 @@ void main() {
       expect(tester.getSize(find.byType(RuviaStar).last), const Size(40, 40));
     });
 
+    testWidgets("paints a star given filled, then outlined 1.4 wide on a grid of 24", (tester) async {
+      await pumpComponent(tester, const RuviaStar(kind: RuviaStarKind.filled, size: 120));
+
+      expect(
+        find.descendant(of: find.byType(RuviaStar), matching: find.byType(CustomPaint)),
+        paints
+          ..path(color: const Color(0xFFB87E00), style: PaintingStyle.fill, includes: const [Offset(60, 60)])
+          ..path(color: const Color(0xFFB87E00), style: PaintingStyle.stroke, strokeWidth: 7),
+      );
+    });
+
+    testWidgets("paints a star not given as an outline only", (tester) async {
+      await pumpComponent(tester, const RuviaStar(kind: RuviaStarKind.empty, size: 120));
+
+      expect(
+        find.descendant(of: find.byType(RuviaStar), matching: find.byType(CustomPaint)),
+        paints..path(color: const Color(0xFF8590A7), style: PaintingStyle.stroke, strokeWidth: 7),
+      );
+      expect(find.descendant(of: find.byType(RuviaStar), matching: find.byType(CustomPaint)), isNot(paints..path(style: PaintingStyle.fill)));
+    });
+
     testWidgets("says nothing to a screen reader", (tester) async {
       final semantics = tester.ensureSemantics();
       await pumpComponent(tester, const RuviaStar(kind: RuviaStarKind.filled));
@@ -62,6 +83,23 @@ void main() {
   });
 
   group("StarPainter", () {
+    testWidgets("paints the fill and the outline each in its own colour", (tester) async {
+      await pumpComponent(
+        tester,
+        const CustomPaint(
+          size: Size.square(24),
+          painter: StarPainter(fill: Color(0xFF2F9A74), outline: Color(0xFF1B2A4A)),
+        ),
+      );
+
+      expect(
+        find.byType(CustomPaint).last,
+        paints
+          ..path(color: const Color(0xFF2F9A74), style: PaintingStyle.fill)
+          ..path(color: const Color(0xFF1B2A4A), style: PaintingStyle.stroke),
+      );
+    });
+
     test("repaints only when a colour changes", () {
       const painter = StarPainter(fill: Color(0xFFB87E00), outline: Color(0xFFB87E00));
 
