@@ -20,10 +20,10 @@ void main() {
     });
 
     testWidgets("colours the pill as a track", (tester) async {
-      await pumpComponent(tester, const RuviaNeedChips(needs: [PassengerNeed.companion]));
+      await pumpComponent(tester, const RuviaNeedChips(needs: [PassengerNeed.walkingAid]));
 
       final decoration =
-          tester.widget<Container>(find.descendant(of: find.byKey(const Key("needChip-COMPANION")), matching: find.byType(Container)).first).decoration
+          tester.widget<Container>(find.descendant(of: find.byKey(const Key("needChip-WALKING_AID")), matching: find.byType(Container)).first).decoration
               as BoxDecoration;
       expect(decoration.color, RuviaColors.light.track);
       expect(decoration.borderRadius, BorderRadius.circular(RuviaRadius.full));
@@ -40,7 +40,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        tester.getTopLeft(find.byKey(const Key("needChip-COMPANION"))).dy,
+        tester.getTopLeft(find.byKey(const Key("needChip-ASSISTANCE_DOG"))).dy,
         greaterThan(tester.getTopLeft(find.byKey(const Key("needChip-WALKING_AID"))).dy),
       );
     });

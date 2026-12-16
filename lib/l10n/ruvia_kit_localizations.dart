@@ -374,12 +374,6 @@ abstract class RuviaKitLocalizations {
   /// **'Assistance dog'**
   String get passengerNeedAssistanceDog;
 
-  /// PassengerNeed: a companion who helps them rides with them
-  ///
-  /// In en, this message translates to:
-  /// **'Companion'**
-  String get passengerNeedCompanion;
-
   /// PassengerNeed: a need this app does not know yet
   ///
   /// In en, this message translates to:

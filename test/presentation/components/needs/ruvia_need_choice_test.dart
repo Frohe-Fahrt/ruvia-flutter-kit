@@ -28,7 +28,8 @@ void main() {
       await pumpChoice(tester, selected: const [PassengerNeed.walkingAid]);
 
       expect(find.text("Rollstuhl"), findsOneWidget);
-      expect(find.text("Begleitperson"), findsOneWidget);
+      expect(find.text("Assistenzhund"), findsOneWidget);
+      expect(find.text("Begleitperson"), findsNothing);
       expect(find.byIcon(Icons.assist_walker), findsOneWidget);
       expect(tester.widget<Checkbox>(find.descendant(of: find.byKey(const Key("need-WALKING_AID")), matching: find.byType(Checkbox))).value, isTrue);
       expect(tester.widget<Checkbox>(find.descendant(of: find.byKey(const Key("need-WHEELCHAIR")), matching: find.byType(Checkbox))).value, isFalse);
@@ -38,23 +39,23 @@ void main() {
       await pumpChoice(tester, choices: PassengerNeed.rideChoices);
 
       expect(find.text("Rollstuhl"), findsNothing);
-      expect(find.byType(Checkbox), findsNWidgets(5));
+      expect(find.byType(Checkbox), findsNWidgets(4));
     });
 
     testWidgets("adds a need tapped, in the order of the choices", (tester) async {
-      final changes = await pumpChoice(tester, selected: const [PassengerNeed.companion]);
+      final changes = await pumpChoice(tester, selected: const [PassengerNeed.assistanceDog]);
 
       await tester.tap(find.text("Hilfe beim Ein- und Aussteigen"));
 
       expect(changes, [
-        [PassengerNeed.helpToBoard, PassengerNeed.companion],
+        [PassengerNeed.helpToBoard, PassengerNeed.assistanceDog],
       ]);
     });
 
     testWidgets("removes a chosen need tapped again", (tester) async {
-      final changes = await pumpChoice(tester, selected: const [PassengerNeed.helpToBoard, PassengerNeed.companion]);
+      final changes = await pumpChoice(tester, selected: const [PassengerNeed.helpToBoard, PassengerNeed.assistanceDog]);
 
-      await tester.tap(find.byKey(const Key("need-COMPANION")));
+      await tester.tap(find.byKey(const Key("need-ASSISTANCE_DOG")));
 
       expect(changes, [
         [PassengerNeed.helpToBoard],
@@ -111,7 +112,7 @@ void main() {
         tester.getSemantics(find.byKey(const Key("need-WHEELCHAIR"))),
         isSemantics(label: "Rollstuhl", hasCheckedState: true, isChecked: true, hasEnabledState: true, isEnabled: true, hasTapAction: true),
       );
-      expect(tester.getSemantics(find.byKey(const Key("need-COMPANION"))), isSemantics(label: "Begleitperson", hasCheckedState: true, isChecked: false));
+      expect(tester.getSemantics(find.byKey(const Key("need-ASSISTANCE_DOG"))), isSemantics(label: "Assistenzhund", hasCheckedState: true, isChecked: false));
       handle.dispose();
     });
   });

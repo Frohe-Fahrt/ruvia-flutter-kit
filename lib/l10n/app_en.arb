@@ -115,8 +115,6 @@
   "@passengerNeedHelpToBoard": { "description": "PassengerNeed: they need the driver's help to get in and out" },
   "passengerNeedAssistanceDog": "Assistance dog",
   "@passengerNeedAssistanceDog": { "description": "PassengerNeed: an assistance dog rides with them" },
-  "passengerNeedCompanion": "Companion",
-  "@passengerNeedCompanion": { "description": "PassengerNeed: a companion who helps them rides with them" },
   "passengerNeedUndefined": "Other support",
   "@passengerNeedUndefined": { "description": "PassengerNeed: a need this app does not know yet" },
   "mapZoomIn": "Zoom in",
