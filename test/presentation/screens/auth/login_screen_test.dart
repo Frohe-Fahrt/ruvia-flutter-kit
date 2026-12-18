@@ -164,8 +164,25 @@ void main() {
 
     await enterEmail(tester, "a@b.de");
 
+    // Once, in the alert, and not under the field as well.
     expect(find.text("Sie können in 29 Minuten einen neuen Code anfordern."), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key("authStepAlert")), matching: find.text("Sie können in 29 Minuten einen neuen Code anfordern.")),
+      findsOneWidget,
+    );
     expect(codesSent, 0);
+  });
+
+  testWidgets("says right above the button what failed with the request, on a phone too", (tester) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    when(() => authRepo.requestSignInCode(any())).thenThrow(const TooManyRequestsError("slow", retryAfter: 1740));
+    await pumpScreen(tester);
+
+    await enterEmail(tester, "a@b.de");
+
+    expect(tester.getRect(find.byKey(const Key("authStepAlert"))).bottom, tester.getRect(find.byKey(const Key("loginSendCodeButton"))).top - 16);
   });
 
   testWidgets("says when there is no connection, and hides it once the email is edited", (tester) async {
@@ -173,7 +190,13 @@ void main() {
     await pumpScreen(tester);
 
     await enterEmail(tester, "a@b.de");
-    expect(find.text("Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal."), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key("authStepAlert")),
+        matching: find.text("Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal."),
+      ),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byKey(const Key("loginEmailField")), "a@b.de ");
     await tester.pump();
@@ -289,6 +312,7 @@ void main() {
       await enterPassword(tester, username: "erikakrueger", password: "sonnig ahorn 27");
 
       expect(find.text("Benutzername oder Passwort stimmt nicht. Achten Sie auf die Bindestriche, etwa sonnig-ahorn-27."), findsOneWidget);
+      expect(find.byKey(const Key("authStepAlert")), findsNothing);
       expect(passwordSignIns, 0);
     });
 
@@ -304,7 +328,13 @@ void main() {
 
       await enterPassword(tester, username: "erikakrueger", password: "sonnig-ahorn-27");
 
-      expect(find.text("Zu viele Versuche. Bitte warten Sie 2 Stunden, oder fragen Sie die Leitstelle nach einem neuen Passwort."), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key("authStepAlert")),
+          matching: find.text("Zu viele Versuche. Bitte warten Sie 2 Stunden, oder fragen Sie die Leitstelle nach einem neuen Passwort."),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets("shows a spinner in the button while the password is checked", (tester) async {

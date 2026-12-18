@@ -178,6 +178,7 @@ void main() {
     await tester.enterText(codeField(), "000000");
     await tester.pumpAndSettle();
     expect(find.text("Dieser Code passt nicht. Bitte den Code aus der neuesten E-Mail eingeben."), findsOneWidget);
+    expect(find.byKey(const Key("authStepAlert")), findsNothing);
     expect(signIns, 0);
 
     await tester.enterText(codeField(), "00000");
@@ -197,6 +198,21 @@ void main() {
     expect(find.text("Wir haben Ihnen einen neuen Code geschickt."), findsOneWidget);
     expect(find.textContaining("Er gilt bis 10:20 Uhr."), findsOneWidget);
     expect(tester.widget<EditableText>(codeField()).controller.text, "");
+  });
+
+  testWidgets("says above the buttons how long to wait when a new code is asked for too often", (tester) async {
+    when(() => authRepo.requestSignInCode(any())).thenThrow(const TooManyRequestsError("slow", retryAfter: 300));
+    await pumpScreen(tester);
+
+    await tester.tap(find.byKey(const Key("oneTimePasswordResendCodeButton")));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: find.byKey(const Key("authStepAlert")), matching: find.text("Sie können in 5 Minuten einen neuen Code anfordern.")),
+      findsOneWidget,
+    );
+    expect(tester.getRect(find.byKey(const Key("authStepAlert"))).bottom, lessThan(tester.getRect(find.byKey(const Key("oneTimePasswordSubmitButton"))).top));
+    expect(find.text("Sie können in 5 Minuten einen neuen Code anfordern."), findsOneWidget);
   });
 
   testWidgets("drops the call for six digits once a new code is on its way", (tester) async {

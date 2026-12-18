@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.0
+
+What failed with a sign-in step as a whole now shows right above its buttons, so a user who asked for too many codes sees why nothing happens next to the button they pressed (found in the browser check of the RUVIA demo on staging).
+
+- `AuthStepLayout.alert`: a message in the error colours right above the buttons, also where a phone pins them to the bottom; a screen reader reads it out when it shows.
+- `SignInErrorType.concernsField`: whether the message belongs under the field (an email, a code, a username or a password that is wrong) or above the buttons (too many codes, a locked username, an email not sent, no connection). `LoginScreen` and `OneTimePasswordScreen` show each where it belongs.
+- Nothing is removed.
+
 ## 0.33.0
 
 An answer to a session that has ended is dropped, so the next user on a shared device never sees the last one's data (found in the review of the passenger app's complaints, RUVIA Standard 13).

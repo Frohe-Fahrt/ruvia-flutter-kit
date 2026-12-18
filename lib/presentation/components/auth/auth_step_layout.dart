@@ -5,15 +5,21 @@ import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/presentation/components/ruvia_logo.dart";
 
 /// The page of a sign-in step: the logo, a title, what to do, an optional notice, the
-/// field, the buttons and an optional [footer] below them, such as the legal links, at
-/// most 480 wide. [introSemanticsLabel] is what a screen reader
-/// reads in place of [intro], when the two differ.
+/// field, an optional [alert] right above the buttons, the buttons and an optional
+/// [footer] below them, such as the legal links, at most 480 wide.
+/// [introSemanticsLabel] is what a screen reader reads in place of [intro], when the
+/// two differ.
+///
+/// The [alert] says what went wrong with the step as a whole, such as too many codes
+/// asked for: it sits next to the button that was pressed, also when a phone pins the
+/// buttons to the bottom, and a screen reader reads it out when it shows.
 class AuthStepLayout extends StatelessWidget {
   final String title;
   final String intro;
   final String? introSemanticsLabel;
   final String? notice;
   final Widget field;
+  final String? alert;
   final List<Widget> actions;
   final Widget? footer;
 
@@ -24,6 +30,7 @@ class AuthStepLayout extends StatelessWidget {
     required this.field,
     required this.actions,
     this.notice,
+    this.alert,
     this.introSemanticsLabel,
     this.footer,
   });
@@ -33,6 +40,7 @@ class AuthStepLayout extends StatelessWidget {
     final colors = RuviaColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final notice = this.notice;
+    final alert = this.alert;
     final compact = MediaQuery.sizeOf(context).width < RuviaSize.compactWindowMaxWidth;
 
     return Scaffold(
@@ -79,6 +87,7 @@ class AuthStepLayout extends StatelessWidget {
                           field,
                           if (compact) const Spacer(),
                           const SizedBox(height: RuviaSpacing.space6),
+                          if (alert != null) ...[_AuthAlert(key: const Key("authStepAlert"), message: alert), const SizedBox(height: RuviaSpacing.space4)],
                           for (final action in actions) ...[SizedBox(width: double.infinity, child: action), const SizedBox(height: RuviaSpacing.space2)],
                           ?footer,
                           const SizedBox(height: RuviaSpacing.space2),
@@ -91,6 +100,40 @@ class AuthStepLayout extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// What went wrong with a sign-in step as a whole, in the error colours.
+class _AuthAlert extends StatelessWidget {
+  final String message;
+
+  const _AuthAlert({super.key, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = RuviaColors.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: RuviaSpacing.space4, vertical: RuviaSpacing.space3),
+      decoration: BoxDecoration(
+        color: colors.errorSoft,
+        border: Border.all(color: colors.error),
+        borderRadius: BorderRadius.circular(RuviaRadius.md),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.error_outline, size: RuviaSize.iconSmall, color: colors.errorText),
+          ),
+          const SizedBox(width: RuviaSpacing.space3),
+          Expanded(
+            child: Semantics(liveRegion: true, child: Text(message, style: Theme.of(context).textTheme.bodyMedium)),
+          ),
+        ],
       ),
     );
   }
