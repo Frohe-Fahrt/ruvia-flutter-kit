@@ -1,7 +1,8 @@
 import "package:flutter/widgets.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 
-/// What went wrong in a sign-in step, for the screen to show under the field.
+/// What went wrong in a sign-in step: under the field when it [concernsField], above the
+/// buttons otherwise.
 enum SignInErrorType {
   /// The API refused the email address.
   invalidEmail,
@@ -25,7 +26,15 @@ enum SignInErrorType {
   /// The request got no answer.
   noConnection;
 
-  /// The message under the field; [retryAfter] is in seconds, for [tooManyRequests] and
+  /// Whether what was typed is wrong, so the message goes under the field; otherwise the
+  /// step as a whole failed, such as too many codes asked for, and it goes above the
+  /// buttons.
+  bool get concernsField => switch (this) {
+    invalidEmail || invalidCode || invalidCredentials => true,
+    tooManyRequests || passwordLocked || emailNotSent || noConnection => false,
+  };
+
+  /// The message; [retryAfter] is in seconds, for [tooManyRequests] and
   /// [passwordLocked].
   String getMessage(BuildContext context, {int? retryAfter}) {
     final l10n = RuviaKitLocalizations.of(context)!;

@@ -20,6 +20,23 @@ void main() {
     return message;
   }
 
+  group("concernsField", () {
+    test("is true for what was typed and false for the step as a whole", () {
+      expect(
+        {for (final errorType in SignInErrorType.values) errorType: errorType.concernsField},
+        {
+          SignInErrorType.invalidEmail: true,
+          SignInErrorType.invalidCode: true,
+          SignInErrorType.tooManyRequests: false,
+          SignInErrorType.invalidCredentials: true,
+          SignInErrorType.passwordLocked: false,
+          SignInErrorType.emailNotSent: false,
+          SignInErrorType.noConnection: false,
+        },
+      );
+    });
+  });
+
   group("getMessage", () {
     testWidgets("names each error", (tester) async {
       expect(await messageOf(tester, SignInErrorType.invalidEmail), "Please enter your full email address.");

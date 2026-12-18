@@ -69,6 +69,8 @@ class _OneTimePasswordScreenState extends State<OneTimePasswordScreen> {
         if (codeExpiresAt == null) return const Scaffold();
 
         final validUntil = MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(codeExpiresAt), alwaysUse24HourFormat: true);
+        final errorType = oneTimePasswordState.errorType;
+        final errorMessage = errorType?.getMessage(context, retryAfter: oneTimePasswordState.retryAfter);
 
         return Form(
           key: _formKey,
@@ -81,7 +83,7 @@ class _OneTimePasswordScreenState extends State<OneTimePasswordScreen> {
                 key: const Key("oneTimePasswordCodeField"),
                 label: l10n.signInCodeLabel,
                 controller: _codeController,
-                errorText: oneTimePasswordState.errorType?.getMessage(context, retryAfter: oneTimePasswordState.retryAfter),
+                errorText: errorType?.concernsField == true ? errorMessage : null,
                 helperText: oneTimePasswordState.codeResent ? l10n.signInCodeResent : null,
                 style: RuviaTextStyles.of(context).number.copyWith(letterSpacing: RuviaSpacing.space2),
                 keyboardType: TextInputType.number,
@@ -94,6 +96,7 @@ class _OneTimePasswordScreenState extends State<OneTimePasswordScreen> {
                 onChanged: _onCodeChanged,
                 onSubmitted: (_) => _signIn(),
               ),
+              alert: errorType?.concernsField == false ? errorMessage : null,
               actions: [
                 RuviaButton.primary(
                   key: const Key("oneTimePasswordSubmitButton"),

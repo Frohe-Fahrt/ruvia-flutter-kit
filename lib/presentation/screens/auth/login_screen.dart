@@ -85,7 +85,9 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (context, loginState) {
         final offersPassword = widget.onSignedInWithPassword != null;
         final usesPassword = offersPassword && loginState.usesPassword;
-        final errorText = loginState.errorType?.getMessage(context, retryAfter: loginState.retryAfter);
+        final errorType = loginState.errorType;
+        final errorMessage = errorType?.getMessage(context, retryAfter: loginState.retryAfter);
+        final errorText = errorType?.concernsField == true ? errorMessage : null;
 
         return Form(
           key: _formKey,
@@ -94,6 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
               title: l10n.signInEmailTitle,
               intro: usesPassword ? l10n.signInPasswordIntro : l10n.signInEmailIntro,
               notice: widget.sessionExpired ? l10n.signInSessionExpired : null,
+              alert: errorType?.concernsField == false ? errorMessage : null,
               field: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: RuviaSpacing.space4,

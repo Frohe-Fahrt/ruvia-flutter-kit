@@ -5,13 +5,14 @@ import "package:ruvia_kit/ruvia_kit.dart";
 import "../../../helpers/screen_test_harness.dart";
 
 void main() {
-  Future<void> pumpLayout(WidgetTester tester, {String? notice}) {
+  Future<void> pumpLayout(WidgetTester tester, {String? notice, String? alert}) {
     return pumpLocalizedScreen(
       tester,
       AuthStepLayout(
         title: "Sign in",
         intro: "Enter your email address.",
         notice: notice,
+        alert: alert,
         field: const TextField(key: Key("field")),
         actions: [RuviaButton.primary(key: const Key("action"), label: "Send code", onPressed: () {})],
       ),
@@ -38,6 +39,39 @@ void main() {
     await pumpLayout(tester, notice: "Your session has ended.");
 
     expect(tester.getRect(find.text("Your session has ended.")).bottom, lessThan(tester.getRect(find.byKey(const Key("field"))).top));
+  });
+
+  testWidgets("shows an alert right above the buttons on a phone", (tester) async {
+    setWindow(tester, const Size(402, 874));
+
+    await pumpLayout(tester, alert: "Too many codes.");
+
+    expect(tester.getRect(find.byKey(const Key("authStepAlert"))).bottom, tester.getRect(find.byKey(const Key("action"))).top - 16);
+    expect(tester.getBottomLeft(find.byKey(const Key("action"))).dy, 874 - 16);
+  });
+
+  testWidgets("shows an alert between the field and the buttons in a browser window", (tester) async {
+    setWindow(tester, const Size(1280, 800));
+
+    await pumpLayout(tester, alert: "Too many codes.");
+
+    expect(tester.getRect(find.byKey(const Key("authStepAlert"))).top, tester.getRect(find.byKey(const Key("field"))).bottom + 24);
+    expect(tester.getRect(find.byKey(const Key("action"))).top, tester.getRect(find.byKey(const Key("authStepAlert"))).bottom + 16);
+  });
+
+  testWidgets("reads the alert out to a screen reader when it shows", (tester) async {
+    final semantics = tester.ensureSemantics();
+
+    await pumpLayout(tester, alert: "Too many codes.");
+
+    expect(tester.getSemantics(find.text("Too many codes.")), matchesSemantics(label: "Too many codes.", isLiveRegion: true));
+    semantics.dispose();
+  });
+
+  testWidgets("shows no alert without one", (tester) async {
+    await pumpLayout(tester);
+
+    expect(find.byKey(const Key("authStepAlert")), findsNothing);
   });
 
   testWidgets("pins the buttons to the bottom on a phone", (tester) async {
