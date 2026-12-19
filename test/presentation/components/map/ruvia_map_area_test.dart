@@ -42,8 +42,11 @@ void main() {
           "coordinates": [
             [11, 53],
             ["x", 53.4],
+            [null, 53.4],
+            [11.9, null],
             [11.9],
             "11.9,53.4",
+            11.9,
             [12, 54],
           ],
         },
@@ -92,6 +95,12 @@ void main() {
       final route = RuviaMapRoute.ofTrip(pickUp: pickUp, dropOff: dropOff, lineString: const {"type": "LineString", "coordinates": "11.8,53.4"});
 
       expect(route, const RuviaMapRoute(path: [pickUp, dropOff], type: RuviaMapRouteType.straight));
+    });
+  });
+
+  group("RuviaMapRoute", () {
+    test("tells a road from a straight line along the same path", () {
+      expect(const RuviaMapRoute(path: [pickUp, dropOff]), isNot(const RuviaMapRoute(path: [pickUp, dropOff], type: RuviaMapRouteType.straight)));
     });
   });
 }
