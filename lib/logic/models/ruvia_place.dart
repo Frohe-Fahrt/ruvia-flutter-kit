@@ -11,6 +11,15 @@ class RuviaPlace extends Equatable {
   final String label;
   final double latitude;
   final double longitude;
+
+  /// The label's first part, the town, as the API's `TripPlace` names it apart; null
+  /// where the API's type has none, or where it was not asked for.
+  final String? town;
+
+  /// What the label says after [town], such as the street; null when it names no more,
+  /// and where [town] is null.
+  final String? withinTown;
+
   final String? stopPlaceId;
   final StopPlaceKind? stopPlaceKind;
   final int? walkMetres;
@@ -20,6 +29,8 @@ class RuviaPlace extends Equatable {
     required this.label,
     required this.latitude,
     required this.longitude,
+    this.town,
+    this.withinTown,
     this.stopPlaceId,
     this.stopPlaceKind,
     this.walkMetres,
@@ -31,6 +42,8 @@ class RuviaPlace extends Equatable {
     : label = nearby.stopPlace.name,
       latitude = nearby.stopPlace.latitude,
       longitude = nearby.stopPlace.longitude,
+      town = null,
+      withinTown = null,
       stopPlaceId = nearby.stopPlace.id,
       stopPlaceKind = nearby.stopPlace.kind,
       walkMetres = nearby.walkMetres,
@@ -44,6 +57,8 @@ class RuviaPlace extends Equatable {
       label: map["label"],
       latitude: (map["latitude"] as num).toDouble(),
       longitude: (map["longitude"] as num).toDouble(),
+      town: map["town"],
+      withinTown: map["withinTown"],
       stopPlaceId: map["stopPlaceId"],
       stopPlaceKind: map["stopPlaceKind"] == null ? null : StopPlaceKind.fromString(map["stopPlaceKind"]),
       walkMetres: map["walkMetres"],
@@ -59,6 +74,8 @@ class RuviaPlace extends Equatable {
     String? label,
     double? latitude,
     double? longitude,
+    String? town,
+    String? withinTown,
     String? stopPlaceId,
     StopPlaceKind? stopPlaceKind,
     int? walkMetres,
@@ -68,6 +85,8 @@ class RuviaPlace extends Equatable {
       label: label ?? this.label,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      town: town ?? this.town,
+      withinTown: withinTown ?? this.withinTown,
       stopPlaceId: stopPlaceId ?? this.stopPlaceId,
       stopPlaceKind: stopPlaceKind ?? this.stopPlaceKind,
       walkMetres: walkMetres ?? this.walkMetres,
@@ -76,5 +95,5 @@ class RuviaPlace extends Equatable {
   }
 
   @override
-  List<Object?> get props => [label, latitude, longitude, stopPlaceId, stopPlaceKind, walkMetres, walkSeconds];
+  List<Object?> get props => [label, latitude, longitude, town, withinTown, stopPlaceId, stopPlaceKind, walkMetres, walkSeconds];
 }
