@@ -278,7 +278,8 @@ void main() {
       await pump(tester, text: "w" * 25, width: 1000);
       final trailing = rectOf(tester, trailingKey);
 
-      expect(box.getDryLayout(const BoxConstraints(maxWidth: 300)).height, greaterThan(40));
+      // A width not measured before: the box keeps each dry size it measured.
+      expect(box.getDryLayout(const BoxConstraints(maxWidth: 299)).height, greaterThan(40));
       expect(rectOf(tester, trailingKey), trailing);
     });
   });
