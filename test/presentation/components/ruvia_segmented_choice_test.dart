@@ -44,6 +44,8 @@ void main() {
       expect(decorationOf(tester, "first").boxShadow, isNull);
       expect(tester.widget<Text>(find.text("Mit Benutzername")).style?.color, RuviaColors.light.ink);
       expect(tester.widget<Text>(find.text("Mit E-Mail")).style?.color, RuviaColors.light.inkMuted);
+      expect(tester.widget<Text>(find.text("Mit Benutzername")).style?.fontFamily, RuviaFonts.semiBold);
+      expect(tester.widget<Text>(find.text("Mit E-Mail")).style?.fontFamily, RuviaFonts.medium);
     });
 
     testWidgets("gives each option the same width and the small control height", (tester) async {
@@ -264,11 +266,59 @@ void main() {
         ),
       );
 
+      await pumpIn(TextDirection.rtl);
+      expect(tester.getTopLeft(find.byKey(const Key("first"))).dx, greaterThan(tester.getTopLeft(find.byKey(const Key("second"))).dx));
+
       await pumpIn(TextDirection.ltr);
       expect(tester.getTopLeft(find.byKey(const Key("first"))).dx, lessThan(tester.getTopLeft(find.byKey(const Key("second"))).dx));
 
       await pumpIn(TextDirection.rtl);
       expect(tester.getTopLeft(find.byKey(const Key("first"))).dx, greaterThan(tester.getTopLeft(find.byKey(const Key("second"))).dx));
+    });
+
+    testWidgets("fills a box of a fixed size, side by side and one below the other", (tester) async {
+      await pumpComponent(
+        tester,
+        Center(
+          child: SizedBox(
+            width: 560,
+            height: 120,
+            child: RuviaSegmentedChoice<String>(
+              label: "Anmelden mit",
+              options: const [
+                RuviaSegmentedChoiceOption(value: "a", label: "Mit E-Mail", key: Key("first")),
+                RuviaSegmentedChoiceOption(value: "b", label: "Mit Benutzername", key: Key("second")),
+              ],
+              selected: "a",
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(RuviaSegmentedChoice<String>)), const Size(560, 120));
+
+      await pumpComponent(
+        tester,
+        Center(
+          child: SizedBox(
+            width: 280,
+            height: 400,
+            child: RuviaSegmentedChoice<String>(
+              label: "Modus",
+              options: const [
+                RuviaSegmentedChoiceOption(value: "a", label: "Hell", key: Key("first")),
+                RuviaSegmentedChoiceOption(value: "b", label: "Dunkel wie die Nacht über Ludwigslust", key: Key("second")),
+              ],
+              selected: "a",
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getTopLeft(find.byKey(const Key("second"))).dy, greaterThan(tester.getTopLeft(find.byKey(const Key("first"))).dy));
+      expect(tester.getSize(find.byType(RuviaSegmentedChoice<String>)), const Size(280, 400));
     });
 
     testWidgets("shows an empty track without options", (tester) async {
