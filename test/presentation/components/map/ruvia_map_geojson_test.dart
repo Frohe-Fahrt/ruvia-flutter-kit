@@ -642,6 +642,23 @@ void main() {
         ],
       });
     });
+    test("gives a marker with an id that id as the feature's, and marks it tappable", () {
+      final collection = markersFeatureCollection([
+        const RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicleCalm, label: "LUP-RB 101", id: "shift-1"),
+      ]);
+
+      expect(collection["features"], [
+        {
+          "type": "Feature",
+          "id": "shift-1",
+          "properties": {"type": "vehicleCalm", "label": "LUP-RB 101", "tappable": true},
+          "geometry": {
+            "type": "Point",
+            "coordinates": [11.5300, 53.3000],
+          },
+        },
+      ]);
+    });
   });
 
   group("routesFeatureCollection", () {

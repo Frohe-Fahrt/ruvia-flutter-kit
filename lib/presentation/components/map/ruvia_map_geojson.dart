@@ -132,9 +132,9 @@ Map<String, dynamic> pointsFeatureCollection(List<RuviaMapPoint> points) {
   };
 }
 
-/// The [markers] as one GeoJSON FeatureCollection of Points, each with its type in the
-/// property `type` (`pickUp`, `dropOff` or `vehicle`) and, when it has one, its label in
-/// the property `label`.
+/// The [markers] as one GeoJSON FeatureCollection of Points, each with its type's name in
+/// the property `type` and, when it has one, its label in the property `label`. A marker
+/// with an id has it as the feature's id, and the property `tappable`.
 Map<String, dynamic> markersFeatureCollection(List<RuviaMapMarker> markers) {
   return {
     "type": "FeatureCollection",
@@ -142,7 +142,8 @@ Map<String, dynamic> markersFeatureCollection(List<RuviaMapMarker> markers) {
       for (final marker in markers)
         {
           "type": "Feature",
-          "properties": {"type": marker.type.name, if (marker.label != null) "label": marker.label},
+          if (marker.id != null) "id": marker.id,
+          "properties": {"type": marker.type.name, if (marker.label != null) "label": marker.label, if (marker.id != null) "tappable": true},
           "geometry": {
             "type": "Point",
             "coordinates": [marker.longitude, marker.latitude],

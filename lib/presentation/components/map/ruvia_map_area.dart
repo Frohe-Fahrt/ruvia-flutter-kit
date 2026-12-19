@@ -83,7 +83,11 @@ class RuviaMapMarker extends Equatable {
   /// A short text the map writes to the right of the marker, such as a vehicle's plate.
   final String? label;
 
-  const RuviaMapMarker({required this.latitude, required this.longitude, required this.type, this.label});
+  /// What `RuviaAreaMap.onMarkerTap` hands back when the marker is tapped, such as the id
+  /// of the shift a vehicle drives; a marker without one takes no tap.
+  final String? id;
+
+  const RuviaMapMarker({required this.latitude, required this.longitude, required this.type, this.label, this.id});
 
   /// The marker of [stopPlace], by its kind, with its name as the label unless it is not
   /// [labelled].
@@ -91,10 +95,11 @@ class RuviaMapMarker extends Equatable {
     : latitude = stopPlace.latitude,
       longitude = stopPlace.longitude,
       type = stopPlace.kind == StopPlaceKind.virtualStop ? RuviaMapMarkerType.virtualStopPlace : RuviaMapMarkerType.stopPlace,
-      label = labelled ? stopPlace.name : null;
+      label = labelled ? stopPlace.name : null,
+      id = null;
 
   @override
-  List<Object?> get props => [latitude, longitude, type, label];
+  List<Object?> get props => [latitude, longitude, type, label, id];
 }
 
 /// How a [RuviaMapRoute] runs.
