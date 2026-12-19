@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.46.0
+
+A button of the kit can tell a screen reader what it acts on and still take the keyboard's focus (RUVIA Standard 18, WCAG 2.4.6 and 2.1.1).
+
+- `RuviaButton` takes `semanticsLabel`, the name a screen reader gives it in place of its label, such as „„Glätte“ bearbeiten“ for a button that shows „Bearbeiten“ in a row of notices; also while it loads. An app that wrapped the button in `Semantics(label: ..., excludeSemantics: true)` for this hid the button's focus from the screen reader, which `expectAccessible` fails.
+- Nothing is removed.
+
 ## 0.45.0
 
 A line keeps its button beside it while every word fits, and moves it below with large text instead of running over the edge (RUVIA Standard 18, WCAG 1.4.4).

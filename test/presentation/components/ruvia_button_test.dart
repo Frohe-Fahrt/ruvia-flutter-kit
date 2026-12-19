@@ -113,6 +113,30 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets("is named for screen readers by its semantics label, with and without an icon, and while loading", (tester) async {
+      final semantics = tester.ensureSemantics();
+
+      await pumpComponent(tester, RuviaButton.secondary(label: "Bearbeiten", semanticsLabel: "„Glätte“ bearbeiten", onPressed: () {}));
+      expect(find.text("Bearbeiten"), findsOneWidget);
+      expect(tester.getSemantics(find.byType(TextButton)).label, "„Glätte“ bearbeiten");
+
+      await pumpComponent(tester, RuviaButton.secondary(label: "Bearbeiten", icon: Icons.edit, semanticsLabel: "„Glätte“ bearbeiten", onPressed: () {}));
+      expect(tester.getSemantics(find.byType(TextButton)).label, "„Glätte“ bearbeiten");
+
+      await pumpComponent(tester, RuviaButton.secondary(label: "Bearbeiten", semanticsLabel: "„Glätte“ bearbeiten", loading: true, onPressed: () {}));
+      expect(tester.getSemantics(find.byType(TextButton)).label, "„Glätte“ bearbeiten");
+      semantics.dispose();
+    });
+
+    testWidgets("is named by its label without a semantics label", (tester) async {
+      final semantics = tester.ensureSemantics();
+
+      await pumpComponent(tester, RuviaButton.secondary(label: "Bearbeiten", icon: Icons.edit, onPressed: () {}));
+
+      expect(tester.getSemantics(find.byType(TextButton)).label, "Bearbeiten");
+      semantics.dispose();
+    });
+
     testWidgets("is greyed out in track and ink-muted when disabled", (tester) async {
       await pumpComponent(tester, const RuviaButton.primary(label: "Buchen", onPressed: null));
 
