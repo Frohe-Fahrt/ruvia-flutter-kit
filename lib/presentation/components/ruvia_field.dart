@@ -50,6 +50,10 @@ class RuviaField extends StatelessWidget {
   /// The lines the box grows to before it scrolls; at least [minLines].
   final int maxLines;
 
+  // A hint wraps where text at 200 % no longer fits it on the box's one line, which a
+  // text field would cut short (WCAG 1.4.4).
+  static const int _hintMaxLines = 4;
+
   const RuviaField({
     super.key,
     required this.label,
@@ -133,6 +137,7 @@ class RuviaField extends StatelessWidget {
                 scrollPadding: scrollPadding,
                 decoration: InputDecoration(
                   hintText: hintText,
+                  hintMaxLines: _hintMaxLines,
                   // An empty error widget turns the border red and takes no room.
                   error: error == null ? null : const SizedBox.shrink(),
                   constraints: const BoxConstraints(minHeight: RuviaSize.control),

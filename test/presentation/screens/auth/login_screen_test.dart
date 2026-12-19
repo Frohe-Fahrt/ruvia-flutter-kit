@@ -91,6 +91,7 @@ void main() {
   }
 
   Future<void> chooseUsername(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key("loginWayUsername")));
     await tester.tap(find.byKey(const Key("loginWayUsername")));
     await tester.pumpAndSettle();
   }
@@ -98,12 +99,14 @@ void main() {
   Future<void> enterPassword(WidgetTester tester, {required String username, required String password}) async {
     await tester.enterText(find.byKey(const Key("loginUsernameField")), username);
     await tester.enterText(find.byKey(const Key("loginPasswordField")), password);
+    await tester.ensureVisible(find.byKey(const Key("loginSignInButton")));
     await tester.tap(find.byKey(const Key("loginSignInButton")));
     await tester.pumpAndSettle();
   }
 
   Future<void> enterEmail(WidgetTester tester, String email) async {
     await tester.enterText(find.byKey(const Key("loginEmailField")), email);
+    await tester.ensureVisible(find.byKey(const Key("loginSendCodeButton")));
     await tester.tap(find.byKey(const Key("loginSendCodeButton")));
     await tester.pumpAndSettle();
   }
@@ -151,6 +154,7 @@ void main() {
     await pumpScreen(tester);
 
     await tester.enterText(find.byKey(const Key("loginEmailField")), "a@b.de");
+    await tester.ensureVisible(find.byKey(const Key("loginSendCodeButton")));
     await tester.tap(find.byKey(const Key("loginSendCodeButton")));
     await tester.pump();
 
@@ -293,6 +297,7 @@ void main() {
       expect(passwordField().obscureText, isTrue);
       expect(find.byTooltip("Passwort zeigen"), findsOneWidget);
 
+      await tester.ensureVisible(find.byKey(const Key("loginShowPasswordButton")));
       await tester.tap(find.byKey(const Key("loginShowPasswordButton")));
       await tester.pump();
 
@@ -351,6 +356,7 @@ void main() {
 
       await tester.enterText(find.byKey(const Key("loginUsernameField")), "erikakrueger");
       await tester.enterText(find.byKey(const Key("loginPasswordField")), "sonnig-ahorn-27");
+      await tester.ensureVisible(find.byKey(const Key("loginSignInButton")));
       await tester.tap(find.byKey(const Key("loginSignInButton")));
       await tester.pump();
 

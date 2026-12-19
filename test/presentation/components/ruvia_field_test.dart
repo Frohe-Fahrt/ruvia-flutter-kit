@@ -154,6 +154,33 @@ void main() {
       expect(tester.getSize(find.byType(TextField)).height, 48);
     });
 
+    testWidgets("wraps a hint that no longer fits its one line, as with text at 200 % on a phone, and grows with it", (tester) async {
+      await useRuviaFonts(tester);
+      useLargeText(tester);
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 200,
+          child: RuviaField(label: "E-Mail", controller: controller, hintText: "name@beispiel.de"),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(TextField)).height, greaterThan(RuviaSize.control));
+      expectTextWhole(tester, find.byType(RuviaField));
+    });
+
+    testWidgets("keeps a hint that fits on the box's one line, 48 high", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 320,
+          child: RuviaField(label: "E-Mail", controller: controller, hintText: "name@beispiel.de"),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(TextField)).height, 48);
+    });
+
     testWidgets("names the field by its label for screen readers", (tester) async {
       final semantics = tester.ensureSemantics();
       await pumpComponent(

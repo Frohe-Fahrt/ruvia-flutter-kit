@@ -14,6 +14,7 @@ import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
+import "package:ruvia_kit/config/ruvia_fonts.dart";
 import "package:ruvia_kit/config/theme_data.dart";
 
 /// Makes every `RuviaAreaMap` and `RuviaAreaSketchMap` draw an empty box in place of
@@ -361,6 +362,47 @@ class _EveryTextContrastGuideline extends AccessibilityGuideline {
 void useLargeText(WidgetTester tester, {double scale = 2}) {
   tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+/// Loads the kit's Poppins, so that a text is as wide and as high as the apps draw it:
+/// the test's own font draws every letter as a square, wider than most letters are, and
+/// a text that fits in Poppins can look cut with it. Call it before the screen is pumped;
+/// the fonts stay for the rest of the test file.
+Future<void> useRuviaFonts(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    for (final (family, file) in [
+      (RuviaFonts.regular, "Poppins-Regular"),
+      (RuviaFonts.medium, "Poppins-Medium"),
+      (RuviaFonts.semiBold, "Poppins-SemiBold"),
+      (RuviaFonts.bold, "Poppins-Bold"),
+    ]) {
+      await (FontLoader(family)..addFont(rootBundle.load("packages/ruvia_kit/assets/fonts/$file.ttf"))).load();
+    }
+  });
+}
+
+/// Expects every text [within] finds, and every text inside it, to show whole (WCAG 1.4.4):
+/// none given up for an ellipsis or cut after the last line its `maxLines` allows, none
+/// running past its width on a line that may not wrap, and none in a box lower than its
+/// lines. Fixed copy has to show whole at 200 %; a name or an address may be cut in a
+/// dense list while its whole text is a tap away, so point [within] at the copy. With
+/// [useRuviaFonts] the texts measure as the apps draw them.
+void expectTextWhole(WidgetTester tester, Finder within) {
+  final paragraphs = tester.renderObjectList<RenderParagraph>(find.descendant(of: within, matching: find.byType(RichText), matchRoot: true));
+  final cut = [for (final paragraph in paragraphs) ?_cut(paragraph)];
+
+  expect(paragraphs, isNotEmpty, reason: "no text found to check");
+  expect(cut, isEmpty, reason: "every text shows whole");
+}
+
+// How [paragraph] is cut, or null when it shows whole.
+String? _cut(RenderParagraph paragraph) {
+  final text = "„${paragraph.text.toPlainText()}“";
+  final height = paragraph.getMinIntrinsicHeight(paragraph.constraints.maxWidth);
+  if (paragraph.didExceedMaxLines) return "$text is cut after its last line";
+  if (!paragraph.softWrap && paragraph.getMaxIntrinsicWidth(double.infinity) > paragraph.size.width + 0.5) return "$text runs past its width";
+  if (paragraph.size.height < height - 0.5) return "$text is ${paragraph.size.height.round()} high of the ${height.round()} its lines need";
+  return null;
 }
 
 /// Sets the `RuviaTimeField` [field] finds to [hour]:[minute]: types the time into a

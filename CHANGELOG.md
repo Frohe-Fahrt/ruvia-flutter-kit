@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.47.0
+
+Fixed copy shows whole with text at 200 % on a phone, where the kit cut it short with „…“, and a test finds a text cut short (RUVIA Standard 18, WCAG 1.4.4).
+
+- `RuviaSegmentedChoice` sets its options one below the other, each across the track, where the widest label in its chosen weight no longer fits its share of the width, as „Dunkel“ and „System“ in a menu or „Abfahrt“, „Ankunft“ and „Anschluss“ on a phone with text at 200 %; side by side otherwise, as before. A label longer than the track wraps and the option grows with it; until now every label ended in „…“ on its one line. The choice answers its intrinsic sizes, so it stays usable in a page that fills the screen, such as the sign-in.
+- A `RuviaField`'s hint wraps onto up to four lines, and the field grows with it, where it no longer fits the box's one line; until now it ended in „…“.
+- `expectTextWhole(tester, finder)` from `package:ruvia_kit/testing.dart` fails every text in `finder` that ends in „…“, runs past its width on a line that may not wrap, or is lower than its lines need, and names it. `expectAccessible` does not see these, as a text cut short inside its box overflows nothing.
+- `useRuviaFonts(tester)` draws the test's text in Poppins, in the kit's four weights, so a width measured in a test matches the app's; the test font draws every letter a square as wide as it is high, which cuts text that fits.
+- Nothing is removed.
+
 ## 0.46.0
 
 A button of the kit can tell a screen reader what it acts on and still take the keyboard's focus (RUVIA Standard 18, WCAG 2.4.6 and 2.1.1).

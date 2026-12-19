@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:flutter/cupertino.dart";
 import "package:flutter/material.dart";
+import "package:flutter/rendering.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
@@ -652,6 +653,96 @@ void main() {
         ),
         throwsA(isA<TestFailure>().having((failure) => failure.message, "message", contains("the keyboard's focus shows nowhere"))),
       );
+    });
+  });
+
+  group("useRuviaFonts", () {
+    testWidgets("draws text in each weight of Poppins, a narrow letter narrower than a wide one, as the apps do", (tester) async {
+      await useRuviaFonts(tester);
+      const families = [RuviaFonts.regular, RuviaFonts.medium, RuviaFonts.semiBold, RuviaFonts.bold];
+      await pumpComponent(
+        tester,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final family in families) ...[
+              Text(
+                "iiii",
+                key: Key("narrow-$family"),
+                style: TextStyle(fontFamily: family),
+              ),
+              Text(
+                "MMMM",
+                key: Key("wide-$family"),
+                style: TextStyle(fontFamily: family),
+              ),
+            ],
+          ],
+        ),
+      );
+
+      for (final family in families) {
+        expect(tester.getSize(find.byKey(Key("narrow-$family"))).width, lessThan(tester.getSize(find.byKey(Key("wide-$family"))).width / 2), reason: family);
+      }
+    });
+  });
+
+  group("expectTextWhole", () {
+    Matcher failsWith(String message) => throwsA(isA<TestFailure>().having((failure) => failure.message, "message", contains(message)));
+
+    testWidgets("passes a text that fits, and one that wraps", (tester) async {
+      await pumpComponent(
+        tester,
+        const SizedBox(
+          width: 120,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [Text("Fahrt"), Text("Abholung zwischen 08:30 und 08:45 Uhr"), Text("Ende", softWrap: false)],
+          ),
+        ),
+      );
+
+      expectTextWhole(tester, find.byType(Column));
+    });
+
+    testWidgets("fails a text given up for an ellipsis, by its text", (tester) async {
+      await pumpComponent(tester, const SizedBox(width: 60, child: Text("Donnerstag", maxLines: 1, overflow: TextOverflow.ellipsis)));
+
+      expect(() => expectTextWhole(tester, find.text("Donnerstag")), failsWith("„Donnerstag“ is cut after its last line"));
+    });
+
+    testWidgets("fails a text running past its width on a line that may not wrap", (tester) async {
+      await pumpComponent(tester, const SizedBox(width: 60, child: Text("Donnerstag", softWrap: false)));
+
+      expect(() => expectTextWhole(tester, find.text("Donnerstag")), failsWith("„Donnerstag“ runs past its width"));
+    });
+
+    testWidgets("fails a text in a box lower than its lines", (tester) async {
+      await pumpComponent(tester, const SizedBox(width: 200, height: 10, child: Text("Fahrt")));
+      final lineHeight = tester.renderObject<RenderParagraph>(find.byType(RichText)).getMinIntrinsicHeight(200).round();
+
+      expect(() => expectTextWhole(tester, find.text("Fahrt")), failsWith("„Fahrt“ is 10 high of the $lineHeight its lines need"));
+    });
+
+    testWidgets("checks only the texts inside what it is given", (tester) async {
+      await pumpComponent(
+        tester,
+        const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text("Fahrt", key: Key("whole")),
+            SizedBox(width: 60, child: Text("Donnerstag", maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
+      );
+
+      expectTextWhole(tester, find.byKey(const Key("whole")));
+    });
+
+    testWidgets("fails where it finds no text, so a check that finds the wrong widget does not pass", (tester) async {
+      await pumpComponent(tester, const SizedBox(key: Key("empty"), width: 60, height: 10));
+
+      expect(() => expectTextWhole(tester, find.byKey(const Key("empty"))), failsWith("no text found to check"));
     });
   });
 
