@@ -1,3 +1,6 @@
+import "dart:async";
+
+import "package:flutter/cupertino.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -126,6 +129,248 @@ void main() {
       await pumpComponent(tester, const RuviaLogo());
 
       await expectAccessible(tester);
+    });
+  });
+
+  group("expectAccessible on every text shown", () {
+    const guideline = "Every text shown reads at a contrast of 4.5:1";
+    final faint = TextStyle(color: RuviaColors.light.lineStrong);
+
+    testWidgets("fails a faint line of a card read as one, which Flutter's check leaves unmeasured", (tester) async {
+      await pumpComponent(
+        tester,
+        MergeSemantics(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text("Fahrzeug blockiert"),
+              Text("Ab 08:00 Uhr", style: faint),
+            ],
+          ),
+        ),
+      );
+
+      await expectLater(
+        () => expectAccessible(tester),
+        throwsA(
+          isA<TestFailure>().having(
+            (failure) => failure.message,
+            "message",
+            allOf(contains(guideline), contains('"Ab 08:00 Uhr"'), isNot(contains("Fahrzeug blockiert"))),
+          ),
+        ),
+      );
+    });
+
+    testWidgets("fails a text drawn in the colour of its ground", (tester) async {
+      final ink = RuviaColors.light.ink;
+      await pumpComponent(
+        tester,
+        ColoredBox(
+          color: ink,
+          child: Padding(
+            padding: const EdgeInsets.all(RuviaSpacing.space4),
+            child: MergeSemantics(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text("Fahrt", style: TextStyle(color: RuviaColors.light.onPrimary)),
+                  Text("Ab 08:00 Uhr", style: TextStyle(color: ink)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await expectLater(
+        () => expectAccessible(tester),
+        throwsA(isA<TestFailure>().having((failure) => failure.message, "message", allOf(contains(guideline), contains('"Ab 08:00 Uhr" reads at 1.00:1')))),
+      );
+    });
+
+    testWidgets("measures around the glyphs, not across the whole box of a short text", (tester) async {
+      // Read as one with its field, as a field's label is, which Flutter's check leaves out.
+      await pumpComponent(
+        tester,
+        MergeSemantics(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 300,
+                child: Stack(
+                  children: [
+                    Positioned(right: 0, top: 0, bottom: 0, width: 200, child: ColoredBox(color: RuviaColors.light.lineStrong)),
+                    const SizedBox(width: 300, child: Text("Bis")),
+                  ],
+                ),
+              ),
+              const Text("31.12.2026"),
+            ],
+          ),
+        ),
+      );
+
+      await expectAccessible(tester);
+    });
+
+    testWidgets("asks 3:1 of large text, as shown with the text scale", (tester) async {
+      final grey = TextStyle(color: RuviaColors.light.inkMuted.withValues(alpha: 0.75));
+      Widget card(double size) => MergeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text("Fahrt"),
+            Text("12,50 €", style: grey.copyWith(fontSize: size)),
+          ],
+        ),
+      );
+
+      await pumpComponent(tester, card(24));
+      await expectAccessible(tester);
+
+      await pumpComponent(tester, MediaQuery.withClampedTextScaling(minScaleFactor: 2, maxScaleFactor: 2, child: card(12)));
+      await expectAccessible(tester);
+
+      await pumpComponent(tester, card(12));
+      await expectFails(tester, guideline);
+    });
+
+    testWidgets("asks 3:1 of bold text from 14 pt, and 4.5:1 of semibold text or smaller bold text", (tester) async {
+      final grey = TextStyle(color: RuviaColors.light.inkMuted.withValues(alpha: 0.75));
+      Widget card(double size, FontWeight weight) => MergeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text("Fahrt"),
+            Text(
+              "12,50 €",
+              style: grey.copyWith(fontSize: size, fontWeight: weight),
+            ),
+          ],
+        ),
+      );
+
+      await pumpComponent(tester, card(15, FontWeight.w700));
+      await expectAccessible(tester);
+
+      await pumpComponent(tester, card(15, FontWeight.w600));
+      await expectFails(tester, guideline);
+
+      await pumpComponent(tester, card(13, FontWeight.w700));
+      await expectFails(tester, guideline);
+    });
+
+    testWidgets("passes the text of a disabled control, which WCAG asks no contrast of, also in a part read with it", (tester) async {
+      await pumpComponent(
+        tester,
+        MergeSemantics(
+          child: Semantics(
+            enabled: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text("Senden"),
+                Text("noch nichts geschrieben", style: faint),
+              ],
+            ),
+          ),
+        ),
+      );
+      await expectAccessible(tester);
+
+      await pumpComponent(
+        tester,
+        MergeSemantics(
+          child: Semantics(
+            enabled: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text("Senden"),
+                Semantics(container: true, child: Text("noch nichts geschrieben", style: faint)),
+              ],
+            ),
+          ),
+        ),
+      );
+      await expectAccessible(tester);
+    });
+
+    testWidgets("passes a logotype, a text hidden from the screen reader's view and a blank text, each in a card read as one", (tester) async {
+      Widget card(Widget part) => MergeSemantics(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [const Text("Willkommen"), part]),
+      );
+
+      await pumpComponent(
+        tester,
+        card(
+          Semantics(
+            container: true,
+            image: true,
+            label: "RUVIA",
+            child: Text("RUVIA", style: faint),
+          ),
+        ),
+      );
+      await expectAccessible(tester);
+
+      await pumpComponent(tester, card(Semantics(container: true, hidden: true, child: Text("Morgen", style: faint))));
+      await expectAccessible(tester);
+
+      await pumpComponent(tester, card(Text(" ", style: faint)));
+      await expectAccessible(tester);
+    });
+
+    testWidgets("measures a faint text beside a logotype in a card read as one", (tester) async {
+      await pumpComponent(
+        tester,
+        MergeSemantics(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(container: true, image: true, label: "RUVIA", child: const Text("RUVIA")),
+              Text("Ab 08:00 Uhr", style: faint),
+            ],
+          ),
+        ),
+      );
+
+      await expectFails(tester, guideline);
+    });
+
+    testWidgets("passes a text a dialog covers", (tester) async {
+      await pumpComponent(tester, Text("Unter dem Dialog", style: faint));
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.text("Unter dem Dialog")),
+          builder: (context) => const AlertDialog(content: Text("Wirklich?")),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await expectAccessible(tester);
+    });
+
+    testWidgets("measures the value a wheel stands on, not the faded ones around it", (tester) async {
+      Widget wheel(TextStyle? centre) => SizedBox(
+        height: 200,
+        // Out of the semantics, so only the check of every text shown sees its values.
+        child: ExcludeSemantics(
+          child: CupertinoPicker(
+            itemExtent: 40,
+            onSelectedItemChanged: (_) {},
+            children: [for (var hour = 6; hour < 12; hour++) Text("$hour Uhr", style: hour == 6 ? centre : null)],
+          ),
+        ),
+      );
+
+      await pumpComponent(tester, wheel(null));
+      await expectAccessible(tester);
+
+      await pumpComponent(tester, wheel(faint));
+      await expectFails(tester, guideline);
     });
   });
 

@@ -2,13 +2,14 @@
 library;
 
 import "dart:async";
+import "dart:ui" as ui show ImageByteFormat;
 import "dart:ui" show SemanticsAction, Tristate;
 
 import "package:flutter/cupertino.dart";
 import "package:flutter/material.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
-import "package:flutter/semantics.dart";
+import "package:flutter/rendering.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
@@ -49,6 +50,7 @@ Future<void> expectAccessible(WidgetTester tester) async {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(focusableTapTargetGuideline));
     await expectLater(tester, meetsGuideline(const _TextContrastGuideline()));
+    await expectLater(tester, meetsGuideline(const _EveryTextContrastGuideline()));
   } finally {
     semantics.dispose();
   }
@@ -236,6 +238,122 @@ class _TextContrastGuideline extends MinimumTextContrastGuideline {
 
   @override
   bool shouldSkipNode(SemanticsData data) => super.shouldSkipNode(data) || data.flagsCollection.isImage;
+}
+
+// Flutter's check above measures a text only where a node's label is that one text, so
+// the texts of a node read as one, such as a card's title and lines, go unmeasured. This
+// check measures every text a person can see: each in the colours painted around it,
+// the most frequent light against the most frequent dark, as Flutter's does.
+class _EveryTextContrastGuideline extends AccessibilityGuideline {
+  const _EveryTextContrastGuideline();
+
+  @override
+  String get description => "Every text shown reads at a contrast of 4.5:1, or 3:1 when large (WCAG 1.4.3).";
+
+  @override
+  Future<Evaluation> evaluate(WidgetTester tester) async {
+    final renderView = tester.binding.renderViews.first;
+    final layer = renderView.debugLayer! as OffsetLayer;
+    final pixels = await tester.binding.runAsync(() async {
+      final image = await layer.toImage(renderView.paintBounds, pixelRatio: 1 / renderView.flutterView.devicePixelRatio);
+      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final size = (image.width, image.height);
+      image.dispose();
+      return (data!, size);
+    });
+    final (data, (width, height)) = pixels!;
+
+    var result = const Evaluation.pass();
+    for (final element in find.byType(RichText).hitTestable().evaluate()) {
+      final paragraph = element.renderObject! as RenderParagraph;
+      final text = (element.widget as RichText).text;
+      if (text.toPlainText().trim().isEmpty || !_isRead(paragraph) || _isOffWheelCentre(paragraph)) continue;
+
+      // Around the glyphs only: a paragraph's box can be far wider than its text.
+      final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: text.toPlainText().length));
+      final glyphs = boxes.map((box) => box.toRect()).reduce((a, b) => a.expandToInclude(b));
+      final bounds = MatrixUtils.transformRect(paragraph.getTransformTo(null), glyphs.inflate(2));
+      final (light, dark) = _lightAndDark(_coloursWithin(data, bounds, width, height));
+      final ratio = (light.computeLuminance() + 0.05) / (dark.computeLuminance() + 0.05);
+      final target = _isLarge(text.style, (element.widget as RichText).textScaler) ? 3.0 : 4.5;
+      if (ratio < target - 0.01) {
+        result += Evaluation.fail('"${text.toPlainText()}" reads at ${ratio.toStringAsFixed(2)}:1, $light on $dark, and needs $target:1.');
+      }
+    }
+    return result;
+  }
+
+  // A disabled control's text needs no contrast (1.4.3), nor a logotype, which a screen
+  // reader hears as an image.
+  static bool _isRead(RenderObject paragraph) {
+    var owner = paragraph;
+    while (owner.debugSemantics == null) {
+      owner = owner.parent!;
+    }
+    // The text's own node and those it is read with, each by its own flags: a node read as
+    // one takes on its parts' flags, so a logotype in a card would mark the card's texts too.
+    for (SemanticsNode? node = owner.debugSemantics; node != null; node = node.isMergedIntoParent ? node.parent : null) {
+      final flags = node.flagsCollection;
+      if (flags.isEnabled == Tristate.isFalse || flags.isImage || flags.isHidden) return false;
+    }
+    return true;
+  }
+
+  // A wheel draws its values off the centre faded, as iOS's wheels do, to show where it
+  // turns; the value it stands on, at the centre, is the one chosen and gets measured.
+  static bool _isOffWheelCentre(RenderBox paragraph) {
+    RenderObject? wheel = paragraph.parent;
+    while (wheel != null && wheel is! RenderListWheelViewport) {
+      wheel = wheel.parent;
+    }
+    if (wheel is! RenderListWheelViewport) return false;
+
+    final centre = wheel.localToGlobal(wheel.size.center(Offset.zero)).dy;
+    return (paragraph.localToGlobal(paragraph.size.center(Offset.zero)).dy - centre).abs() > wheel.itemExtent / 2;
+  }
+
+  // Large text is 18 pt, or 14 pt in bold, as shown: with the text scale applied.
+  static bool _isLarge(TextStyle? style, TextScaler scaler) {
+    final size = scaler.scale(style?.fontSize ?? 14);
+    final bold = (style?.fontWeight?.value ?? 400) >= 700;
+    return size >= 18 || (bold && size >= 14);
+  }
+
+  // A text found hit-testable lies on the screen, so the area is never empty.
+  static Map<Color, int> _coloursWithin(ByteData data, Rect bounds, int width, int height) {
+    final area = bounds.intersect(Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()));
+    final colours = <Color, int>{};
+    for (var y = area.top.floor(); y < area.bottom.ceil(); y++) {
+      for (var x = area.left.floor(); x < area.right.ceil(); x++) {
+        final offset = (y * width + x) * 4;
+        final colour = Color.fromARGB(data.getUint8(offset + 3), data.getUint8(offset), data.getUint8(offset + 1), data.getUint8(offset + 2));
+        colours[colour] = (colours[colour] ?? 0) + 1;
+      }
+    }
+    return colours;
+  }
+
+  // The most frequent colour lighter than the average, and the most frequent one darker;
+  // a text drawn in its ground's colour finds one colour only, which reads at 1:1.
+  static (Color, Color) _lightAndDark(Map<Color, int> colours) {
+    var total = 0.0;
+    var count = 0;
+    colours.forEach((colour, n) {
+      total += HSLColor.fromColor(colour).lightness * n;
+      count += n;
+    });
+    final average = total / count;
+    MapEntry<Color, int>? light;
+    MapEntry<Color, int>? dark;
+    for (final entry in colours.entries) {
+      if (HSLColor.fromColor(entry.key).lightness <= average) {
+        if (entry.value > (dark?.value ?? 0)) dark = entry;
+      } else if (entry.value > (light?.value ?? 0)) {
+        light = entry;
+      }
+    }
+    return (light?.key ?? dark!.key, dark?.key ?? light!.key);
+  }
 }
 
 /// Shows text [scale] times its size until the test ends, as a person sees it who
