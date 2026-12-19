@@ -326,6 +326,12 @@ abstract class RuviaKitLocalizations {
   /// **'Platform admin'**
   String get rolePlatformAdmin;
 
+  /// Role: sets the installation up and may do all a dispatcher may
+  ///
+  /// In en, this message translates to:
+  /// **'Admin in the dispatch centre'**
+  String get roleAdmin;
+
   /// Role: dispatches the service in the dispatch centre
   ///
   /// In en, this message translates to:

@@ -178,6 +178,9 @@ class RuviaKitLocalizationsEn extends RuviaKitLocalizations {
   String get rolePlatformAdmin => 'Platform admin';
 
   @override
+  String get roleAdmin => 'Admin in the dispatch centre';
+
+  @override
   String get roleDispatcher => 'Dispatcher in the dispatch centre';
 
   @override

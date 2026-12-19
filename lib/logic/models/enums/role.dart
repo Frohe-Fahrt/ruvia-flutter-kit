@@ -4,6 +4,7 @@ import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 /// What a user may do in RUVIA. A passenger has no role.
 enum Role {
   platformAdmin("PLATFORM_ADMIN"),
+  admin("ADMIN"),
   dispatcher("DISPATCHER"),
   driver("DRIVER"),
   undefined("UNDEFINED");
@@ -17,6 +18,7 @@ enum Role {
 
     return switch (this) {
       platformAdmin => l10n.rolePlatformAdmin,
+      admin => l10n.roleAdmin,
       dispatcher => l10n.roleDispatcher,
       driver => l10n.roleDriver,
       undefined => l10n.roleUndefined,

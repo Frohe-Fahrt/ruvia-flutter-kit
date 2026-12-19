@@ -39,6 +39,7 @@
   "signInPasswordLockedMinutes": "{minutes, plural, =1{Zu viele Versuche. Bitte warten Sie 1 Minute, oder fragen Sie die Leitstelle nach einem neuen Passwort.} other{Zu viele Versuche. Bitte warten Sie {minutes} Minuten, oder fragen Sie die Leitstelle nach einem neuen Passwort.}}",
   "signInPasswordLockedHours": "{hours, plural, =1{Zu viele Versuche. Bitte warten Sie 1 Stunde, oder fragen Sie die Leitstelle nach einem neuen Passwort.} other{Zu viele Versuche. Bitte warten Sie {hours} Stunden, oder fragen Sie die Leitstelle nach einem neuen Passwort.}}",
   "rolePlatformAdmin": "Plattform-Administration",
+  "roleAdmin": "Administration der Leitstelle",
   "roleDispatcher": "Disposition in der Leitstelle",
   "roleDriver": "Fahrdienst",
   "roleUndefined": "Andere Rolle",
