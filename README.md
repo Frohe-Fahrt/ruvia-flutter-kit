@@ -250,7 +250,7 @@ testWidgets("passes the accessibility checks in light and dark, and with text at
 | Nothing overflows with text at 200 % (1.4.4) | a fixed height around text, a `Row` of texts without `Flexible` |
 
 - `pumpScreen` takes the theme to build with; the check pumps it light, dark, then light with text at 200 %. A sheet or dialog takes its colours as it opens, so the callback opens it again each time.
-- A modal barrier is no tap target: Escape closes it. A logo is an image, whose colours WCAG leaves free.
+- A modal barrier and a sheet's drag handle are no tap targets: Escape closes the sheet. A logo is an image, whose colours WCAG leaves free.
 - `expectAccessible(tester)` checks the screen as it stands, `useLargeText(tester)` sets text to 200 % until the test ends.
 - A tap row of its own: `MergeSemantics(Semantics(label: ..., checked: ..., child: InkWell(onTap: ..., child: ExcludeSemantics(child: ...))))`: one node with its name, its state and the `InkWell`'s focus.
 - `test/config/ruvia_colors_test.dart` keeps the colour roles at 4.5:1 for text and 3:1 for the edges of controls on every ground they are drawn on.
