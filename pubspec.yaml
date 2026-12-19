@@ -24,6 +24,8 @@ dependencies:
     sdk: flutter
   graphql: ^5.2.4
   http: ^1.6.0
+  # Draws the arrows of a route on the map, in pure Dart.
+  image: ^4.13.1
   intl: ^0.20.3
   keyboard_dismisser: ^3.0.0
   maplibre_gl: ^0.28.1

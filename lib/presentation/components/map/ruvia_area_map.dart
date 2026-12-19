@@ -9,6 +9,7 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_route_arrow.dart";
 
 /// A map of OpenFreeMap (Positron, or Fiord in the dark theme), with its names in the
 /// app's language where the map data has them, that draws [areas] as outlines on the
@@ -16,7 +17,8 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dar
 /// cutting out nothing) and the label of each in its middle, [points] as rings and
 /// [markers] as the dots of a trip's pick-up and drop-off and of vehicles, each with its
 /// label to its right, and the signs of stop places below them, with their names where
-/// there is room, and frames all of them
+/// there is room, [routes] as lines below the markers with arrows that point the way
+/// each goes, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
 /// only when [frameKey] changes; a single place is framed at street level. With nothing
 /// to frame, or when it [framesShapes] not, it shows [center] at street level, or
@@ -46,6 +48,7 @@ class RuviaAreaMap extends StatefulWidget {
   final List<RuviaMapArea> areas;
   final List<RuviaMapPoint> points;
   final List<RuviaMapMarker> markers;
+  final List<RuviaMapRoute> routes;
 
   /// Where the map starts when it has nothing to frame.
   final RuviaMapPoint? center;
@@ -70,6 +73,7 @@ class RuviaAreaMap extends StatefulWidget {
     this.areas = const [],
     this.points = const [],
     this.markers = const [],
+    this.routes = const [],
     this.center,
     this.onCenterIdle,
     this.fillsScreen = false,
@@ -88,6 +92,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const String _areaLabelsSource = "ruvia-area-labels";
   static const String _pointsSource = "ruvia-points";
   static const String _markersSource = "ruvia-markers";
+  static const String _routesSource = "ruvia-routes";
   static const CameraPosition _germany = CameraPosition(target: LatLng(51.16, 10.45), zoom: 5);
 
   /// The zoom of a single place: its street and the streets around.
@@ -114,6 +119,20 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const double _maskOpacityLight = 0.22;
   static const double _maskOpacityDark = 0.45;
 
+  /// A road route is a solid line on a band of the surface that sets it off the roads
+  /// below it. A straight line is dotted: dots of its width, with gaps of two and a half
+  /// widths.
+  static const double _routeWidth = 6;
+  static const double _routeBandWidth = 10;
+  static const double _straightRouteWidth = 4;
+  static const double _straightRouteBandWidth = 7;
+
+  /// A route's arrows: arrowheads in the route colour outlined in the surface's, wider
+  /// than the line, every 80 px along it, drawn for screens of up to three pixels a point.
+  static const String _routeArrowImage = "ruvia-route-arrow";
+  static const int _routeArrowPixelRatio = 3;
+  static const double _routeArrowSpacing = 80;
+
   MapLibreMapController? _controller;
   bool _styleLoaded = false;
   bool _framed = false;
@@ -131,8 +150,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   @override
   void didUpdateWidget(RuviaAreaMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final changed =
-        !listEquals(oldWidget.areas, widget.areas) || !listEquals(oldWidget.points, widget.points) || !listEquals(oldWidget.markers, widget.markers);
+    final changed = _shapesChanged(oldWidget.areas, oldWidget.points, oldWidget.markers, oldWidget.routes);
     final reframe = widget.frameKey == null ? changed : widget.frameKey != oldWidget.frameKey;
     if (_styleLoaded && (changed || reframe)) _showShapes(frame: reframe);
   }
@@ -209,6 +227,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     final areas = widget.areas;
     final points = widget.points;
     final markers = widget.markers;
+    final routes = widget.routes;
 
     await controller.addGeoJsonSource(_maskSource, maskFeatureCollection(areas));
     await controller.addGeoJsonSource(_areasSource, areasFeatureCollection(areas));
@@ -216,6 +235,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await controller.addGeoJsonSource(_areaLabelsSource, areaLabelsFeatureCollection(areas));
     await controller.addGeoJsonSource(_pointsSource, pointsFeatureCollection(points));
     await controller.addGeoJsonSource(_markersSource, markersFeatureCollection(markers));
+    await controller.addGeoJsonSource(_routesSource, routesFeatureCollection(routes));
     // First, so that the outlines, rings and markers show above it.
     await controller.addFillLayer(
       _maskSource,
@@ -244,6 +264,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       filter: _ofType(RuviaMapAreaType.faulty),
       enableInteraction: false,
     );
+    await _addRouteLayers(controller, colors);
     await controller.addSymbolLayer(
       _areaLabelsSource,
       "ruvia-area-labels",
@@ -374,7 +395,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     if (!mounted) return;
     _styleLoaded = true;
     // Shapes that came while the layers were being added are shown now.
-    final changed = !listEquals(areas, widget.areas) || !listEquals(points, widget.points) || !listEquals(markers, widget.markers);
+    final changed = _shapesChanged(areas, points, markers, routes);
     await (changed ? _showShapes() : _frame(controller));
     // The styles write names in English where the data has them, such as „Germany“.
     // Last, so that the shapes show even where a map could not change its names.
@@ -389,12 +410,13 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     await controller.setGeoJsonSource(_areaLabelsSource, areaLabelsFeatureCollection(widget.areas));
     await controller.setGeoJsonSource(_pointsSource, pointsFeatureCollection(widget.points));
     await controller.setGeoJsonSource(_markersSource, markersFeatureCollection(widget.markers));
+    await controller.setGeoJsonSource(_routesSource, routesFeatureCollection(widget.routes));
     if (frame || !_framed) await _frame(controller);
   }
 
   Future<void> _frame(MapLibreMapController controller) async {
     if (!widget.framesShapes) return;
-    final bounds = boundsOf(widget.areas, widget.points, markers: widget.markers);
+    final bounds = boundsOf(widget.areas, widget.points, markers: widget.markers, routes: widget.routes);
     if (bounds == null) return;
     _framed = true;
     // A box with no size would zoom in as far as the map goes.
@@ -406,6 +428,59 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
           : CameraUpdate.newLatLngBounds(bounds, left: _framePadding.left, top: _framePadding.top, right: right, bottom: _framePadding.bottom),
     );
   }
+
+  // Above the areas' outlines and below their labels, so a zone's name stays readable
+  // where a route crosses it, and below every marker, so the ends show on the line.
+  Future<void> _addRouteLayers(MapLibreMapController controller, RuviaColors colors) async {
+    final route = colors.route.toHexStringRGB();
+    final surface = colors.surface.toHexStringRGB();
+    await controller.addLineLayer(
+      _routesSource,
+      "ruvia-route-band",
+      LineLayerProperties(lineColor: surface, lineWidth: _byRouteType(_routeBandWidth, _straightRouteBandWidth), lineCap: "round", lineJoin: "round"),
+      enableInteraction: false,
+    );
+    await controller.addLineLayer(
+      _routesSource,
+      "ruvia-route",
+      LineLayerProperties(lineColor: route, lineWidth: _routeWidth, lineCap: "round", lineJoin: "round"),
+      filter: _ofRouteType(RuviaMapRouteType.road),
+      enableInteraction: false,
+    );
+    // A dash of no length with round caps is a dot as wide as the line.
+    await controller.addLineLayer(
+      _routesSource,
+      "ruvia-route-straight",
+      LineLayerProperties(lineColor: route, lineWidth: _straightRouteWidth, lineCap: "round", lineDasharray: [0, 2.5]),
+      filter: _ofRouteType(RuviaMapRouteType.straight),
+      enableInteraction: false,
+    );
+    // A new style drops the images, so each style gets the arrow in its theme's colours.
+    await controller.addImage(
+      _routeArrowImage,
+      routeArrowPng(fill: colors.route, outline: colors.surface, pixelRatio: _routeArrowPixelRatio),
+      false,
+      _routeArrowPixelRatio.toDouble(),
+    );
+    await controller.addSymbolLayer(
+      _routesSource,
+      "ruvia-route-arrows",
+      const SymbolLayerProperties(
+        symbolPlacement: "line",
+        symbolSpacing: _routeArrowSpacing,
+        iconImage: _routeArrowImage,
+        // Upright, an arrow would turn round where the line runs west.
+        iconKeepUpright: false,
+        iconRotationAlignment: "map",
+        iconAllowOverlap: true,
+        iconIgnorePlacement: true,
+      ),
+      enableInteraction: false,
+    );
+  }
+
+  bool _shapesChanged(List<RuviaMapArea> areas, List<RuviaMapPoint> points, List<RuviaMapMarker> markers, List<RuviaMapRoute> routes) =>
+      !listEquals(areas, widget.areas) || !listEquals(points, widget.points) || !listEquals(markers, widget.markers) || !listEquals(routes, widget.routes);
 
   // The longest label decides, so a stop name framed at the right edge stays whole.
   static double _labelRoom(List<RuviaMapMarker> markers) {
@@ -450,6 +525,20 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     [for (final type in types) type.name],
     matching,
     !matching,
+  ];
+
+  static List<Object> _ofRouteType(RuviaMapRouteType type) => [
+    "==",
+    ["get", "type"],
+    type.name,
+  ];
+
+  static List<Object> _byRouteType(Object road, Object straight) => [
+    "match",
+    ["get", "type"],
+    RuviaMapRouteType.straight.name,
+    straight,
+    road,
   ];
 
   static List<Object> _byStopPlaceKind(Object stopPlace, Object virtualStopPlace) => [

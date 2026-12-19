@@ -152,14 +152,39 @@ Map<String, dynamic> markersFeatureCollection(List<RuviaMapMarker> markers) {
   };
 }
 
-/// The smallest box around every position of [areas], every one of [points] and every
-/// one of [markers], or null when there is none. A position that is not two numbers is
-/// skipped.
-LatLngBounds? boundsOf(List<RuviaMapArea> areas, List<RuviaMapPoint> points, {List<RuviaMapMarker> markers = const []}) {
+/// The [routes] as one GeoJSON FeatureCollection of LineStrings, each with its type in
+/// the property `type` (`road` or `straight`). A route of fewer than two positions has
+/// no line and is left out.
+Map<String, dynamic> routesFeatureCollection(List<RuviaMapRoute> routes) {
+  return {
+    "type": "FeatureCollection",
+    "features": [
+      for (final route in routes)
+        if (route.path.length >= 2)
+          {
+            "type": "Feature",
+            "properties": {"type": route.type.name},
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                for (final point in route.path) [point.longitude, point.latitude],
+              ],
+            },
+          },
+    ],
+  };
+}
+
+/// The smallest box around every position of [areas], every one of [points], every one
+/// of [markers] and of the paths of [routes], or null when there is none. A position
+/// that is not two numbers is skipped.
+LatLngBounds? boundsOf(List<RuviaMapArea> areas, List<RuviaMapPoint> points, {List<RuviaMapMarker> markers = const [], List<RuviaMapRoute> routes = const []}) {
   final positions = [
     for (final area in areas) ..._positions(area.geometry["coordinates"]),
     for (final point in points) LatLng(point.latitude, point.longitude),
     for (final marker in markers) LatLng(marker.latitude, marker.longitude),
+    for (final route in routes)
+      for (final point in route.path) LatLng(point.latitude, point.longitude),
   ];
   if (positions.isEmpty) return null;
 

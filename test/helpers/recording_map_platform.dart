@@ -9,11 +9,16 @@ import "package:maplibre_gl/maplibre_gl.dart";
 /// A layer a map added: its source, its properties as MapLibre takes them, and its filter.
 typedef RecordedLayer = ({String sourceId, Map<String, dynamic> properties, dynamic filter});
 
+/// An image a map added for its layers: its bytes, whether it is a signed distance field,
+/// and its pixels for each logical pixel.
+typedef RecordedImage = ({Uint8List bytes, bool sdf, double? pixelRatio});
+
 /// A MapLibre platform for widget tests that creates its view at once, loads a style when
 /// the test says so, and records the sources, layers and camera moves the map asks for.
 class RecordingMapPlatform extends MapLibrePlatform {
   final Map<String, Map<String, dynamic>> sources = {};
   final Map<String, RecordedLayer> layers = {};
+  final Map<String, RecordedImage> images = {};
   final List<List<dynamic>> cameraMoves = [];
   final List<String> styles = [];
 
@@ -172,6 +177,11 @@ class RecordingMapPlatform extends MapLibrePlatform {
     dynamic filter,
     required bool enableInteraction,
   }) async => _addLayer(sourceId, layerId, properties, filter, enableInteraction);
+
+  @override
+  Future<void> addImage(String name, Uint8List bytes, [bool sdf = false, double? pixelRatio]) async {
+    images[name] = (bytes: bytes, sdf: sdf, pixelRatio: pixelRatio);
+  }
 
   @override
   Future<void> setMapLanguage(String language) async => languages.add(language);

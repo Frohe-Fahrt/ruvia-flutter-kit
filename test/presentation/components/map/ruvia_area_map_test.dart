@@ -6,6 +6,7 @@ import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_route_arrow.dart";
 import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/recording_map_platform.dart";
@@ -172,10 +173,11 @@ void main() {
 
       expect(
         platform.sources.keys,
-        unorderedEquals(["ruvia-areas-mask", "ruvia-areas", "ruvia-area-outlines", "ruvia-area-labels", "ruvia-points", "ruvia-markers"]),
+        unorderedEquals(["ruvia-areas-mask", "ruvia-areas", "ruvia-area-outlines", "ruvia-area-labels", "ruvia-points", "ruvia-markers", "ruvia-routes"]),
       );
       expect(platform.sources["ruvia-area-labels"]!["features"], isEmpty);
       expect(platform.sources["ruvia-markers"]!["features"], isEmpty);
+      expect(platform.sources["ruvia-routes"]!["features"], isEmpty);
       expect(platform.sources["ruvia-areas-mask"], maskFeatureCollection([parchim, bowTie]));
       expect(platform.sources["ruvia-areas-mask"]!["features"], hasLength(1));
       expect(platform.sources["ruvia-areas"], areasFeatureCollection([parchim, bowTie]));
@@ -708,6 +710,178 @@ void main() {
       expect(platform.cameraMoves.last.first, "newLatLngBounds");
     });
 
+    testWidgets("draws a road route in the route colour on a band of the surface, with arrowheads along it that point its way", (tester) async {
+      const route = RuviaMapRoute(
+        path: [
+          RuviaMapPoint(latitude: 53.4284, longitude: 11.8478),
+          RuviaMapPoint(latitude: 53.4301, longitude: 11.8512),
+          RuviaMapPoint(latitude: 53.45, longitude: 11.88),
+        ],
+      );
+
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(routes: [route]));
+
+      expect(platform.sources["ruvia-routes"], routesFeatureCollection([route]));
+      final band = platform.layers["ruvia-route-band"]!;
+      expect(band.sourceId, "ruvia-routes");
+      expect(band.filter, isNull);
+      expect(band.properties["line-color"], "#f9fafc");
+      expect(band.properties["line-width"], [
+        "match",
+        ["get", "type"],
+        "straight",
+        7.0,
+        10.0,
+      ]);
+      expect(band.properties["line-cap"], "round");
+      expect(band.properties["line-join"], "round");
+      final line = platform.layers["ruvia-route"]!;
+      expect(line.sourceId, "ruvia-routes");
+      expect(line.filter, [
+        "==",
+        ["get", "type"],
+        "road",
+      ]);
+      expect(line.properties["line-color"], "#1d2b4f");
+      expect(line.properties["line-width"], 6.0);
+      expect(line.properties["line-cap"], "round");
+      expect(line.properties["line-join"], "round");
+      expect(line.properties, isNot(contains("line-dasharray")));
+      final arrows = platform.layers["ruvia-route-arrows"]!;
+      expect(arrows.sourceId, "ruvia-routes");
+      expect(arrows.filter, isNull);
+      expect(arrows.properties["symbol-placement"], "line");
+      expect(arrows.properties["symbol-spacing"], 80.0);
+      expect(arrows.properties["icon-image"], "ruvia-route-arrow");
+      expect(arrows.properties["icon-keep-upright"], false);
+      expect(arrows.properties["icon-rotation-alignment"], "map");
+      expect(arrows.properties["icon-allow-overlap"], true);
+      expect(arrows.properties["icon-ignore-placement"], true);
+      final arrow = platform.images["ruvia-route-arrow"]!;
+      expect(arrow.bytes, routeArrowPng(fill: const Color(0xFF1D2B4F), outline: const Color(0xFFF9FAFC), pixelRatio: 3));
+      expect(arrow.sdf, false);
+      expect(arrow.pixelRatio, 3.0);
+      expect(platform.interactiveLayers, isNot(contains(anyOf("ruvia-route-band", "ruvia-route", "ruvia-route-straight", "ruvia-route-arrows"))));
+    });
+
+    testWidgets("draws a straight route dotted in the route colour on a narrower band, with the same arrowheads", (tester) async {
+      final route = RuviaMapRoute.ofTrip(
+        pickUp: const RuviaMapPoint(latitude: 53.3292, longitude: 11.4973),
+        dropOff: const RuviaMapPoint(latitude: 53.2797, longitude: 11.5647),
+      );
+
+      final platform = await pumpLoadedMap(tester, RuviaAreaMap(routes: [route]));
+
+      expect((platform.sources["ruvia-routes"]!["features"] as List).single["properties"], {"type": "straight"});
+      final dots = platform.layers["ruvia-route-straight"]!;
+      expect(dots.sourceId, "ruvia-routes");
+      expect(dots.filter, [
+        "==",
+        ["get", "type"],
+        "straight",
+      ]);
+      expect(dots.properties["line-color"], "#1d2b4f");
+      expect(dots.properties["line-width"], 4.0);
+      expect(dots.properties["line-cap"], "round");
+      expect(dots.properties["line-dasharray"], [0, 2.5]);
+      expect(platform.layers["ruvia-route-arrows"]!.filter, isNull);
+    });
+
+    testWidgets("draws a route above the areas' outlines, below their labels and below every marker", (tester) async {
+      final route = RuviaMapRoute.ofTrip(
+        pickUp: const RuviaMapPoint(latitude: 53.42, longitude: 11.82),
+        dropOff: const RuviaMapPoint(latitude: 53.45, longitude: 11.88),
+      );
+
+      final platform = await pumpLoadedMap(tester, RuviaAreaMap(areas: [parchim], routes: [route]));
+
+      final layerIds = platform.layers.keys.toList();
+      expect(layerIds.sublist(layerIds.indexOf("ruvia-route-band"), layerIds.indexOf("ruvia-route-arrows") + 1), [
+        "ruvia-route-band",
+        "ruvia-route",
+        "ruvia-route-straight",
+        "ruvia-route-arrows",
+      ]);
+      expect(layerIds.indexOf("ruvia-route-band"), greaterThan(layerIds.indexOf("ruvia-areas-faulty-outline")));
+      expect(layerIds.indexOf("ruvia-route-arrows"), lessThan(layerIds.indexOf("ruvia-area-labels")));
+      expect(layerIds.indexOf("ruvia-route-arrows"), lessThan(layerIds.indexOf("ruvia-stop-places")));
+      expect(layerIds.indexOf("ruvia-route-arrows"), lessThan(layerIds.indexOf("ruvia-markers")));
+    });
+
+    testWidgets("draws a route in the dark theme's light route colour on a band of its navy surface", (tester) async {
+      final route = RuviaMapRoute.ofTrip(
+        pickUp: const RuviaMapPoint(latitude: 53.42, longitude: 11.82),
+        dropOff: const RuviaMapPoint(latitude: 53.45, longitude: 11.88),
+      );
+
+      final platform = await pumpLoadedMap(tester, RuviaAreaMap(routes: [route]), theme: darkThemeData);
+
+      expect(platform.layers["ruvia-route"]!.properties["line-color"], "#eef1f6");
+      expect(platform.layers["ruvia-route-band"]!.properties["line-color"], "#1a2440");
+      expect(platform.images["ruvia-route-arrow"]!.bytes, routeArrowPng(fill: const Color(0xFFEEF1F6), outline: const Color(0xFF1A2440), pixelRatio: 3));
+    });
+
+    testWidgets("frames a route's roads with the trip's ends, where the roads go beyond them", (tester) async {
+      const pickUp = RuviaMapMarker(latitude: 53.3292, longitude: 11.4973, type: RuviaMapMarkerType.pickUp);
+      const dropOff = RuviaMapMarker(latitude: 53.4256, longitude: 11.8486, type: RuviaMapMarkerType.dropOff);
+      const route = RuviaMapRoute(
+        path: [
+          RuviaMapPoint(latitude: 53.3292, longitude: 11.4973),
+          RuviaMapPoint(latitude: 53.2900, longitude: 11.6200),
+          RuviaMapPoint(latitude: 53.4400, longitude: 11.8600),
+          RuviaMapPoint(latitude: 53.4256, longitude: 11.8486),
+        ],
+      );
+
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [pickUp, dropOff], routes: [route]));
+
+      expect(platform.cameraMoves.last[1], [
+        [closeTo(53.29, 1e-9), closeTo(11.4973, 1e-9)],
+        [closeTo(53.44, 1e-9), closeTo(11.86, 1e-9)],
+      ]);
+    });
+
+    testWidgets("shows a route that comes after the trip's ends without a new style, and frames it", (tester) async {
+      const pickUp = RuviaMapMarker(latitude: 53.3292, longitude: 11.4973, type: RuviaMapMarkerType.pickUp);
+      const dropOff = RuviaMapMarker(latitude: 53.4256, longitude: 11.8486, type: RuviaMapMarkerType.dropOff);
+      const route = RuviaMapRoute(
+        path: [
+          RuviaMapPoint(latitude: 53.3292, longitude: 11.4973),
+          RuviaMapPoint(latitude: 53.2900, longitude: 11.6200),
+          RuviaMapPoint(latitude: 53.4256, longitude: 11.8486),
+        ],
+      );
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [pickUp, dropOff]));
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(markers: [pickUp, dropOff], routes: [route])));
+      await tester.pumpAndSettle();
+
+      expect(platform.styles, hasLength(1));
+      expect(platform.sources["ruvia-routes"], routesFeatureCollection([route]));
+      expect(platform.cameraMoves.last[1], [
+        [closeTo(53.29, 1e-9), closeTo(11.4973, 1e-9)],
+        [closeTo(53.4256, 1e-9), closeTo(11.8486, 1e-9)],
+      ]);
+    });
+
+    testWidgets("shows a route that comes while the style's layers are being added", (tester) async {
+      final route = RuviaMapRoute.ofTrip(
+        pickUp: const RuviaMapPoint(latitude: 53.42, longitude: 11.82),
+        dropOff: const RuviaMapPoint(latitude: 53.45, longitude: 11.88),
+      );
+      await pumpComponent(tester, sized(const RuviaAreaMap()));
+      await tester.pump();
+      final platform = platforms.single..holdSources = Completer<void>();
+      platform.loadStyle();
+      await tester.pump();
+
+      await pumpComponent(tester, sized(RuviaAreaMap(routes: [route])));
+      platform.holdSources!.complete();
+      await tester.pumpAndSettle();
+
+      expect(platform.sources["ruvia-routes"], routesFeatureCollection([route]));
+    });
+
     testWidgets("says where its centre is, and its zoom, whenever it comes to rest", (tester) async {
       final centres = <RuviaMapPoint>[];
       final zooms = <double>[];
@@ -785,6 +959,7 @@ void main() {
       expect(platform.layers["ruvia-areas-mask"]!.properties["fill-opacity"], 0.45);
       expect(platform.layers["ruvia-areas-faulty-fill"]!.properties["fill-color"], "#e8806a");
       expect(platform.layers["ruvia-areas-outline"]!.properties["line-color"], "#8fd3b6");
+      expect(platform.images["ruvia-route-arrow"]!.bytes, routeArrowPng(fill: const Color(0xFFEEF1F6), outline: const Color(0xFF1A2440), pixelRatio: 3));
     });
   });
 }
