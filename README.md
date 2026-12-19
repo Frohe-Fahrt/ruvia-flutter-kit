@@ -246,12 +246,12 @@ testWidgets("passes the accessibility checks in light and dark, and with text at
 | --- | --- |
 | Every tap target has a name (WCAG 4.1.2) | an icon button without a tooltip, a `GestureDetector` around an icon |
 | Every tap target takes the keyboard's focus (2.1.1) | a `GestureDetector` instead of an `InkWell`, a `Semantics(onTap:, excludeSemantics: true)` around an `InkWell`, which hides its focus |
-| Text reads at 4.5:1, large text at 3:1 (1.4.3) | text in a fixed colour of one theme, grey on grey |
+| Text reads at 4.5:1, large text at 3:1 (1.4.3), measured on the screen around each text shown, also in a card, row or notice read as one | text in a fixed colour of one theme, grey on grey, white on a light red |
 | Nothing overflows with text at 200 % (1.4.4) | a fixed height around text, a `Row` of texts without `Flexible` |
 | Every stop of Tab shows the focus (2.4.7), in the light theme | an `InkWell` row without `RuviaFocusRing`, a button whose style sets a `side` that stays the same when focused, a field drawn without a border |
 
 - `pumpScreen` takes the theme to build with; the check pumps it light, dark, then light with text at 200 %. A sheet or dialog takes its colours as it opens, so the callback opens it again each time.
-- A modal barrier and a sheet's drag handle are no tap targets: Escape closes the sheet. A logo is an image, whose colours WCAG leaves free.
+- A modal barrier and a sheet's drag handle are no tap targets: Escape closes the sheet. A logo is an image, whose colours WCAG leaves free; so is the text of a disabled control, a text hidden from the screen reader and the values a wheel shows faded around the one it stands on.
 - `expectAccessible(tester)` checks the screen as it stands, `useLargeText(tester)` sets text to 200 % until the test ends.
 - A tap row of its own: `MergeSemantics(Semantics(label: ..., checked: ..., child: InkWell(onTap: ..., child: ExcludeSemantics(child: ...))))`: one node with its name, its state and the `InkWell`'s focus.
 - `test/config/ruvia_colors_test.dart` keeps the colour roles at 4.5:1 for text and 3:1 for the edges of controls on every ground they are drawn on.

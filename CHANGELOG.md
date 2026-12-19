@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.44.0
+
+The accessibility checks measure the contrast of every text shown, so a screen whose text reads too faint inside a card, a row or a notice fails (RUVIA Standard 18, WCAG 1.4.3).
+
+- `expectAccessible` (and with it `expectAccessibleInEveryMode`) measures each text on the screen where it is drawn, around its glyphs: 4.5:1, or 3:1 for text of 18 pt, or 14 pt in bold, with the text scale applied. Flutter's own check measures a text only when a node of the screen reader holds it alone, so it left out every text read as one with others, such as the lines of a card, the label of a field or the text of a notice. An app's screens that pass today can fail with this version where such a text is too faint.
+- It leaves out what WCAG asks no contrast of: the text of a disabled control, an image such as a logotype, a text hidden from the screen reader, a text a dialog covers, and the values a wheel shows faded around the one it stands on.
+- A failure names the text, the contrast it reads at, the two colours it was measured with and the contrast it needs.
+- Nothing is removed.
+
 ## 0.43.1
 
 - `expectFocusVisible` starts on the page shown on top when nothing holds the focus or a page it covers does, as after a page opened by its address; until now Tab sorted the covered page too, which is not laid out, and failed. A dialog on a page counts as the page shown.
