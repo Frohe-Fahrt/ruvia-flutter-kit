@@ -438,7 +438,7 @@ void main() {
         expect(dot.properties["circle-stroke-color"], "#f9fafc");
         expect(dot.properties["circle-stroke-width"], 3);
       }
-      // Calm below a ride's vehicle, deviations above it and alerts on top, their labels above all.
+      // Calm below a ride's vehicle, deviations above it and alerts on top, their labels above all but the unseen hits.
       final layerIds = platform.layers.keys.toList();
       expect(layerIds.sublist(layerIds.indexOf("ruvia-markers")), [
         "ruvia-markers",
@@ -451,6 +451,7 @@ void main() {
         "ruvia-vehicles-alert-halo",
         "ruvia-vehicles-alert",
         "ruvia-marker-labels",
+        "ruvia-marker-hits",
       ]);
       expect(platform.layers["ruvia-marker-labels"]!.filter, [
         "all",
@@ -640,7 +641,55 @@ void main() {
       ]);
       expect(labels.properties["text-allow-overlap"], isTrue);
       expect(labels.properties["text-ignore-placement"], isTrue);
-      expect(platform.layers.keys.last, "ruvia-marker-labels");
+      final layerIds = platform.layers.keys.toList();
+      expect(layerIds.sublist(layerIds.length - 2), ["ruvia-marker-labels", "ruvia-marker-hits"]);
+    });
+
+    testWidgets("lets only markers with an id take taps, on one unseen layer above every marker", (tester) async {
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(
+          markers: [RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1")],
+        ),
+      );
+
+      expect(platform.interactiveLayers, ["ruvia-marker-hits"]);
+      final hits = platform.layers["ruvia-marker-hits"]!;
+      expect(hits.sourceId, "ruvia-markers");
+      expect(hits.filter, ["has", "tappable"]);
+      expect(hits.properties["circle-radius"], 14);
+      expect(hits.properties["circle-opacity"], 0);
+      expect(platform.layers.keys.last, "ruvia-marker-hits");
+    });
+
+    testWidgets("hands the id of a tapped marker to onMarkerTap, and nothing for a tap on another layer", (tester) async {
+      final tapped = <String>[];
+      final platform = await pumpLoadedMap(
+        tester,
+        RuviaAreaMap(
+          markers: const [RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1")],
+          onMarkerTap: tapped.add,
+        ),
+      );
+
+      platform.tapFeature("shift-1", const LatLng(53.3000, 11.5300), layerId: "ruvia-marker-hits");
+      platform.tapFeature("other", const LatLng(53.3000, 11.5300), layerId: "ruvia-markers");
+
+      expect(tapped, ["shift-1"]);
+    });
+
+    testWidgets("ignores a tap on a marker when it has no onMarkerTap", (tester) async {
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(
+          markers: [RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1")],
+        ),
+      );
+
+      platform.tapFeature("shift-1", const LatLng(53.3000, 11.5300), layerId: "ruvia-marker-hits");
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets("shows a marker's new label where the marker stays", (tester) async {

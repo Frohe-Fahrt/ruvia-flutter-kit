@@ -103,4 +103,14 @@ void main() {
       expect(const RuviaMapRoute(path: [pickUp, dropOff]), isNot(const RuviaMapRoute(path: [pickUp, dropOff], type: RuviaMapRouteType.straight)));
     });
   });
+
+  group("RuviaMapMarker", () {
+    test("tells apart markers that differ only in their id", () {
+      const first = RuviaMapMarker(latitude: 53.30, longitude: 11.53, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1");
+      const second = RuviaMapMarker(latitude: 53.30, longitude: 11.53, type: RuviaMapMarkerType.vehicleCalm, id: "shift-2");
+
+      expect(first, isNot(second));
+      expect(first, const RuviaMapMarker(latitude: 53.30, longitude: 11.53, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1"));
+    });
+  });
 }

@@ -23,7 +23,8 @@ import "package:ruvia_kit/presentation/components/map/ruvia_route_arrow.dart";
 /// above the map data's attribution in its bottom right, again whenever they change, or
 /// only when [frameKey] changes; a single place is framed at street level. With nothing
 /// to frame, or when it [framesShapes] not, it shows [center] at street level, or
-/// Germany. Zoom buttons sit in its top right corner.
+/// Germany. Zoom buttons sit in its top right corner. A tap on a marker with an id hands
+/// the id to [onMarkerTap]; in a browser the pointer turns into a hand over one.
 ///
 /// It fills its constraints, so give it a size. On the web the map is
 /// maplibre-gl-js, which the plugin loads from unpkg.com, and the mouse wheel scrolls
@@ -69,6 +70,10 @@ class RuviaAreaMap extends StatefulWidget {
   /// draws its shapes around it.
   final bool framesShapes;
 
+  /// Called with a marker's id when the marker is tapped; markers without an id take no
+  /// tap.
+  final Function(String id)? onMarkerTap;
+
   const RuviaAreaMap({
     super.key,
     this.areas = const [],
@@ -80,6 +85,7 @@ class RuviaAreaMap extends StatefulWidget {
     this.fillsScreen = false,
     this.frameKey,
     this.framesShapes = true,
+    this.onMarkerTap,
   });
 
   @override
@@ -121,6 +127,11 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const double _calmVehicleRadius = 5;
   static const double _vehicleHaloRadius = 14;
   static const double _vehicleHaloOpacity = 0.28;
+
+  /// A marker that takes taps does so within the radius of a flagged vehicle's halo, so a
+  /// mouse or a finger finds even a calm vehicle's small dot.
+  static const String _markerHitsLayer = "ruvia-marker-hits";
+  static const double _markerHitRadius = 14;
 
   /// How far the theme's scrim dims the map outside the areas: enough to set them
   /// apart, little enough to read the places around them. Fiord's navy needs more.
@@ -183,7 +194,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
             styleString: dark ? RuviaAreaMap.darkStyle : RuviaAreaMap.lightStyle,
             initialCameraPosition: center == null ? _germany : CameraPosition(target: LatLng(center.latitude, center.longitude), zoom: _streetZoom),
             minMaxZoomPreference: const MinMaxZoomPreference(null, 18),
-            onMapCreated: (controller) => _controller = controller,
+            onMapCreated: _onMapCreated,
             onStyleLoadedCallback: _onStyleLoaded,
             rotateGesturesEnabled: false,
             tiltGesturesEnabled: false,
@@ -218,6 +229,16 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
         ],
       ),
     );
+  }
+
+  void _onMapCreated(MapLibreMapController controller) {
+    _controller = controller;
+    controller.onFeatureTapped.add(_onFeatureTapped);
+  }
+
+  void _onFeatureTapped(Point<double> point, LatLng latLng, String id, String layerId, Annotation? annotation) {
+    if (layerId != _markerHitsLayer) return;
+    widget.onMarkerTap?.call(id);
   }
 
   Future<void> _onStyleLoaded() async {
@@ -429,6 +450,14 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
         _ofMarkerTypes(_stopPlaceTypes, matching: false),
       ],
       enableInteraction: false,
+    );
+    // Above every marker, unseen: the one layer that takes taps.
+    await controller.addCircleLayer(
+      _markersSource,
+      _markerHitsLayer,
+      const CircleLayerProperties(circleRadius: _markerHitRadius, circleOpacity: 0),
+      filter: const [Expressions.has, "tappable"],
+      enableInteraction: true,
     );
     if (!mounted) return;
     _styleLoaded = true;

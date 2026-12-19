@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.48.0
+
+A vehicle on the map can be tapped, so a dispatcher opens what it drives from the map.
+
+- `RuviaMapMarker` takes `id`. A marker with one takes taps within 14 px of its centre, so even a calm vehicle's small dot is easy to hit; `RuviaAreaMap.onMarkerTap` hears the id. Markers without an id take no tap, as before.
+- In a browser the pointer turns into a hand over a marker that takes taps.
+- Nothing is removed.
+
 ## 0.47.0
 
 Fixed copy shows whole with text at 200 % on a phone, where the kit cut it short with „…“, and a test finds a text cut short (RUVIA Standard 18, WCAG 1.4.4).
