@@ -376,18 +376,9 @@ Future<void> useRuviaFonts(WidgetTester tester) async {
       (RuviaFonts.semiBold, "Poppins-SemiBold"),
       (RuviaFonts.bold, "Poppins-Bold"),
     ]) {
-      await (FontLoader(family)..addFont(_fontBytes(file))).load();
+      await (FontLoader(family)..addFont(rootBundle.load("packages/ruvia_kit/assets/fonts/$file.ttf"))).load();
     }
   });
-}
-
-// An app finds the kit's fonts among its packages' assets, the kit among its own.
-Future<ByteData> _fontBytes(String file) async {
-  try {
-    return await rootBundle.load("packages/ruvia_kit/assets/fonts/$file.ttf");
-  } on FlutterError {
-    return rootBundle.load("assets/fonts/$file.ttf");
-  }
 }
 
 /// Expects every text [within] finds, and every text inside it, to show whole (WCAG 1.4.4):
@@ -407,8 +398,7 @@ void expectTextWhole(WidgetTester tester, Finder within) {
 // How [paragraph] is cut, or null when it shows whole.
 String? _cut(RenderParagraph paragraph) {
   final text = "„${paragraph.text.toPlainText()}“";
-  final room = paragraph.constraints.maxWidth.isFinite ? paragraph.constraints.maxWidth : paragraph.size.width;
-  final height = paragraph.getMinIntrinsicHeight(room);
+  final height = paragraph.getMinIntrinsicHeight(paragraph.constraints.maxWidth);
   if (paragraph.didExceedMaxLines) return "$text is cut after its last line";
   if (!paragraph.softWrap && paragraph.getMaxIntrinsicWidth(double.infinity) > paragraph.size.width + 0.5) return "$text runs past its width";
   if (paragraph.size.height < height - 0.5) return "$text is ${paragraph.size.height.round()} high of the ${height.round()} its lines need";

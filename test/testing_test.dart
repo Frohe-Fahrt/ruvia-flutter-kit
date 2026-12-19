@@ -657,11 +657,33 @@ void main() {
   });
 
   group("useRuviaFonts", () {
-    testWidgets("draws text in Poppins, a narrow letter narrower than a wide one, as the apps do", (tester) async {
+    testWidgets("draws text in each weight of Poppins, a narrow letter narrower than a wide one, as the apps do", (tester) async {
       await useRuviaFonts(tester);
-      await pumpComponent(tester, const Column(mainAxisSize: MainAxisSize.min, children: [Text("iiii"), Text("MMMM")]));
+      const families = [RuviaFonts.regular, RuviaFonts.medium, RuviaFonts.semiBold, RuviaFonts.bold];
+      await pumpComponent(
+        tester,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final family in families) ...[
+              Text(
+                "iiii",
+                key: Key("narrow-$family"),
+                style: TextStyle(fontFamily: family),
+              ),
+              Text(
+                "MMMM",
+                key: Key("wide-$family"),
+                style: TextStyle(fontFamily: family),
+              ),
+            ],
+          ],
+        ),
+      );
 
-      expect(tester.getSize(find.text("iiii")).width, lessThan(tester.getSize(find.text("MMMM")).width / 2));
+      for (final family in families) {
+        expect(tester.getSize(find.byKey(Key("narrow-$family"))).width, lessThan(tester.getSize(find.byKey(Key("wide-$family"))).width / 2), reason: family);
+      }
     });
   });
 
@@ -673,7 +695,10 @@ void main() {
         tester,
         const SizedBox(
           width: 120,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [Text("Fahrt"), Text("Abholung zwischen 08:30 und 08:45 Uhr")]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [Text("Fahrt"), Text("Abholung zwischen 08:30 und 08:45 Uhr"), Text("Ende", softWrap: false)],
+          ),
         ),
       );
 

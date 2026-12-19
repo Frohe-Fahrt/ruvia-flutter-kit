@@ -156,20 +156,21 @@ class _RenderSegments extends RenderBox
   /// Lays the segments out in [constraints], or with [place] false only measures them,
   /// and answers the size they take together.
   Size _arrange(BoxConstraints constraints, {required bool place}) {
-    if (childCount == 0) return constraints.smallest;
     final width = constraints.hasBoundedWidth ? constraints.maxWidth : _besideWidth;
     return _fitsBeside(width) ? _beside(constraints, width, place: place) : _below(constraints, width, place: place);
   }
 
-  // Side by side, each as high as the highest.
+  // Side by side, each with its share of the width.
   Size _beside(BoxConstraints constraints, double width, {required bool place}) {
     final share = _share(width);
-    final height = getChildrenAsList().fold(0.0, (highest, child) => math.max(highest, child.getDryLayout(BoxConstraints.tightFor(width: share)).height));
-    if (place) {
-      for (final (index, child) in getChildrenAsList().indexed) {
-        child.layout(BoxConstraints.tightFor(width: share, height: height));
+    final childConstraints = BoxConstraints.tightFor(width: share);
+    var height = 0.0;
+    for (final (index, child) in getChildrenAsList().indexed) {
+      if (place) {
+        child.layout(childConstraints, parentUsesSize: true);
         _put(child, start: index * (share + _spacing), top: 0, childWidth: share, width: width);
       }
+      height = math.max(height, place ? child.size.height : child.getDryLayout(childConstraints).height);
     }
     return constraints.constrain(Size(width, height));
   }
@@ -248,7 +249,6 @@ class _Segment extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: padding),
                   child: Align(
-                    heightFactor: 1,
                     child: Text(
                       label,
                       style: style(context, selected: selected),
