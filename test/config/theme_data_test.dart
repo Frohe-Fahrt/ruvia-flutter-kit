@@ -63,6 +63,47 @@ void main() {
 
         expect(sideOf(), BorderSide(color: colors.primary, width: 2));
       });
+
+      for (final (kind, button, unfocused) in [
+        ("text", (Function()? onPressed) => TextButton(onPressed: onPressed, child: const Text("Später")), BorderSide.none),
+        ("elevated", (Function()? onPressed) => ElevatedButton(onPressed: onPressed, child: const Text("Später")), BorderSide.none),
+        ("outlined", (Function()? onPressed) => OutlinedButton(onPressed: onPressed, child: const Text("Später")), BorderSide(color: colors.lineStrong)),
+      ]) {
+        testWidgets("$mode rings a $kind button the keyboard focuses in primary", (tester) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Scaffold(body: button(() {})),
+            ),
+          );
+          BorderSide sideOf() =>
+              (tester
+                          .widget<Material>(
+                            find.descendant(of: find.byWidgetPredicate((widget) => widget is ButtonStyleButton), matching: find.byType(Material)),
+                          )
+                          .shape!
+                      as OutlinedBorder)
+                  .side;
+          expect(sideOf(), unfocused);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+
+          expect(sideOf(), BorderSide(color: colors.primary, width: 2));
+        });
+      }
+
+      testWidgets("$mode edges a disabled outlined button in line", (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: const Scaffold(body: OutlinedButton(onPressed: null, child: Text("Später"))),
+          ),
+        );
+
+        final material = tester.widget<Material>(find.descendant(of: find.byType(OutlinedButton), matching: find.byType(Material)));
+        expect((material.shape! as OutlinedBorder).side, BorderSide(color: colors.line));
+      });
     }
 
     test("Poppins is the default family", () {

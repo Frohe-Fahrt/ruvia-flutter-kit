@@ -4,6 +4,7 @@ import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 import "package:ruvia_kit/presentation/components/picker/ruvia_picker_box.dart";
 import "package:ruvia_kit/presentation/components/picker/ruvia_wheel_sheet.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 
 /// A field for a day, chosen and never typed: a click or a tap opens a [RuviaWheelSheet]
 /// with day, month and year, or with [calendar] Material's calendar dialog, and taking
@@ -240,30 +241,33 @@ class _QuickDay extends StatelessWidget {
         label: "$name, $shortDay",
         child: Opacity(
           opacity: onPressed == null ? 0.5 : 1,
-          child: Material(
-            color: chosen ? colors.primary : colors.field,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(RuviaRadius.md),
-              side: chosen ? BorderSide.none : BorderSide(color: colors.lineStrong),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(RuviaRadius.md),
-              onTap: onPressed,
-              child: Padding(
-                padding: const EdgeInsets.all(RuviaSpacing.space2),
-                // In a button too narrow for "Übermorgen", on the narrowest phones, the text
-                // shrinks rather than lose its end.
-                child: ExcludeSemantics(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(name, maxLines: 1, style: textTheme.bodySmall?.copyWith(color: chosen ? colors.onPrimary : colors.inkMuted)),
-                        Text(shortDay, maxLines: 1, style: textTheme.labelLarge?.copyWith(color: chosen ? colors.onPrimary : colors.ink)),
-                      ],
+          child: RuviaFocusRing(
+            borderRadius: BorderRadius.circular(RuviaRadius.md),
+            child: Material(
+              color: chosen ? colors.primary : colors.field,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(RuviaRadius.md),
+                side: chosen ? BorderSide.none : BorderSide(color: colors.lineStrong),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(RuviaRadius.md),
+                onTap: onPressed,
+                child: Padding(
+                  padding: const EdgeInsets.all(RuviaSpacing.space2),
+                  // In a button too narrow for "Übermorgen", on the narrowest phones, the text
+                  // shrinks rather than lose its end.
+                  child: ExcludeSemantics(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(name, maxLines: 1, style: textTheme.bodySmall?.copyWith(color: chosen ? colors.onPrimary : colors.inkMuted)),
+                          Text(shortDay, maxLines: 1, style: textTheme.labelLarge?.copyWith(color: chosen ? colors.onPrimary : colors.ink)),
+                        ],
+                      ),
                     ),
                   ),
                 ),

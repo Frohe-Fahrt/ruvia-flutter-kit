@@ -5,6 +5,7 @@ import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 import "package:ruvia_kit/logic/cubit/legal/legal_texts_cubit.dart";
 import "package:ruvia_kit/logic/models/legal_text.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 import "package:url_launcher/url_launcher.dart";
 
 /// The installation's legal texts as a row of links, such as under the sign-in or on an
@@ -85,20 +86,23 @@ class _LegalLink extends StatelessWidget {
     return Semantics(
       container: true,
       link: true,
-      child: InkWell(
-        onTap: onTap,
+      child: RuviaFocusRing(
         borderRadius: BorderRadius.circular(RuviaRadius.sm),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: RuviaSize.controlSmall),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: RuviaSpacing.space1),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: RuviaSpacing.space1,
-              children: [
-                Text(legalText.kind.getName(context), style: style),
-                if (legalText.url != null) Icon(Icons.open_in_new, size: 14, color: colors.inkMuted),
-              ],
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(RuviaRadius.sm),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: RuviaSize.controlSmall),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: RuviaSpacing.space1),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: RuviaSpacing.space1,
+                children: [
+                  Text(legalText.kind.getName(context), style: style),
+                  if (legalText.url != null) Icon(Icons.open_in_new, size: 14, color: colors.inkMuted),
+                ],
+              ),
             ),
           ),
         ),

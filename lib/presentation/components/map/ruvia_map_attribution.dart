@@ -3,6 +3,7 @@ import "package:pointer_interceptor/pointer_interceptor.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 import "package:url_launcher/url_launcher.dart";
 
 /// Where the kit's maps come from, in their bottom right corner in a browser: an (i) that
@@ -97,9 +98,13 @@ class _Link extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       link: true,
-      child: InkWell(
-        onTap: () => RuviaMapAttribution.debugOpenLink(url),
-        child: Text(name, style: style?.copyWith(decoration: TextDecoration.underline)),
+      child: RuviaFocusRing(
+        borderRadius: BorderRadius.circular(RuviaRadius.sm),
+        child: InkWell(
+          onTap: () => RuviaMapAttribution.debugOpenLink(url),
+          borderRadius: BorderRadius.circular(RuviaRadius.sm),
+          child: Text(name, style: style?.copyWith(decoration: TextDecoration.underline)),
+        ),
       ),
     );
   }

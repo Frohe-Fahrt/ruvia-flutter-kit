@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
 import "package:ruvia_kit/presentation/components/rating/ruvia_star.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 
 /// Five stars to rate with, each a tap target of 52: a tap gives that many stars, the
 /// stars up to it fill, and the stars given stand below in words, "2 of 5 stars", once
@@ -74,13 +75,16 @@ class _StarButton extends StatelessWidget {
         checked: chosen,
         inMutuallyExclusiveGroup: true,
         enabled: onTap != null,
-        child: InkResponse(
-          onTap: onTap,
-          radius: _target / 2,
-          child: SizedBox.square(
-            dimension: _target,
-            child: Center(
-              child: RuviaStar(kind: filled ? RuviaStarKind.filled : RuviaStarKind.empty, size: _star),
+        child: RuviaFocusRing(
+          borderRadius: BorderRadius.circular(_target / 2),
+          child: InkResponse(
+            onTap: onTap,
+            radius: _target / 2,
+            child: SizedBox.square(
+              dimension: _target,
+              child: Center(
+                child: RuviaStar(kind: filled ? RuviaStarKind.filled : RuviaStarKind.empty, size: _star),
+              ),
             ),
           ),
         ),

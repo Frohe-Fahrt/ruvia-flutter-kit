@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/testing.dart";
@@ -72,6 +73,39 @@ void main() {
       await tester.tap(find.descendant(of: find.byKey(const Key("stopPlaceChoice-sp-2")), matching: find.byType(Radio<String>)));
 
       expect(chosen, [school, corner]);
+    });
+
+    testWidgets("takes one stop of Tab, rings the row of the radio the keyboard focuses, and moves the choice with the arrow keys", (tester) async {
+      final chosen = <NearbyStopPlace>[];
+      await pumpComponent(
+        tester,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RuviaStopPlaceChoice(title: "Einstieg an der Haltestelle", stopPlaces: [market, corner, school], selectedId: "sp-1", onChanged: chosen.add),
+            TextButton(onPressed: () {}, child: const Text("Weiter")),
+          ],
+        ),
+      );
+      Rect rowOf(String id) => tester.getRect(find.byKey(Key("stopPlaceChoice-$id")));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(tester.getRect(find.byKey(const Key("ruviaFocusRing"))).center, rowOf("sp-1").center);
+      expect(
+        tester.getRect(find.byKey(const Key("ruviaFocusRing"))).top,
+        greaterThanOrEqualTo(tester.getRect(find.text("Einstieg an der Haltestelle")).bottom),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(chosen, [corner]);
+      expect(tester.getRect(find.byKey(const Key("ruviaFocusRing"))).center, rowOf("sp-2").center);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(find.byKey(const Key("ruviaFocusRing")), findsNothing);
+      expect(Focus.of(tester.element(find.text("Weiter"))).hasPrimaryFocus, isTrue);
     });
 
     testWidgets("takes no tap while it is not enabled", (tester) async {

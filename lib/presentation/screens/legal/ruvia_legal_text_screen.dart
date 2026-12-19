@@ -9,6 +9,7 @@ import "package:ruvia_kit/logic/models/legal_text.dart";
 import "package:ruvia_kit/presentation/components/ruvia_button.dart";
 import "package:ruvia_kit/presentation/components/shell/ruvia_page.dart";
 import "package:ruvia_kit/presentation/components/spinner.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 import "package:url_launcher/url_launcher.dart";
 
 /// One legal text of the installation, by [kind], with its version and when it was
@@ -96,11 +97,16 @@ class _RuviaLegalTextScreenState extends State<RuviaLegalTextScreen> {
       );
     }
 
-    return SelectionArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: RuviaSpacing.space4,
-        children: [for (final paragraph in legalText.paragraphs) Text(paragraph, style: textTheme.bodyLarge)],
+    // The text takes the keyboard's focus so it can be selected and copied with keys,
+    // and shows it, as every stop of Tab does.
+    return RuviaFocusRing(
+      borderRadius: BorderRadius.circular(RuviaRadius.sm),
+      child: SelectionArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: RuviaSpacing.space4,
+          children: [for (final paragraph in legalText.paragraphs) Text(paragraph, style: textTheme.bodyLarge)],
+        ),
       ),
     );
   }

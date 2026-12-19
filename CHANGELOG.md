@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.43.0
+
+The accessibility checks press Tab through every screen and fail a stop that shows no focus, and every control of the kit shows it (RUVIA Standard 18, WCAG 2.4.7).
+
+- `expectFocusVisible(tester)` in `package:ruvia_kit/testing.dart` moves the focus with Tab through every stop and fails each that shows no `RuviaFocusRing`, no button edge in primary at 2 px and no field border of 2 px, naming it by its key, text and place. `expectAccessibleInEveryMode` runs it in the light theme, so an app's screens that pass today can fail with this version until their own controls show the focus.
+- `themeData` rings every `TextButton`, `ElevatedButton` and `OutlinedButton` the keyboard focuses on its own edge, as it rings icon buttons; an outlined button keeps its edge in line strong, and in line while disabled.
+- The need rows of `RuviaNeedChoice`, the rows of `RuviaStopPlaceChoice`, the stars of `RuviaStarChoice`, the segments of `RuviaSegmentedChoice` (and with them `RuviaThemeModeChoice` and the sign-in's way choice), the quick days of `RuviaDateField`, the legal links, the map's credits and the text of `RuviaLegalTextScreen` show the keyboard's focus with `RuviaFocusRing`; until now they showed a faint grey wash or nothing.
+- `RuviaStopPlaceChoice` is one stop of Tab: the radio of the chosen stop place takes the focus, the arrow keys move the choice, and its row shows the ring. Until now each row and the chosen radio were stops of their own.
+- Nothing is removed.
+
 ## 0.42.0
 
 A keyboard user sees where the focus is on every control and reaches a page's content before its pinned action (RUVIA Standard 18, WCAG 2.4.3 and 2.4.7).
