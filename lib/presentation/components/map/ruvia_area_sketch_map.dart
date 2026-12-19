@@ -223,7 +223,8 @@ class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
       FillLayerProperties(fillColor: _byType(primary, error), fillOpacity: _byType(0.16, 0.10)),
       enableInteraction: false,
     );
-    for (final type in RuviaMapAreaType.values) {
+    // A sketch is regular or faulty, never timed.
+    for (final type in const [RuviaMapAreaType.regular, RuviaMapAreaType.faulty]) {
       final faulty = type == RuviaMapAreaType.faulty;
       await controller.addLineLayer(
         _linesSource,

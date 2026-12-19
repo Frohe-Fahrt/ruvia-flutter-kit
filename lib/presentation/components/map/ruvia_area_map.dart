@@ -14,7 +14,7 @@ import "package:ruvia_kit/presentation/components/map/ruvia_route_arrow.dart";
 /// A map of OpenFreeMap (Positron, or Fiord in the dark theme), with its names in the
 /// app's language where the map data has them, that draws [areas] as outlines on the
 /// map as it is, with the map around them dimmed (a faulty area as a surface in error,
-/// cutting out nothing) and the label of each in its middle, [points] as rings and
+/// cutting out nothing; a timed one as a surface in gold with a dashed outline) and the label of each in its middle, [points] as rings and
 /// [markers] as the dots of a trip's pick-up and drop-off and of vehicles, each with its
 /// label to its right, and the signs of stop places below them, with their names where
 /// there is room, [routes] as lines below the markers with arrows that point the way
@@ -118,6 +118,11 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   /// apart, little enough to read the places around them. Fiord's navy needs more.
   static const double _maskOpacityLight = 0.22;
   static const double _maskOpacityDark = 0.45;
+
+  /// A timed area's gold shows through enough to set it apart from the area around it,
+  /// and leaves the streets below it readable. Its outline is in ink: gold alone is too
+  /// light on the light map to see its edge.
+  static const double _timedFillOpacity = 0.28;
 
   /// A road route is a solid line on a band of the surface that sets it off the roads
   /// below it. A straight line is dotted: dots of its width, with gaps of two and a half
@@ -250,6 +255,13 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       filter: _ofType(RuviaMapAreaType.faulty),
       enableInteraction: false,
     );
+    await controller.addFillLayer(
+      _areasSource,
+      "ruvia-areas-timed-fill",
+      FillLayerProperties(fillColor: gold, fillOpacity: _timedFillOpacity),
+      filter: _ofType(RuviaMapAreaType.timed),
+      enableInteraction: false,
+    );
     await controller.addLineLayer(
       _outlinesSource,
       "ruvia-areas-outline",
@@ -262,6 +274,13 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       "ruvia-areas-faulty-outline",
       LineLayerProperties(lineColor: error, lineWidth: 2, lineDasharray: [2, 1.5]),
       filter: _ofType(RuviaMapAreaType.faulty),
+      enableInteraction: false,
+    );
+    await controller.addLineLayer(
+      _outlinesSource,
+      "ruvia-areas-timed-outline",
+      LineLayerProperties(lineColor: ink, lineWidth: 2, lineDasharray: [3, 2]),
+      filter: _ofType(RuviaMapAreaType.timed),
       enableInteraction: false,
     );
     await _addRouteLayers(controller, colors);

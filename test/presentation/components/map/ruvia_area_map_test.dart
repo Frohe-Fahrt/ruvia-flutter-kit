@@ -212,6 +212,35 @@ void main() {
       expect(platform.layers["ruvia-points"]!.properties["circle-stroke-color"], "#c8553d");
     });
 
+    testWidgets("fills a timed area in gold with a dashed outline in ink, and cuts it out of the mask", (tester) async {
+      final timed = RuviaMapArea(geometry: parchim.geometry, type: RuviaMapAreaType.timed);
+      final platform = await pumpLoadedMap(tester, RuviaAreaMap(areas: [timed]));
+
+      expect(platform.sources["ruvia-areas-mask"], maskFeatureCollection([timed]));
+      expect(platform.sources["ruvia-areas-mask"]!["features"], hasLength(1));
+      final fill = platform.layers["ruvia-areas-timed-fill"]!;
+      expect(fill.sourceId, "ruvia-areas");
+      expect(fill.filter, [
+        "==",
+        ["get", "type"],
+        "timed",
+      ]);
+      expect(fill.properties["fill-color"], "#f2b134");
+      expect(fill.properties["fill-opacity"], 0.28);
+      final outline = platform.layers["ruvia-areas-timed-outline"]!;
+      expect(outline.sourceId, "ruvia-area-outlines");
+      expect(outline.filter, [
+        "==",
+        ["get", "type"],
+        "timed",
+      ]);
+      expect(outline.properties["line-color"], "#1d2b4f");
+      expect(outline.properties["line-dasharray"], [3, 2]);
+      final layerIds = platform.layers.keys.toList();
+      expect(layerIds.indexOf("ruvia-areas-timed-fill"), lessThan(layerIds.indexOf("ruvia-areas-timed-outline")));
+      expect(layerIds.indexOf("ruvia-area-labels"), greaterThan(layerIds.indexOf("ruvia-areas-timed-outline")));
+    });
+
     testWidgets("writes each area's label in its middle, in ink on a halo of the surface, above the outlines", (tester) async {
       const zone = RuviaMapArea(geometry: {"type": "Polygon", "coordinates": []}, label: "Leer");
       final labelled = RuviaMapArea(geometry: parchim.geometry, label: "Parchim");
