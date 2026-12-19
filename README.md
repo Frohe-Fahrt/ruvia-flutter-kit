@@ -16,6 +16,7 @@ The shared Flutter package of the RUVIA apps: the design system, the GraphQL cli
 | Announcements | `RuviaAnnouncementBanner`: a notice of the control centre as passengers see it, a restriction on gold with a warning sign and anything else on grey with an i, with the services it names and until when it shows, and a button to hide it when the app passes one; `AnnouncementKind`, its kind as the API sends it. |
 | Needs | `PassengerNeed`: what a passenger needs on a ride as the API sends it, with its name, its icon, the five choices of a profile and the four of a ride (without the wheelchair, which a ride counts in its wheelchairs), and `ofRide`, which puts a carried wheelchair first; `RuviaNeedChoice`, the needs to choose from as checkbox rows; `RuviaNeedChips`, a ride's needs to read as grey pills. |
 | Ratings | `RuviaStarChoice`, five stars to rate with, each a tap target of 52, „2 von 5 Sternen“ below once some are given and a screen reader hearing them as a group of choices; `RuviaStars`, a rating of so many stars out of five to read, which a screen reader hears as „4 von 5 Sternen“; `RuviaStar`, one star, given, not given, or outlined in the star colour where it stands for stars. |
+| Accessibility | `expectAccessibleInEveryMode` from `package:ruvia_kit/testing.dart`: checks a screen as WCAG 2.1 AA asks, in light and dark and with text at 200 %. |
 | Copy | `RuviaKitLocalizations`, English and German. |
 
 The kit follows the apps' Flutter conventions (`flutter-conventions-guide`), with fahrtenfinder_dashboard as the template: three cubit tiers, `mainCommon`, `Constants`, go_router. The kit has no app of its own, so its screen cubits take the app's `MainCubit` through the interface `RuviaMainCubit`, and its screens hand navigation back to the app through callbacks.
@@ -230,6 +231,29 @@ RuviaDateField(
 - The wheels turn under a finger, a trackpad and a mouse dragging them.
 - `RuviaWheelSheet.showTime(context, title: ..., initial: ...)` and `showDate(context, title: ..., initial: ..., first: ..., last: ...)` open the sheet on their own and return the `TimeOfDay` or the day taken, or `null`.
 - In tests, `pickRuviaTime(tester, find.byKey(...), 18, 30)`, `pickRuviaDate(tester, finder, DateTime(2026, 12, 24))` and `clearRuviaField(tester, finder)` from `package:ruvia_kit/testing.dart` set a field as a user does: they type a typed time, turn the wheels, or type the day into the calendar's input and press "OK".
+
+## Accessibility
+
+The kit's components and screens meet WCAG 2.1 AA, and an app's tests check its own screens the same way:
+
+```dart
+testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+  await expectAccessibleInEveryMode(tester, (theme) => pumpScreen(tester, theme: theme));
+});
+```
+
+| Check | What fails it |
+| --- | --- |
+| Every tap target has a name (WCAG 4.1.2) | an icon button without a tooltip, a `GestureDetector` around an icon |
+| Every tap target takes the keyboard's focus (2.1.1) | a `GestureDetector` instead of an `InkWell`, a `Semantics(onTap:, excludeSemantics: true)` around an `InkWell`, which hides its focus |
+| Text reads at 4.5:1, large text at 3:1 (1.4.3) | text in a fixed colour of one theme, grey on grey |
+| Nothing overflows with text at 200 % (1.4.4) | a fixed height around text, a `Row` of texts without `Flexible` |
+
+- `pumpScreen` takes the theme to build with; the check pumps it light, dark, then light with text at 200 %. A sheet or dialog takes its colours as it opens, so the callback opens it again each time.
+- A modal barrier is no tap target: Escape closes it. A logo is an image, whose colours WCAG leaves free.
+- `expectAccessible(tester)` checks the screen as it stands, `useLargeText(tester)` sets text to 200 % until the test ends.
+- A tap row of its own: `MergeSemantics(Semantics(label: ..., checked: ..., child: InkWell(onTap: ..., child: ExcludeSemantics(child: ...))))`: one node with its name, its state and the `InkWell`'s focus.
+- `test/config/ruvia_colors_test.dart` keeps the colour roles at 4.5:1 for text and 3:1 for the edges of controls on every ground they are drawn on.
 
 ## How the session works
 

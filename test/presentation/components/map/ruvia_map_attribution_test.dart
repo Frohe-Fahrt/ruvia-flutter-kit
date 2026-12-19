@@ -3,6 +3,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:pointer_interceptor/pointer_interceptor.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -114,5 +115,16 @@ void main() {
     final button = tester.widget<Material>(find.byKey(const Key("mapAttributionButton")));
     expect(button.color, RuviaColors.dark.surface);
     expect(tester.widget<Text>(find.text("Daten von")).style?.color, RuviaColors.dark.inkMuted);
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(tester, (theme) async {
+        await pump(tester, theme: theme);
+        final show = find.byTooltip("Kartenquellen zeigen");
+        if (show.evaluate().isNotEmpty) await tester.tap(show);
+        await tester.pump();
+      });
+    });
   });
 }

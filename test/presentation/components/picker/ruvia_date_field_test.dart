@@ -392,4 +392,29 @@ void main() {
       expect(RuviaDateField.parse(context, RuviaDateField.format(context, DateTime(2027, 1, 4))), DateTime(2027, 1, 4));
     });
   });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpLocalizedScreen(
+          tester,
+          Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RuviaDateField(label: "Tag", controller: controller, quickDays: true, clearable: true, helperText: "Ab heute"),
+                  RuviaDateField(label: "Bis", controller: TextEditingController(), calendar: true, errorText: "Bitte einen Tag wählen"),
+                  RuviaDateField(label: "Ab", controller: TextEditingController(), enabled: false),
+                ],
+              ),
+            ),
+          ),
+          theme: theme,
+        ),
+      );
+    });
+  });
 }

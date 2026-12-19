@@ -5,6 +5,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:mocktail/mocktail.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/recording_map_platform.dart";
 import "../../../helpers/screen_test_harness.dart";
@@ -240,6 +241,40 @@ void main() {
       await openPicker(tester, start: castle, size: const Size(1440, 900));
 
       expect(tester.getSize(find.byKey(const Key("placePickerTake"))).width, 480 - 2 * RuviaSpacing.space4);
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await expectAccessibleInEveryMode(tester, (theme) async {
+        // A picker takes its colours as it opens, so each theme opens one.
+        final close = find.byTooltip("Schließen");
+        if (close.evaluate().isNotEmpty) {
+          await tester.tap(close);
+          await tester.pumpAndSettle();
+        }
+        await pumpLocalizedScreen(
+          tester,
+          Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async => results.add(await RuviaPlacePicker.show(context, search: search, title: "Abholort auf der Karte")),
+                child: const Text("open"),
+              ),
+            ),
+          ),
+          theme: theme,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text("open"));
+        await tester.pumpAndSettle();
+        platforms.last.loadStyle();
+        await tester.pumpAndSettle();
+      });
     });
   });
 }

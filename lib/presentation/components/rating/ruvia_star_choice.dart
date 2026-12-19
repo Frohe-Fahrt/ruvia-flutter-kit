@@ -66,20 +66,22 @@ class _StarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: label,
-      checked: chosen,
-      inMutuallyExclusiveGroup: true,
-      enabled: onTap != null,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: InkResponse(
-        onTap: onTap,
-        radius: _target / 2,
-        child: SizedBox.square(
-          dimension: _target,
-          child: Center(
-            child: RuviaStar(kind: filled ? RuviaStarKind.filled : RuviaStarKind.empty, size: _star),
+    // One node that takes the tap and the keyboard's focus from the InkResponse, with the
+    // label and state from here.
+    return MergeSemantics(
+      child: Semantics(
+        label: label,
+        checked: chosen,
+        inMutuallyExclusiveGroup: true,
+        enabled: onTap != null,
+        child: InkResponse(
+          onTap: onTap,
+          radius: _target / 2,
+          child: SizedBox.square(
+            dimension: _target,
+            child: Center(
+              child: RuviaStar(kind: filled ? RuviaStarKind.filled : RuviaStarKind.empty, size: _star),
+            ),
           ),
         ),
       ),

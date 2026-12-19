@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter/semantics.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../helpers/screen_test_harness.dart";
 
@@ -311,6 +312,49 @@ void main() {
       expect(tester.widget<Icon>(find.byIcon(Icons.search)).size, 20);
       final iconColor = IconTheme.of(tester.element(find.byIcon(Icons.search))).color;
       expect(iconColor, RuviaColors.light.inkMuted);
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      final controller = TextEditingController(text: "mia@");
+      addTearDown(controller.dispose);
+
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          SizedBox(
+            width: 320,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RuviaField(label: "E-Mail", controller: controller, helperText: "Wir senden dir einen Code.", hintText: "name@beispiel.de"),
+                RuviaField(label: "Telefon", controller: TextEditingController(), errorText: "Bitte eine Nummer eingeben"),
+                RuviaField(label: "Kennung", controller: TextEditingController(), enabled: false),
+              ],
+            ),
+          ),
+          theme: theme,
+        ),
+      );
+    });
+
+    testWidgets("passes them while it loads", (tester) async {
+      final controller = TextEditingController(text: "Lindenstr");
+      addTearDown(controller.dispose);
+
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          SizedBox(
+            width: 320,
+            child: RuviaField(label: "Ort", controller: controller, loading: true),
+          ),
+          theme: theme,
+        ),
+      );
     });
   });
 }

@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -114,6 +115,24 @@ void main() {
       );
       expect(tester.getSemantics(find.byKey(const Key("need-ASSISTANCE_DOG"))), isSemantics(label: "Assistenzhund", hasCheckedState: true, isChecked: false));
       handle.dispose();
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          SingleChildScrollView(
+            child: SizedBox(
+              width: 360,
+              child: RuviaNeedChoice(choices: PassengerNeed.profileChoices, selected: const [PassengerNeed.walkingAid], onChanged: (_) {}),
+            ),
+          ),
+          theme: theme,
+        ),
+      );
     });
   });
 }

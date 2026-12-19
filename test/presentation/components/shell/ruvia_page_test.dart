@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -124,6 +125,29 @@ void main() {
       );
 
       expect(find.ancestor(of: find.byType(ElevatedButton), matching: find.byType(SingleChildScrollView)), findsOneWidget);
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpLocalizedScreen(
+          tester,
+          RuviaPage(
+            title: "Tour",
+            intro: "06:00 – 10:00 Uhr",
+            leading: const Text("Schichten"),
+            action: action(),
+            children: const [Text("Parchim, Lindenstraße 3")],
+          ),
+          theme: theme,
+        ),
+      );
     });
   });
 }

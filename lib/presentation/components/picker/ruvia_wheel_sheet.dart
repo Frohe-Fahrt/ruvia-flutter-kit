@@ -92,7 +92,6 @@ class RuviaWheelSheet extends StatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       constraints: const BoxConstraints(maxWidth: RuviaSize.contentMaxWidth),
-      backgroundColor: RuviaColors.of(context).surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(RuviaRadius.xl))),
       routeSettings: const RouteSettings(name: "ruviaWheelSheet"),
       builder: (_) => sheet,

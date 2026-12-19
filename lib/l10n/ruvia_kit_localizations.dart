@@ -122,12 +122,6 @@ abstract class RuviaKitLocalizations {
   /// **'{services} · until {day}, {time}'**
   String announcementServicesUntil(String services, DateTime day, DateTime time);
 
-  /// RuviaAnnouncementBanner: button that hides the announcement
-  ///
-  /// In en, this message translates to:
-  /// **'Hide notice'**
-  String get announcementDismiss;
-
   /// RuviaAnnouncementBanner: what a screen reader says for the button that hides the announcement
   ///
   /// In en, this message translates to:

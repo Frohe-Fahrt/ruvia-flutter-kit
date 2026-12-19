@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.41.0
+
+The apps check every screen as WCAG 2.1 AA asks, so a screen reader, a keyboard and text at 200 % reach everything (RUVIA Standard 18).
+
+- `expectAccessibleInEveryMode(tester, (theme) => ...)` and `expectAccessible(tester)` in `package:ruvia_kit/testing.dart`: every tap target named and focusable, text at 4.5:1, in light and dark and with text at 200 %; `useLargeText(tester)` and `focusableTapTargetGuideline` on their own.
+- The need rows of `RuviaNeedChoice`, the stars of `RuviaStarChoice` and the quick days of `RuviaDateField` take the keyboard's focus, and a screen reader hears each as one node with its state.
+- `RuviaAnnouncementBanner`'s button takes the focus and names the notice it hides as its tooltip, „Hinweis „Neue Haltestelle“ ausblenden“, where it was „Hinweis ausblenden“.
+- The sign-in steps hide their tap-to-close-the-keyboard area from a screen reader; `RuviaLogo` is an image to it.
+- Sheets take their colour from `themeData`'s `bottomSheetTheme`, so a sheet open while the theme changes follows it.
+- `lineStrong`, the edge of fields and secondary buttons, is a shade darker (#7C88A1 light, #707C9C dark), so it stands at 3:1 on every ground: `RuviaColors.lineStrong` and `Palette.lineStrongLight`/`lineStrongDark` changed.
+- Nothing is removed.
+
 ## 0.40.0
 
 A map can show 40 vehicles calmly and point at the few that need the control centre, so the portal's live map marks only what deviates (RUVIA Leitstand 4).

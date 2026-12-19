@@ -16,8 +16,6 @@
     "description": "RuviaAnnouncementBanner: the services an announcement is about, and until when it shows",
     "placeholders": { "services": { "type": "String" }, "day": { "type": "DateTime", "format": "Md" }, "time": { "type": "DateTime", "format": "Hm" } }
   },
-  "announcementDismiss": "Hide notice",
-  "@announcementDismiss": { "description": "RuviaAnnouncementBanner: button that hides the announcement" },
   "announcementDismissTitled": "Hide notice “{title}”",
   "@announcementDismissTitled": {
     "description": "RuviaAnnouncementBanner: what a screen reader says for the button that hides the announcement",
