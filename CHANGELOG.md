@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.0
+
+A map can show a part of a service area that belongs to it at certain times only, so the portal shows a service's evening area beside its area (RUVIA Standard 16).
+
+- `RuviaMapAreaType.timed`: a surface in gold with a dashed outline in ink. `RuviaAreaMap` cuts it out of the dimmed map like a regular area, so the map is clear inside both; a sketch's guide of this type shows muted like a regular one.
+- Nothing is removed.
+
 ## 0.38.0
 
 A stop place says whether passengers change to a bus or a train there, so the portal marks connection hubs and the passenger app lists them (RUVIA Standard 16).

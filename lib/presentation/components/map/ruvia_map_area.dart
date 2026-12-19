@@ -9,6 +9,10 @@ enum RuviaMapAreaType {
 
   /// A surface with a problem: in error, with a dashed outline.
   faulty,
+
+  /// A surface that belongs to an area only at certain times: in gold, with a dashed
+  /// outline in ink, cut out of the dimmed map like a regular one.
+  timed,
 }
 
 /// A surface to draw on a `RuviaAreaMap`: [geometry] is a GeoJSON Polygon or

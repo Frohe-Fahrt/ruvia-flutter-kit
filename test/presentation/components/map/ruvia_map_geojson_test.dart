@@ -9,6 +9,7 @@ void main() {
       final collection = areasFeatureCollection([
         const RuviaMapArea(geometry: {"type": "Polygon", "coordinates": []}),
         const RuviaMapArea(geometry: {"type": "MultiPolygon", "coordinates": []}, type: RuviaMapAreaType.faulty),
+        const RuviaMapArea(geometry: {"type": "Polygon", "coordinates": []}, type: RuviaMapAreaType.timed),
       ]);
 
       expect(collection, {
@@ -23,6 +24,11 @@ void main() {
             "type": "Feature",
             "properties": {"type": "faulty"},
             "geometry": {"type": "MultiPolygon", "coordinates": []},
+          },
+          {
+            "type": "Feature",
+            "properties": {"type": "timed"},
+            "geometry": {"type": "Polygon", "coordinates": []},
           },
         ],
       });
@@ -158,6 +164,34 @@ void main() {
       );
 
       expect(maskFeatureCollection([faulty])["features"], isEmpty);
+    });
+
+    test("cuts out a timed area as a regular one, joined with the regular area it overlaps", () {
+      final regular = RuviaMapArea(
+        geometry: {
+          "type": "Polygon",
+          "coordinates": [square(11.1, 53.1, 11.6, 53.6)],
+        },
+      );
+      final timed = RuviaMapArea(
+        type: RuviaMapAreaType.timed,
+        geometry: {
+          "type": "Polygon",
+          "coordinates": [square(11.4, 53.4, 11.9, 53.9)],
+        },
+      );
+
+      expect(cornersOf(polygonsOf(maskFeatureCollection([timed])).single[1]), cornersOfSquare(11.4, 53.4, 11.9, 53.9));
+      expect(cornersOf(polygonsOf(maskFeatureCollection([regular, timed])).single[1]), {
+        (11.1, 53.1),
+        (11.6, 53.1),
+        (11.6, 53.4),
+        (11.9, 53.4),
+        (11.9, 53.9),
+        (11.4, 53.9),
+        (11.4, 53.6),
+        (11.1, 53.6),
+      });
     });
 
     test("covers the world with the area cut out, its hole wound against the world, whichever way the file winds it", () {

@@ -12,7 +12,7 @@ const double _maskScale = 100000;
 const double _worldLatitude = 85.0511;
 
 /// The [areas] as one GeoJSON FeatureCollection, each feature with its type in the
-/// property `type` (`regular` or `faulty`), for a GeoJSON source of the map.
+/// property `type` (`regular`, `faulty` or `timed`), for a GeoJSON source of the map.
 Map<String, dynamic> areasFeatureCollection(List<RuviaMapArea> areas) {
   return {
     "type": "FeatureCollection",
@@ -45,15 +45,15 @@ Map<String, dynamic> outlinesFeatureCollection(List<RuviaMapArea> areas) {
   };
 }
 
-/// Everything outside the regular [areas] as one GeoJSON FeatureCollection, for a fill
-/// that dims the map around them: a MultiPolygon of the world with every regular area
-/// cut out, areas that overlap or touch cut out as one, and a hole of an area dimmed
-/// again. Faulty areas cut nothing. With no regular area there is nothing to dim, and
+/// Everything outside the regular and timed [areas] as one GeoJSON FeatureCollection, for
+/// a fill that dims the map around them: a MultiPolygon of the world with every such
+/// area cut out, areas that overlap or touch cut out as one, and a hole of an area dimmed
+/// again. Faulty areas cut nothing. With no area to cut out there is nothing to dim, and
 /// the collection has no feature.
 Map<String, dynamic> maskFeatureCollection(List<RuviaMapArea> areas) {
   final cutOut = [
     for (final area in areas)
-      if (area.type == RuviaMapAreaType.regular)
+      if (area.type != RuviaMapAreaType.faulty)
         for (final polygon in _polygons(area.geometry))
           for (final (index, ring) in polygon.indexed)
             if (_path(ring) case final path?) _wound(path, positive: index == 0),

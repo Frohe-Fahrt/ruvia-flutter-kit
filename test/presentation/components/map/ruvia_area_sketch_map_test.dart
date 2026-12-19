@@ -141,6 +141,7 @@ void main() {
       expect(platform.sources["ruvia-sketch-problems"]!["features"], hasLength(1));
       expect(platform.layers["ruvia-sketch-guides-outline"]!.properties["line-dasharray"], [3, 2]);
       expect(platform.layers["ruvia-sketch-line-faulty"]!.properties["line-dasharray"], [2, 1.5]);
+      expect(platform.layers.keys, isNot(contains("ruvia-sketch-line-timed")));
       expect(platform.layers["ruvia-sketch-problems"]!.properties["circle-stroke-color"], "#c8553d");
     });
 
