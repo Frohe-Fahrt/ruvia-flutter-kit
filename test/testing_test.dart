@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/testing.dart";
@@ -88,6 +89,31 @@ void main() {
       await tester.pumpAndSettle();
 
       await expectAccessible(tester);
+    });
+
+    testWidgets("passes a sheet's drag handle, since Escape closes the sheet", (tester) async {
+      await pumpComponent(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => const Text("Störung melden")),
+            child: const Text("Öffnen"),
+          ),
+        ),
+      );
+      await tester.tap(find.text("Öffnen"));
+      await tester.pumpAndSettle();
+
+      await expectAccessible(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text("Störung melden"), findsNothing);
+    });
+
+    testWidgets("fails a tap target named otherwise than the drag handle", (tester) async {
+      await pumpComponent(tester, Semantics(label: "Schließen?", onTap: () {}, container: true, child: const SizedBox.square(dimension: 48)));
+
+      await expectFails(tester, "Tappable widgets take the keyboard's focus");
     });
 
     testWidgets("fails text below a contrast of 4.5:1", (tester) async {

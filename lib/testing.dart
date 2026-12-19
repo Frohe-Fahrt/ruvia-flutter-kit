@@ -80,26 +80,29 @@ class _FocusableTapTargetGuideline extends AccessibilityGuideline {
 
   @override
   FutureOr<Evaluation> evaluate(WidgetTester tester) {
+    final navigators = tester.elementList(find.byType(Navigator));
+    final dismissLabel = navigators.isEmpty ? null : Localizations.of<MaterialLocalizations>(navigators.first, MaterialLocalizations)?.modalBarrierDismissLabel;
     var result = const Evaluation.pass();
     for (final view in tester.binding.renderViews) {
-      result += _traverse(view.owner!.semanticsOwner!.rootSemanticsNode!);
+      result += _traverse(view.owner!.semanticsOwner!.rootSemanticsNode!, dismissLabel);
     }
     return result;
   }
 
-  Evaluation _traverse(SemanticsNode node) {
+  Evaluation _traverse(SemanticsNode node, String? dismissLabel) {
     var result = const Evaluation.pass();
     node.visitChildren((child) {
-      result += _traverse(child);
+      result += _traverse(child, dismissLabel);
       return true;
     });
     if (node.isMergedIntoParent) return result;
 
     final data = node.getSemanticsData();
     final tappable = data.hasAction(SemanticsAction.tap) || data.hasAction(SemanticsAction.longPress);
-    // A modal barrier, which dismisses, closes with Escape instead.
-    final barrier = data.hasAction(SemanticsAction.dismiss);
-    if (!tappable || barrier || data.flagsCollection.isFocused != Tristate.none) return result;
+    // A modal barrier, which dismisses, and a sheet's drag handle, which Material names as
+    // the barrier, close with Escape instead.
+    final closesModal = data.hasAction(SemanticsAction.dismiss) || (dismissLabel != null && data.label == dismissLabel);
+    if (!tappable || closesModal || data.flagsCollection.isFocused != Tristate.none) return result;
 
     return result + Evaluation.fail("$node: expected tappable node to take the keyboard's focus, but it cannot.");
   }

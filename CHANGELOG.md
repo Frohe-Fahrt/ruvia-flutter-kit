@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.1
+
+- `focusableTapTargetGuideline` passes a bottom sheet's drag handle, which Material names like the modal barrier and Escape replaces, as it passes the barrier; the driver app's sheets keep their handle.
+
 ## 0.41.0
 
 The apps check every screen as WCAG 2.1 AA asks, so a screen reader, a keyboard and text at 200 % reach everything (RUVIA Standard 18).
