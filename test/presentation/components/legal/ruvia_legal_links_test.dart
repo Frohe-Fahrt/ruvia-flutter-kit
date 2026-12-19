@@ -62,6 +62,14 @@ void main() {
 
     expect(find.descendant(of: find.byKey(const Key("legalLink-imprint")), matching: find.byIcon(Icons.open_in_new)), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key("legalLink-conditionsOfCarriage")), matching: find.byIcon(Icons.open_in_new)), findsNothing);
+
+    // Beside the name while both fit, the two centred in the link.
+    final link = tester.getRect(find.byKey(const Key("legalLink-imprint")));
+    final name = tester.getRect(find.text("Impressum"));
+    final mark = tester.getRect(find.byIcon(Icons.open_in_new));
+    expect(name.center.dy, moreOrLessEquals(link.center.dy, epsilon: 0.5));
+    expect(mark.center.dy, moreOrLessEquals(name.center.dy, epsilon: 0.5));
+    expect(mark.left, greaterThan(name.right));
   });
 
   testWidgets("opens a text published as a link at its page", (tester) async {
