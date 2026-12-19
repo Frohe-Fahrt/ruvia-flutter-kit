@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.0
+
+The control centre's admins get their role's name, so the portal names an admin as „Administration der Leitstelle“ and no longer as „Andere Rolle“ (RUVIA Standard 15).
+
+- `Role.admin` (`ADMIN`), between `platformAdmin` and `dispatcher` as the API sends them, named „Administration der Leitstelle“ / "Admin in the dispatch centre". An app that switches over every `Role` adds the case.
+- Nothing is removed.
+
 ## 0.34.0
 
 What failed with a sign-in step as a whole now shows right above its buttons, so a user who asked for too many codes sees why nothing happens next to the button they pressed (found in the browser check of the RUVIA demo on staging).

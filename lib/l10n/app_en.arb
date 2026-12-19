@@ -99,6 +99,8 @@
   },
   "rolePlatformAdmin": "Platform admin",
   "@rolePlatformAdmin": { "description": "Role: runs the RUVIA platform" },
+  "roleAdmin": "Admin in the dispatch centre",
+  "@roleAdmin": { "description": "Role: sets the installation up and may do all a dispatcher may" },
   "roleDispatcher": "Dispatcher in the dispatch centre",
   "@roleDispatcher": { "description": "Role: dispatches the service in the dispatch centre" },
   "roleDriver": "Driver",

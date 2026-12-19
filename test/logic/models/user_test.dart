@@ -14,6 +14,17 @@ void main() {
       expect(user, const User(id: "u-1", email: "christian.froh+admin@googlemail.com", name: "Anja Petersen", roles: [Role.platformAdmin, Role.dispatcher]));
     });
 
+    test("reads an admin of the control centre", () {
+      final user = User.fromMap({
+        "id": "u-3",
+        "email": "christian.froh+admin@googlemail.com",
+        "name": "Peter Lange",
+        "roles": ["ADMIN"],
+      });
+
+      expect(user.roles, [Role.admin]);
+    });
+
     test("reads a passenger, who has no name yet and no role", () {
       final user = User.fromMap({"id": "u-1", "email": "christian.froh+fahrgast@googlemail.com", "name": null, "roles": []});
 
