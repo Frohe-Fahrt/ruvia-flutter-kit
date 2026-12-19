@@ -3,7 +3,8 @@ import "package:ruvia_kit/logic/models/enums/stop_place_kind.dart";
 
 /// A stop place of the installation, where a service that runs from stops picks
 /// passengers up and sets them down: its name, its kind, its DHID in the German central
-/// stop register when it has one, and where it is, in WGS 84.
+/// stop register when it has one, and where it is, in WGS 84. A connection hub, where
+/// passengers change to a bus or a train, has the minutes they need to change there.
 class StopPlace extends Equatable {
   final String id;
   final String name;
@@ -12,7 +13,22 @@ class StopPlace extends Equatable {
   final double latitude;
   final double longitude;
 
-  const StopPlace({required this.id, required this.name, required this.kind, this.nationalId, required this.latitude, required this.longitude});
+  /// The minutes to change to a bus or a train here, 1 to 60; null when the stop place is
+  /// no connection hub.
+  final int? connectionBufferMinutes;
+
+  const StopPlace({
+    required this.id,
+    required this.name,
+    required this.kind,
+    this.nationalId,
+    required this.latitude,
+    required this.longitude,
+    this.connectionBufferMinutes,
+  });
+
+  /// Whether passengers change to a bus or a train here.
+  bool get isConnectionHub => connectionBufferMinutes != null;
 
   static StopPlace fromMap(Map<String, dynamic> map) {
     return StopPlace(
@@ -22,9 +38,10 @@ class StopPlace extends Equatable {
       nationalId: map["nationalId"],
       latitude: (map["latitude"] as num).toDouble(),
       longitude: (map["longitude"] as num).toDouble(),
+      connectionBufferMinutes: map["connectionBufferMinutes"],
     );
   }
 
   @override
-  List<Object?> get props => [id, name, kind, nationalId, latitude, longitude];
+  List<Object?> get props => [id, name, kind, nationalId, latitude, longitude, connectionBufferMinutes];
 }

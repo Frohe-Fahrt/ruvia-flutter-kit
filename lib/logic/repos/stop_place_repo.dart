@@ -6,7 +6,7 @@ class StopPlaceRepo {
   /// The fields of a stop place, for the app's own operations on stop places too.
   static const String stopPlaceFragment = r"""
     fragment StopPlaceFields on StopPlace {
-      id name kind nationalId latitude longitude
+      id name kind nationalId latitude longitude connectionBufferMinutes
     }
   """;
 
