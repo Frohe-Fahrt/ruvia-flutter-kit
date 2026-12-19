@@ -215,6 +215,30 @@ void main() {
       expect(rectOf(tester, trailingKey).left, 0);
     });
 
+    testWidgets("lays itself out again when only the text direction changes", (tester) async {
+      Future<void> pumpIn(TextDirection textDirection) => tester.pumpWidget(
+        Directionality(
+          textDirection: textDirection,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 300,
+              child: RuviaBesideOrBelow(
+                leading: const SizedBox(key: leadingKey, height: 10),
+                trailing: const SizedBox(key: trailingKey, width: 100, height: 40),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await pumpIn(TextDirection.ltr);
+      expect(rectOf(tester, trailingKey).left, 200);
+
+      await pumpIn(TextDirection.rtl);
+      expect(rectOf(tester, trailingKey).left, 0);
+    });
+
     test("refuses to place the trailing child below by a baseline", () {
       expect(
         () => RuviaBesideOrBelow(leading: const SizedBox(), trailing: const SizedBox(), belowAlignment: CrossAxisAlignment.baseline),
