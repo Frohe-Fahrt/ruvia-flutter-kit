@@ -396,13 +396,86 @@ void main() {
       expect(centre.filter, vehicleLayer.filter);
       expect(centre.properties["circle-color"], "#1d2b4f");
       expect(centre.properties["circle-radius"], 3);
-      expect(platform.layers.keys.toList().sublist(platform.layers.keys.toList().indexOf("ruvia-markers")), [
+      final layerIds = platform.layers.keys.toList();
+      expect(layerIds.indexOf("ruvia-vehicle"), greaterThan(layerIds.indexOf("ruvia-markers-centre")));
+      expect(layerIds.indexOf("ruvia-vehicle-centre"), layerIds.indexOf("ruvia-vehicle") + 1);
+    });
+
+    testWidgets("marks vehicles on plan as small muted dots, those that deviate in gold and those in trouble in error, each with a halo", (tester) async {
+      const calm = RuviaMapMarker(latitude: 53.30, longitude: 11.53, type: RuviaMapMarkerType.vehicleCalm);
+      const warning = RuviaMapMarker(latitude: 53.31, longitude: 11.54, type: RuviaMapMarkerType.vehicleWarning, label: "LUP-RB 205 · +9 Min.");
+      const alert = RuviaMapMarker(latitude: 53.32, longitude: 11.55, type: RuviaMapMarkerType.vehicleAlert, label: "LUP-RB 214 · Notruf");
+
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [alert, calm, warning]));
+
+      expect((platform.sources["ruvia-markers"]!["features"] as List).map((feature) => feature["properties"]), [
+        {"type": "vehicleAlert", "label": "LUP-RB 214 · Notruf"},
+        {"type": "vehicleCalm"},
+        {"type": "vehicleWarning", "label": "LUP-RB 205 · +9 Min."},
+      ]);
+      List<Object> ofType(String type) => [
+        "==",
+        ["get", "type"],
+        type,
+      ];
+      final calmLayer = platform.layers["ruvia-vehicles-calm"]!;
+      expect(calmLayer.sourceId, "ruvia-markers");
+      expect(calmLayer.filter, ofType("vehicleCalm"));
+      expect(calmLayer.properties["circle-color"], "#4d5a76");
+      expect(calmLayer.properties["circle-radius"], 5);
+      expect(calmLayer.properties["circle-stroke-color"], "#f9fafc");
+      expect(calmLayer.properties["circle-stroke-width"], 2);
+      for (final (name, type, color) in [("warning", "vehicleWarning", "#f2b134"), ("alert", "vehicleAlert", "#c8553d")]) {
+        final halo = platform.layers["ruvia-vehicles-$name-halo"]!;
+        expect(halo.filter, ofType(type));
+        expect(halo.properties["circle-color"], color);
+        expect(halo.properties["circle-radius"], 14);
+        expect(halo.properties["circle-opacity"], 0.28);
+        final dot = platform.layers["ruvia-vehicles-$name"]!;
+        expect(dot.filter, ofType(type));
+        expect(dot.properties["circle-color"], color);
+        expect(dot.properties["circle-radius"], 9);
+        expect(dot.properties["circle-stroke-color"], "#f9fafc");
+        expect(dot.properties["circle-stroke-width"], 3);
+      }
+      // Calm below a ride's vehicle, deviations above it and alerts on top, their labels above all.
+      final layerIds = platform.layers.keys.toList();
+      expect(layerIds.sublist(layerIds.indexOf("ruvia-markers")), [
         "ruvia-markers",
         "ruvia-markers-centre",
+        "ruvia-vehicles-calm",
         "ruvia-vehicle",
         "ruvia-vehicle-centre",
+        "ruvia-vehicles-warning-halo",
+        "ruvia-vehicles-warning",
+        "ruvia-vehicles-alert-halo",
+        "ruvia-vehicles-alert",
         "ruvia-marker-labels",
       ]);
+      expect(platform.layers["ruvia-marker-labels"]!.filter, [
+        "all",
+        ["has", "label"],
+        [
+          "match",
+          ["get", "type"],
+          ["stopPlace", "virtualStopPlace"],
+          false,
+          true,
+        ],
+      ]);
+    });
+
+    testWidgets("marks vehicles in the dark theme's colours", (tester) async {
+      const calm = RuviaMapMarker(latitude: 53.30, longitude: 11.53, type: RuviaMapMarkerType.vehicleCalm);
+      const warning = RuviaMapMarker(latitude: 53.31, longitude: 11.54, type: RuviaMapMarkerType.vehicleWarning);
+      const alert = RuviaMapMarker(latitude: 53.32, longitude: 11.55, type: RuviaMapMarkerType.vehicleAlert);
+
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [calm, warning, alert]), theme: darkThemeData);
+
+      expect(platform.layers["ruvia-vehicles-calm"]!.properties["circle-color"], RuviaColors.dark.inkMuted.toHexStringRGB());
+      expect(platform.layers["ruvia-vehicles-calm"]!.properties["circle-stroke-color"], RuviaColors.dark.surface.toHexStringRGB());
+      expect(platform.layers["ruvia-vehicles-warning"]!.properties["circle-color"], RuviaColors.dark.gold.toHexStringRGB());
+      expect(platform.layers["ruvia-vehicles-alert-halo"]!.properties["circle-color"], RuviaColors.dark.error.toHexStringRGB());
     });
 
     testWidgets("marks stop places below a trip's ends, a stop as a disc with an H and a virtual stop as a smaller ring", (tester) async {
