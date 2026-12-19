@@ -42,8 +42,8 @@ class RuviaMapPoint extends Equatable {
   List<Object?> get props => [latitude, longitude];
 }
 
-/// What a [RuviaMapMarker] marks: an end of a trip, the vehicle driving it, or a stop
-/// place.
+/// What a [RuviaMapMarker] marks: an end of a trip, the vehicle driving it, a vehicle
+/// among many by how it does, or a stop place.
 enum RuviaMapMarkerType {
   /// Where the trip starts: a dot in green.
   pickUp,
@@ -53,6 +53,18 @@ enum RuviaMapMarkerType {
 
   /// Where the vehicle is: a larger dot in gold with an ink centre, above the stops.
   vehicle,
+
+  /// A vehicle among many that runs as planned: a small dot in the muted ink, below every
+  /// other vehicle, so many of them stay calm.
+  vehicleCalm,
+
+  /// A vehicle that deviates, such as one running late or without a position: a dot in
+  /// gold on a halo of gold, above the calm ones.
+  vehicleWarning,
+
+  /// A vehicle in trouble, such as one whose driver called for help or that broke down: a
+  /// dot in the error colour on a halo of it, above every other vehicle.
+  vehicleAlert,
 
   /// A stop with a sign: a disc in the stop colour with an H, below a trip's ends.
   stopPlace,

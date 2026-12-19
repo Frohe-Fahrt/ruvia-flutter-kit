@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.40.0
+
+A map can show 40 vehicles calmly and point at the few that need the control centre, so the portal's live map marks only what deviates (RUVIA Leitstand 4).
+
+- `RuviaMapMarkerType.vehicleCalm`: a vehicle that runs as planned, a small dot in the muted ink with a thin ring, below every other vehicle; give it no label and the map writes none.
+- `RuviaMapMarkerType.vehicleWarning` and `vehicleAlert`: a vehicle that deviates, in gold, or is in trouble, in the error colour, each a vehicle's dot on a halo of its colour, alerts on top.
+- `RuviaStopDot` draws the three, so a legend shows what the map draws. A `switch` over `RuviaMapMarkerType` needs the three new cases.
+- Nothing is removed.
+
 ## 0.39.0
 
 A map can show a part of a service area that belongs to it at certain times only, so the portal shows a service's evening area beside its area (RUVIA Standard 16).

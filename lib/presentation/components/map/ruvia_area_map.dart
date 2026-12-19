@@ -15,8 +15,9 @@ import "package:ruvia_kit/presentation/components/map/ruvia_route_arrow.dart";
 /// app's language where the map data has them, that draws [areas] as outlines on the
 /// map as it is, with the map around them dimmed (a faulty area as a surface in error,
 /// cutting out nothing; a timed one as a surface in gold with a dashed outline) and the label of each in its middle, [points] as rings and
-/// [markers] as the dots of a trip's pick-up and drop-off and of vehicles, each with its
-/// label to its right, and the signs of stop places below them, with their names where
+/// [markers] as the dots of a trip's pick-up and drop-off and of vehicles (of many, calm,
+/// warning or alert by how each does), each with its label to its right where it has
+/// one, and the signs of stop places below them, with their names where
 /// there is room, [routes] as lines below the markers with arrows that point the way
 /// each goes, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
@@ -113,6 +114,13 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   /// The radius of a stop's disc, which holds its H, and of a virtual stop's ring.
   static const double _stopPlaceRadius = 9;
   static const double _virtualStopPlaceRadius = 6;
+
+  /// A vehicle among many that runs as planned is a small dot, so 40 of them stay calm;
+  /// one that deviates or is in trouble is the size of a ride's vehicle on a wide halo
+  /// of its colour, which finds the eye among them.
+  static const double _calmVehicleRadius = 5;
+  static const double _vehicleHaloRadius = 14;
+  static const double _vehicleHaloOpacity = 0.28;
 
   /// How far the theme's scrim dims the map outside the areas: enough to set them
   /// apart, little enough to read the places around them. Fiord's navy needs more.
@@ -224,6 +232,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     final green = colors.green.toHexStringRGB();
     final gold = colors.gold.toHexStringRGB();
     final ink = colors.ink.toHexStringRGB();
+    final inkMuted = colors.inkMuted.toHexStringRGB();
     final surface = colors.surface.toHexStringRGB();
     final scrim = colors.scrim.toHexStringRGB();
     final stop = colors.stop.toHexStringRGB();
@@ -370,7 +379,15 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       filter: _ofMarkerType(RuviaMapMarkerType.dropOff),
       enableInteraction: false,
     );
-    // The vehicle comes last, so it shows above a stop it reaches.
+    // Vehicles come last, so they show above a stop they reach; of many, those that run as
+    // planned stay below the trip's vehicle, those that deviate show above it.
+    await controller.addCircleLayer(
+      _markersSource,
+      "ruvia-vehicles-calm",
+      CircleLayerProperties(circleRadius: _calmVehicleRadius, circleColor: inkMuted, circleStrokeColor: surface, circleStrokeWidth: 2),
+      filter: _ofMarkerType(RuviaMapMarkerType.vehicleCalm),
+      enableInteraction: false,
+    );
     await controller.addCircleLayer(
       _markersSource,
       "ruvia-vehicle",
@@ -385,6 +402,8 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       filter: _ofMarkerType(RuviaMapMarkerType.vehicle),
       enableInteraction: false,
     );
+    await _addFlaggedVehicleLayers(controller, "warning", RuviaMapMarkerType.vehicleWarning, gold, surface);
+    await _addFlaggedVehicleLayers(controller, "alert", RuviaMapMarkerType.vehicleAlert, error, surface);
     await controller.addSymbolLayer(
       _markersSource,
       "ruvia-marker-labels",
@@ -419,6 +438,24 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     // The styles write names in English where the data has them, such as „Germany“.
     // Last, so that the shapes show even where a map could not change its names.
     await controller.setMapLanguage(language);
+  }
+
+  // A vehicle that deviates or is in trouble: a dot in [color] on a halo of it.
+  Future<void> _addFlaggedVehicleLayers(MapLibreMapController controller, String name, RuviaMapMarkerType type, String color, String surface) async {
+    await controller.addCircleLayer(
+      _markersSource,
+      "ruvia-vehicles-$name-halo",
+      CircleLayerProperties(circleRadius: _vehicleHaloRadius, circleColor: color, circleOpacity: _vehicleHaloOpacity),
+      filter: _ofMarkerType(type),
+      enableInteraction: false,
+    );
+    await controller.addCircleLayer(
+      _markersSource,
+      "ruvia-vehicles-$name",
+      CircleLayerProperties(circleRadius: RuviaSize.vehicle / 2, circleColor: color, circleStrokeColor: surface, circleStrokeWidth: 3),
+      filter: _ofMarkerType(type),
+      enableInteraction: false,
+    );
   }
 
   Future<void> _showShapes({bool frame = true}) async {
