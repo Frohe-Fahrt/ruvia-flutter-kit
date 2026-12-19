@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.1
+
+- `expectFocusVisible` starts on the page shown on top when nothing holds the focus or a page it covers does, as after a page opened by its address; until now Tab sorted the covered page too, which is not laid out, and failed. A dialog on a page counts as the page shown.
+
 ## 0.43.0
 
 The accessibility checks press Tab through every screen and fail a stop that shows no focus, and every control of the kit shows it (RUVIA Standard 18, WCAG 2.4.7).

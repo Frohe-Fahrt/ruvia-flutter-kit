@@ -76,6 +76,8 @@ Future<void> expectAccessibleInEveryMode(WidgetTester tester, Future<void> Funct
 /// `RuviaFocusRing`, a button's own edge in primary at 2 px (`RuviaFocusRing.side`), or a
 /// field's focused border. Leaves nothing focused.
 Future<void> expectFocusVisible(WidgetTester tester) async {
+  _focusPageShown();
+  await tester.pump();
   final unseen = <String>[];
   final visited = <FocusNode>{};
   for (var press = 0; press < 300; press++) {
@@ -88,6 +90,33 @@ Future<void> expectFocusVisible(WidgetTester tester) async {
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pump();
   expect(unseen, isEmpty, reason: "the keyboard's focus shows nowhere on these stops, which need a RuviaFocusRing");
+}
+
+// After a page opened by its address, nothing may hold the focus, or a page it covers,
+// which is not laid out; Tab would then sort what is not laid out. A page the navigator
+// opens takes the focus, so the walk starts on the page shown on top.
+void _focusPageShown() {
+  final manager = FocusManager.instance;
+  final primary = manager.primaryFocus;
+  if (primary != null && primary != manager.rootScope && primary.context != null && _isShown(primary.context!)) return;
+  final pages = [
+    for (final node in manager.rootScope.descendants)
+      if (node is FocusScopeNode && node.context != null && _isPageShown(node)) node,
+  ];
+  // The innermost: a page of a navigator inside another page.
+  pages.sort((a, b) => b.ancestors.length.compareTo(a.ancestors.length));
+  pages.firstOrNull?.requestFocus();
+}
+
+bool _isShown(BuildContext context) => find.byElementPredicate((element) => element == context).evaluate().isNotEmpty;
+
+// A page's own scope: the outermost of its route, inside a scope of another route or of none.
+// Only the current route of a navigator counts: a page under a dialog is shown too.
+bool _isPageShown(FocusScopeNode node) {
+  final route = ModalRoute.of(node.context!);
+  final outer = node.enclosingScope?.context;
+  final ownScope = outer == null || ModalRoute.of(outer) != route;
+  return route != null && route.isCurrent && ownScope && _isShown(node.context!);
 }
 
 // The ring shows only around what holds the keyboard's focus, so any ring on screen

@@ -316,6 +316,76 @@ void main() {
       await expectUnseen(tester, contains('field "Suchen"'));
     });
 
+    testWidgets("walks the page shown on top, when the page it covers took the focus as it opened by its address", (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Navigator(
+            pages: [
+              MaterialPage(
+                child: Navigator(
+                  pages: [
+                    MaterialPage(
+                      name: "tour",
+                      child: Scaffold(
+                        body: InkWell(onTap: () {}, child: const Text("Tour")),
+                      ),
+                    ),
+                  ],
+                  onDidRemovePage: (_) {},
+                ),
+              ),
+              MaterialPage(
+                child: Scaffold(
+                  body: Column(
+                    children: [
+                      InkWell(onTap: () {}, child: const Text("Nachrichten")),
+                      FocusScope(
+                        child: InkWell(onTap: () {}, child: const Text("Suche")),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            onDidRemovePage: (_) {},
+          ),
+        ),
+      );
+      expect(ModalRoute.of(FocusManager.instance.primaryFocus!.context!)?.settings.name, "tour");
+
+      await expectUnseen(tester, allOf(contains("Nachrichten"), contains("Suche"), isNot(contains("Tour"))));
+    });
+
+    testWidgets("walks the dialog on top, not the page under it, when nothing is focused", (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Navigator(
+            pages: [
+              MaterialPage(
+                child: Scaffold(
+                  body: InkWell(onTap: () {}, child: const Text("Tour")),
+                ),
+              ),
+              _DialogPage(
+                child: InkWell(onTap: () {}, child: const Text("Abbrechen")),
+              ),
+            ],
+            onDidRemovePage: (_) {},
+          ),
+        ),
+      );
+      // Nothing focused, as after a page opened by its address.
+      for (var step = 0; step < 10 && FocusManager.instance.primaryFocus != FocusManager.instance.rootScope; step++) {
+        FocusManager.instance.primaryFocus!.unfocus();
+        await tester.pump();
+      }
+      expect(FocusManager.instance.primaryFocus, FocusManager.instance.rootScope);
+
+      await expectUnseen(tester, allOf(contains("Abbrechen"), isNot(contains("Tour"))));
+    });
+
     testWidgets("leaves nothing focused", (tester) async {
       await pumpComponent(tester, RuviaButton.primary(label: "Buchen", onPressed: () {}));
 
@@ -378,4 +448,18 @@ class _FieldBoxState extends State<_FieldBox> {
       ),
     );
   }
+}
+
+/// A dialog opened as a page of a navigator, as a dialog route at an address is.
+class _DialogPage extends Page<void> {
+  final Widget child;
+
+  const _DialogPage({required this.child});
+
+  @override
+  Route<void> createRoute(BuildContext context) => DialogRoute(
+    context: context,
+    settings: this,
+    builder: (context) => Dialog(child: child),
+  );
 }
