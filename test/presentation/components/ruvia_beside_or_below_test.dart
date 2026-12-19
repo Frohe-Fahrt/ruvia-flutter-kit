@@ -274,6 +274,12 @@ void main() {
       expect(box.getDryLayout(const BoxConstraints(maxWidth: 1000)), const Size(1000, 40));
       expect(box.getDryLayout(const BoxConstraints(maxWidth: 300)), box.size);
       expect(rectOf(tester, leadingKey), leading);
+
+      await pump(tester, text: "w" * 25, width: 1000);
+      final trailing = rectOf(tester, trailingKey);
+
+      expect(box.getDryLayout(const BoxConstraints(maxWidth: 300)).height, greaterThan(40));
+      expect(rectOf(tester, trailingKey), trailing);
     });
   });
 }
