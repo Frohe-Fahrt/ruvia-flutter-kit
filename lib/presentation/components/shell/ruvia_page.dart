@@ -31,10 +31,14 @@ class RuviaPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // One group, so the keyboard's focus passes through all of the content, also
+              // what lies scrolled below the pinned action, before it reaches the action.
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(RuviaSpacing.space4, RuviaSpacing.space8, RuviaSpacing.space4, RuviaSpacing.space6),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: RuviaSpacing.space6, children: [header, ...children, ...trailing]),
+                child: FocusTraversalGroup(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(RuviaSpacing.space4, RuviaSpacing.space8, RuviaSpacing.space4, RuviaSpacing.space6),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: RuviaSpacing.space6, children: [header, ...children, ...trailing]),
+                  ),
                 ),
               ),
               if (action != null) Padding(padding: const EdgeInsets.all(RuviaSpacing.space4), child: action),

@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_localizations/flutter_localizations.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
@@ -117,6 +118,22 @@ void main() {
       expect(find.byKey(const ValueKey(24.0)), findsOneWidget);
     });
 
+    testWidgets("rings the indicator of the part the keyboard focuses, the part shown too", (tester) async {
+      await pumpShell(tester);
+      final ring = find.byKey(const Key("ruviaFocusRing"));
+      expect(ring, findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final indicator = find.descendant(of: find.byKey(const Key("shellNav-shifts")), matching: find.byType(NavigationIndicator));
+      expect(tester.getRect(ring), tester.getRect(indicator).inflate(RuviaFocusRing.outset));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(tester.getSize(ring), const Size(72, 40));
+      expect(tester.getRect(ring).center, tester.getCenter(find.descendant(of: find.byKey(const Key("shellNav-rides")), matching: find.byType(Icon))));
+    });
+
     testWidgets("is a phone up to 599 px", (tester) async {
       await pumpShell(tester, size: const Size(599, 844));
 
@@ -178,6 +195,18 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getRect(find.byKey(const Key("shellNav-account"))).right, lessThanOrEqualTo(600));
       expect(tester.getRect(find.byKey(const Key("shellNav-shifts"))).left, greaterThanOrEqualTo(tester.getRect(find.byType(RuviaLogo)).right));
+    });
+
+    testWidgets("rings the part the keyboard focuses", (tester) async {
+      await pumpShell(tester, size: const Size(1440, 900));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      final link = find.ancestor(of: find.byKey(const Key("shellNav-shifts")), matching: find.byType(Material)).first;
+      expect(tester.getRect(find.byKey(const Key("ruviaFocusRing"))), tester.getRect(link).inflate(RuviaFocusRing.outset));
+      final ring = tester.widget<DecoratedBox>(find.byKey(const Key("ruviaFocusRing"))).decoration as BoxDecoration;
+      expect(ring.borderRadius, BorderRadius.circular(RuviaSize.controlSmall / 2 + RuviaFocusRing.outset));
     });
 
     testWidgets("tells which part was chosen", (tester) async {

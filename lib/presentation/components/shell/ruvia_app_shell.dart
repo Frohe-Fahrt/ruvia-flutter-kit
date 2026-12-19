@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 import "package:ruvia_kit/presentation/components/ruvia_logo.dart";
 
 /// A part of an app: one entry in the navigation of [RuviaAppShell].
@@ -85,11 +86,36 @@ class _BottomNavigation extends StatelessWidget {
           for (final item in items)
             NavigationDestination(
               key: Key("shellNav-${item.name}"),
-              icon: Icon(item.icon, color: colors.inkMuted),
-              selectedIcon: Icon(item.icon, color: colors.ink),
+              icon: _DestinationIcon(icon: item.icon, color: colors.inkMuted),
+              selectedIcon: _DestinationIcon(icon: item.icon, color: colors.ink),
               label: item.label,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A destination's icon, centred in the indicator's room, with the focus ring around the
+/// indicator while the keyboard focuses the destination: the selected destination's
+/// indicator is already filled, so only a ring shows its focus.
+class _DestinationIcon extends StatelessWidget {
+  // NavigationBar's indicator, a stadium of this size, sits behind the icon.
+  static const Size _indicatorSize = Size(64, 32);
+
+  final IconData icon;
+  final Color color;
+
+  const _DestinationIcon({required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    // The nearest focus above is the destination's own, which NavigationBar holds.
+    return RuviaFocusRing.ofAncestor(
+      borderRadius: BorderRadius.circular(_indicatorSize.height / 2),
+      child: SizedBox.fromSize(
+        size: _indicatorSize,
+        child: Center(child: Icon(icon, color: color)),
       ),
     );
   }
@@ -164,22 +190,25 @@ class _TopBarLink extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? colors.mintSoft : Colors.transparent,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          key: Key("shellNav-${item.name}"),
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Container(
-            height: RuviaSize.controlSmall,
-            padding: const EdgeInsets.symmetric(horizontal: RuviaSpacing.space4),
-            child: Row(
-              children: [
-                Icon(item.icon, size: RuviaSize.iconSmall, color: color),
-                const SizedBox(width: RuviaSpacing.space2),
-                Text(item.label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color)),
-              ],
+      child: RuviaFocusRing(
+        borderRadius: BorderRadius.circular(RuviaSize.controlSmall / 2),
+        child: Material(
+          color: selected ? colors.mintSoft : Colors.transparent,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            key: Key("shellNav-${item.name}"),
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Container(
+              height: RuviaSize.controlSmall,
+              padding: const EdgeInsets.symmetric(horizontal: RuviaSpacing.space4),
+              child: Row(
+                children: [
+                  Icon(item.icon, size: RuviaSize.iconSmall, color: color),
+                  const SizedBox(width: RuviaSpacing.space2),
+                  Text(item.label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color)),
+                ],
+              ),
             ),
           ),
         ),
