@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.0
+
+A place names its town apart, so a list of rides can print the towns in bold or alone (RUVIA Leitstand 1).
+
+- `RuviaPlace.town` and `RuviaPlace.withinTown`: the label's first part and the rest, as the API's `TripPlace` names them (`town`, `withinTown`); null where the API's type has none or an app did not ask for them. `fromMap` reads both, `copyWith` takes both.
+- Nothing is removed.
+
 ## 0.36.0
 
 A map can join a trip's pick-up and drop-off by its route, so it shows at a glance where a ride goes from and to (RUVIA Standard 23).

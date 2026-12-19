@@ -43,6 +43,26 @@ void main() {
       expect(place.atStopPlace, isTrue);
     });
 
+    test("reads the town and what the label says after it, where the API names them apart", () {
+      final place = RuviaPlace.fromMap({
+        "label": "Parchim, Lindenstraße 3",
+        "town": "Parchim",
+        "withinTown": "Lindenstraße 3",
+        "latitude": 53.42,
+        "longitude": 11.84,
+      });
+
+      expect(place.town, "Parchim");
+      expect(place.withinTown, "Lindenstraße 3");
+    });
+
+    test("reads no town where the API does not name it", () {
+      final place = RuviaPlace.fromMap({"label": "Parchim, Lindenstraße 3", "latitude": 53.42, "longitude": 11.84});
+
+      expect(place.town, isNull);
+      expect(place.withinTown, isNull);
+    });
+
     test("reads a trip place at an address, whose stop place fields are null", () {
       final place = RuviaPlace.fromMap({
         "label": "Parkstraße 7, Hagenow",
@@ -104,6 +124,15 @@ void main() {
   });
 
   group("copyWith", () {
+    test("changes the town and what the label says after it", () {
+      const place = RuviaPlace(label: "Parchim, Lindenstraße 3", latitude: 53.42, longitude: 11.84, town: "Parchim", withinTown: "Lindenstraße 3");
+
+      expect(
+        place.copyWith(town: "Lübz", withinTown: "Am Markt 1"),
+        const RuviaPlace(label: "Parchim, Lindenstraße 3", latitude: 53.42, longitude: 11.84, town: "Lübz", withinTown: "Am Markt 1"),
+      );
+    });
+
     test("changes only what it is given", () {
       const place = RuviaPlace(label: "Hagenow, Markt", latitude: 53.4321, longitude: 11.1877, stopPlaceId: "sp-1", stopPlaceKind: StopPlaceKind.stop);
 
