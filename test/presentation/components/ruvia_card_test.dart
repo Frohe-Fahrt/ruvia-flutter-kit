@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../helpers/screen_test_harness.dart";
 
@@ -51,6 +52,15 @@ void main() {
       );
 
       expect(tester.getRect(find.byKey(const Key("two"))).top - tester.getRect(find.byKey(const Key("one"))).bottom, RuviaSpacing.space2);
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(tester, const RuviaCard(children: [Text("ID 2612-0001"), Text("Parchim, Lindenstraße 3")]), theme: theme),
+      );
     });
   });
 }

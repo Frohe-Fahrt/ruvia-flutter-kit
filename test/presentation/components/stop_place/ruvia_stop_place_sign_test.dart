@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -55,6 +56,25 @@ void main() {
       expect(find.descendant(of: find.byType(RuviaStopPlaceSign), matching: find.byType(ExcludeSemantics)), findsOneWidget);
       expect(tester.getSemantics(find.byType(RuviaStopPlaceSign)).label, isEmpty);
       semantics.dispose();
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RuviaStopPlaceSign(kind: StopPlaceKind.stop),
+              RuviaStopPlaceSign(kind: StopPlaceKind.virtualStop),
+            ],
+          ),
+          theme: theme,
+        ),
+      );
     });
   });
 }

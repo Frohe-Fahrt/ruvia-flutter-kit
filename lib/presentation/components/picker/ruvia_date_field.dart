@@ -230,38 +230,42 @@ class _QuickDay extends StatelessWidget {
     final shortDay = MaterialLocalizations.of(context).formatShortMonthDay(day);
     final onPressed = this.onPressed;
 
-    return Semantics(
-      button: true,
-      selected: chosen,
-      enabled: onPressed != null,
-      label: "$name, $shortDay",
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: Opacity(
-        opacity: onPressed == null ? 0.5 : 1,
-        child: Material(
-          color: chosen ? colors.primary : colors.field,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(RuviaRadius.md),
-            side: chosen ? BorderSide.none : BorderSide(color: colors.lineStrong),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(RuviaRadius.md),
-            onTap: onPressed,
-            child: Padding(
-              padding: const EdgeInsets.all(RuviaSpacing.space2),
-              // In a button too narrow for "Übermorgen", on the narrowest phones, the text
-              // shrinks rather than lose its end.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(name, maxLines: 1, style: textTheme.bodySmall?.copyWith(color: chosen ? colors.onPrimary : colors.inkMuted)),
-                    Text(shortDay, maxLines: 1, style: textTheme.labelLarge?.copyWith(color: chosen ? colors.onPrimary : colors.ink)),
-                  ],
+    // One node that takes the tap and the keyboard's focus from the InkWell, with the
+    // label and state from here.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: chosen,
+        enabled: onPressed != null,
+        label: "$name, $shortDay",
+        child: Opacity(
+          opacity: onPressed == null ? 0.5 : 1,
+          child: Material(
+            color: chosen ? colors.primary : colors.field,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(RuviaRadius.md),
+              side: chosen ? BorderSide.none : BorderSide(color: colors.lineStrong),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(RuviaRadius.md),
+              onTap: onPressed,
+              child: Padding(
+                padding: const EdgeInsets.all(RuviaSpacing.space2),
+                // In a button too narrow for "Übermorgen", on the narrowest phones, the text
+                // shrinks rather than lose its end.
+                child: ExcludeSemantics(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(name, maxLines: 1, style: textTheme.bodySmall?.copyWith(color: chosen ? colors.onPrimary : colors.inkMuted)),
+                        Text(shortDay, maxLines: 1, style: textTheme.labelLarge?.copyWith(color: chosen ? colors.onPrimary : colors.ink)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -51,6 +52,15 @@ void main() {
 
       expect(find.bySemanticsLabel("Assistenzhund"), findsOneWidget);
       handle.dispose();
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(tester, const RuviaNeedChips(needs: [PassengerNeed.walkingAid, PassengerNeed.wheelchair], wheelchairs: 1), theme: theme),
+      );
     });
   });
 }

@@ -28,8 +28,8 @@ class Palette {
   // Lines.
   static const Color lineLight = Color(0xFFDDE2EC);
   static const Color lineDark = Color(0xFF2C3858);
-  static const Color lineStrongLight = Color(0xFF8590A7);
-  static const Color lineStrongDark = Color(0xFF6B7899);
+  static const Color lineStrongLight = Color(0xFF7C88A1);
+  static const Color lineStrongDark = Color(0xFF707C9C);
 
   // Text.
   static const Color inkLight = navy;

@@ -3,6 +3,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mocktail/mocktail.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -104,5 +105,23 @@ void main() {
     expect(find.bySemanticsLabel("Rechtliches"), findsOneWidget);
     expect(tester.getSemantics(find.text("Impressum")), isSemantics(isLink: true, label: "Impressum"));
     semantics.dispose();
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      when(() => legalTextRepo.legalTexts()).thenAnswer((_) async => [imprint, conditions]);
+
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          BlocProvider.value(
+            value: cubit,
+            child: SizedBox(width: 600, child: RuviaLegalLinks(onOpenText: textsOpened.add)),
+          ),
+          theme: theme,
+        ),
+      );
+    });
   });
 }

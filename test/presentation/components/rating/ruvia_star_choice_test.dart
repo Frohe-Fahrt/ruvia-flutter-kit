@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -79,6 +80,8 @@ void main() {
           hasEnabledState: true,
           isEnabled: true,
           hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
         ),
       );
       expect(
@@ -91,6 +94,8 @@ void main() {
           hasEnabledState: true,
           isEnabled: true,
           hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
         ),
       );
       expect(find.bySemanticsLabel("2 von 5 Sternen"), findsOneWidget);
@@ -106,6 +111,12 @@ void main() {
         matchesSemantics(label: "1 von 5 Sternen", hasCheckedState: true, isInMutuallyExclusiveGroup: true, hasEnabledState: true),
       );
       semantics.dispose();
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(tester, (theme) => pumpComponent(tester, RuviaStarChoice(value: 4, onChanged: (_) {}), theme: theme));
     });
   });
 }

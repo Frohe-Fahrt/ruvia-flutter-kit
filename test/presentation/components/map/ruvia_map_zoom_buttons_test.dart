@@ -1,6 +1,7 @@
 import "package:flutter_test/flutter_test.dart";
 import "package:pointer_interceptor/pointer_interceptor.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -38,5 +39,18 @@ void main() {
     await pump(tester);
 
     expect(tester.widget<PointerInterceptor>(find.byType(PointerInterceptor)).intercepting, isFalse);
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          RuviaMapZoomButtons(onZoomIn: () {}, onZoomOut: () {}),
+          theme: theme,
+        ),
+      );
+    });
   });
 }

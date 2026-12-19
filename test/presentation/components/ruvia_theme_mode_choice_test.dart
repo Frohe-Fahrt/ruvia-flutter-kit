@@ -139,4 +139,28 @@ void main() {
       expect((await ThemeModeStore.open()).read(), ThemeMode.dark);
     });
   });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(tester, (theme) async {
+        await tester.pumpWidget(
+          BlocProvider<ThemeModeCubit>.value(
+            value: cubit,
+            child: MaterialApp(
+              theme: theme,
+              locale: const Locale("de"),
+              supportedLocales: RuviaKitLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                RuviaKitLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              home: const Scaffold(body: SizedBox(width: 360, child: RuviaThemeModeChoice())),
+            ),
+          ),
+        );
+      });
+    });
+  });
 }

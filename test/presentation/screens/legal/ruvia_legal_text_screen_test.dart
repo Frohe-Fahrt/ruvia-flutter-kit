@@ -5,6 +5,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mocktail/mocktail.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -141,5 +142,25 @@ void main() {
     await pumpScreen(tester, LegalTextKind.conditionsOfCarriage);
 
     expect(find.byKey(const Key("legalTextBack")), findsNothing);
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      when(() => legalTextRepo.legalTexts()).thenAnswer((_) async => [imprint, conditions]);
+
+      for (final kind in [LegalTextKind.conditionsOfCarriage, LegalTextKind.imprint]) {
+        await expectAccessibleInEveryMode(
+          tester,
+          (theme) => pumpLocalizedScreen(
+            tester,
+            BlocProvider.value(
+              value: cubit,
+              child: RuviaLegalTextScreen(kind: kind),
+            ),
+            theme: theme,
+          ),
+        );
+      }
+    });
   });
 }

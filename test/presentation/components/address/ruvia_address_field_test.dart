@@ -5,6 +5,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:mocktail/mocktail.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/recording_map_platform.dart";
 import "../../../helpers/screen_test_harness.dart";
@@ -327,6 +328,29 @@ void main() {
 
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
       expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.map_outlined)).onPressed, isNull);
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpLocalizedScreen(
+          tester,
+          Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  field(place: station, helperText: "Wo der Bus dich abholt"),
+                  field(errorText: "Bitte einen Abholort wählen"),
+                  field(enabled: false),
+                ],
+              ),
+            ),
+          ),
+          theme: theme,
+        ),
+      );
     });
   });
 }

@@ -18,6 +18,7 @@ class RuviaLogo extends StatelessWidget {
 
     return Semantics(
       label: _brandName,
+      image: true,
       excludeSemantics: true,
       child: Text.rich(
         TextSpan(

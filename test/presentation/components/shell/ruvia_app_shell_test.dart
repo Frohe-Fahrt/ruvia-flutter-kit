@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter_localizations/flutter_localizations.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 const _items = [
   RuviaShellItem(name: "shifts", icon: Icons.event_available_outlined, label: "Schichten"),
@@ -198,5 +199,33 @@ void main() {
         semantics.dispose();
       });
     }
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      for (final size in [const Size(390, 844), const Size(1280, 800)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await expectAccessibleInEveryMode(
+          tester,
+          (theme) => tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              locale: const Locale("de"),
+              supportedLocales: RuviaKitLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                RuviaKitLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              home: _Parts(initialIndex: 1, selections: selections),
+            ),
+          ),
+        );
+      }
+    });
   });
 }

@@ -47,34 +47,38 @@ class _NeedRow extends StatelessWidget {
     final colors = RuviaColors.of(context);
     final name = need.getName(context);
 
-    return Semantics(
-      checked: checked,
-      enabled: onToggle != null,
-      label: name,
-      onTap: onToggle,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onToggle,
-        borderRadius: BorderRadius.circular(RuviaRadius.sm),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: RuviaSize.control),
-          child: Row(
-            spacing: RuviaSpacing.space3,
-            children: [
-              ExcludeFocus(
-                child: Checkbox(
-                  value: checked,
-                  onChanged: onToggle == null ? null : (_) => onToggle!(),
-                  activeColor: colors.primary,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                ),
+    // One node that takes the tap and the keyboard's focus from the InkWell, with the
+    // label and state from here.
+    return MergeSemantics(
+      child: Semantics(
+        checked: checked,
+        enabled: onToggle != null,
+        label: name,
+        child: InkWell(
+          onTap: onToggle,
+          borderRadius: BorderRadius.circular(RuviaRadius.sm),
+          child: ExcludeSemantics(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: RuviaSize.control),
+              child: Row(
+                spacing: RuviaSpacing.space3,
+                children: [
+                  ExcludeFocus(
+                    child: Checkbox(
+                      value: checked,
+                      onChanged: onToggle == null ? null : (_) => onToggle!(),
+                      activeColor: colors.primary,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                  Icon(need.icon, size: RuviaSize.iconSmall, color: colors.inkMuted),
+                  Expanded(
+                    child: Text(name, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.ink)),
+                  ),
+                ],
               ),
-              Icon(need.icon, size: RuviaSize.iconSmall, color: colors.inkMuted),
-              Expanded(
-                child: Text(name, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.ink)),
-              ),
-            ],
+            ),
           ),
         ),
       ),

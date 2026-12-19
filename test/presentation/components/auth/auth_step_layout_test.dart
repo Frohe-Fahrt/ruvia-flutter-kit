@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -97,5 +98,25 @@ void main() {
     await pumpLayout(tester);
 
     expect(tester.getSize(find.byKey(const Key("action"))).width, 480 - 2 * 16);
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpLocalizedScreen(
+          tester,
+          AuthStepLayout(
+            title: "Anmelden",
+            intro: "Gib deine E-Mail-Adresse ein.",
+            notice: "Deine Sitzung ist abgelaufen.",
+            alert: "Das hat nicht geklappt.",
+            field: const TextField(decoration: InputDecoration(labelText: "E-Mail")),
+            actions: [RuviaButton.primary(label: "Code senden", onPressed: () {})],
+          ),
+          theme: theme,
+        ),
+      );
+    });
   });
 }

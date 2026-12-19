@@ -586,4 +586,29 @@ void main() {
       expect(RuviaTimeField.format(const TimeOfDay(hour: 23, minute: 45)), "23:45");
     });
   });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpLocalizedScreen(
+          tester,
+          Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RuviaTimeField(label: "Abfahrt", controller: controller, clearable: true, helperText: "Frühestens"),
+                  RuviaTimeField(label: "Ankunft", controller: TextEditingController(), typed: true, errorText: "Bitte eine Zeit eingeben"),
+                  RuviaTimeField(label: "Beginn", controller: TextEditingController(), dense: true, enabled: false),
+                ],
+              ),
+            ),
+          ),
+          theme: theme,
+        ),
+      );
+    });
+  });
 }

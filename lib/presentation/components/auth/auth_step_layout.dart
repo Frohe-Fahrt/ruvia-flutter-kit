@@ -44,7 +44,9 @@ class AuthStepLayout extends StatelessWidget {
     final compact = MediaQuery.sizeOf(context).width < RuviaSize.compactWindowMaxWidth;
 
     return Scaffold(
+      // A tap beside the field closes the keyboard; a screen reader has no use for it.
       body: KeyboardDismisser(
+        excludeFromSemantics: true,
         child: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,

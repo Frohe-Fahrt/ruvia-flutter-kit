@@ -1,6 +1,8 @@
 import "package:flutter/material.dart";
+import "package:flutter/semantics.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../helpers/screen_test_harness.dart";
 
@@ -91,7 +93,7 @@ void main() {
         ),
       );
 
-      expect(find.byTooltip("Hinweis ausblenden"), findsOneWidget);
+      expect(find.byTooltip("Hinweis „Neu“ ausblenden"), findsOneWidget);
       await tester.tap(find.byKey(const Key("ruviaAnnouncementDismiss")));
       expect(dismissed, 1);
     });
@@ -110,10 +112,11 @@ void main() {
         ),
       );
 
-      final button = find.bySemanticsLabel("Hinweis „Neue Haltestelle“ ausblenden");
-      expect(button, findsOneWidget);
-      expect(tester.getSemantics(find.byKey(const Key("ruviaAnnouncementDismiss"))).label, "Hinweis „Neue Haltestelle“ ausblenden");
-      tester.semantics.tap(find.semantics.byLabel("Hinweis „Neue Haltestelle“ ausblenden"));
+      final button = find.semantics.byPredicate(
+        (node) => node.tooltip == "Hinweis „Neue Haltestelle“ ausblenden" && node.getSemanticsData().hasAction(SemanticsAction.tap),
+      );
+      expect(button, findsOne);
+      tester.semantics.tap(button);
       expect(dismissed, 1);
       semantics.dispose();
     });
@@ -139,6 +142,42 @@ void main() {
       );
 
       expect(find.byKey(const Key("ruviaAnnouncementDismiss")), findsNothing);
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          SingleChildScrollView(
+            child: SizedBox(
+              width: 360,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RuviaAnnouncementBanner(
+                    kind: AnnouncementKind.disruption,
+                    title: "Glatteis im Amt Plau",
+                    body: "Fahrten können später kommen.",
+                    serviceNames: const ["Rufbus VLP"],
+                    endsAt: DateTime(2026, 12, 20, 18),
+                    onDismiss: () {},
+                  ),
+                  RuviaAnnouncementBanner(
+                    kind: AnnouncementKind.information,
+                    title: "Rufbus an den Feiertagen",
+                    body: "Am 24. Dezember fährt der Rufbus bis 14 Uhr.",
+                    endsAt: DateTime(2026, 12, 27),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          theme: theme,
+        ),
+      );
     });
   });
 }

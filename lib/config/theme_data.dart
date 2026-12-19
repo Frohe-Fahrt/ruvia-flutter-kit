@@ -61,6 +61,8 @@ ThemeData _themeData(RuviaColors colors, Brightness brightness, {required Color 
       titleTextStyle: textTheme.titleLarge,
     ),
     inputDecorationTheme: _inputDecorationTheme(colors, textTheme),
+    // From the theme as it is when a sheet builds, so an open sheet follows light and dark.
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: colors.surface, modalBackgroundColor: colors.surface),
     splashFactory: web ? NoSplash.splashFactory : null,
     pageTransitionsTheme: web ? _instantPageTransitions : null,
     extensions: [colors, RuviaTextStyles.withColor(colors.ink)],

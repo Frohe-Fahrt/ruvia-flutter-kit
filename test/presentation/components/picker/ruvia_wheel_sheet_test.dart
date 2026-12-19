@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -23,6 +24,24 @@ void main() {
   }
 
   CupertinoDatePicker wheel(WidgetTester tester) => tester.widget<CupertinoDatePicker>(find.byKey(const Key("ruviaWheel")));
+
+  group("the sheet", () {
+    testWidgets("turns dark with the app while it is open", (tester) async {
+      Color sheetColor() => tester.widget<Material>(find.descendant(of: find.byType(BottomSheet), matching: find.byType(Material)).first).color!;
+      await pumpOpener(tester, (context) => RuviaWheelSheet.showTime(context, title: "Beginn", initial: const TimeOfDay(hour: 8, minute: 0)));
+      expect(sheetColor(), RuviaColors.light.surface);
+
+      await pumpComponent(
+        tester,
+        TextButton(onPressed: () {}, child: const Text("Öffnen")),
+        theme: darkThemeData,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key("ruviaWheel")), findsOneWidget);
+      expect(sheetColor(), RuviaColors.dark.surface);
+    });
+  });
 
   group("showTime", () {
     testWidgets("returns the time the wheels were turned to once it is taken", (tester) async {
@@ -151,6 +170,23 @@ void main() {
       );
 
       expect(wheel(tester).initialDateTime, DateTime(2027, 12, 31));
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await pumpOpener(tester, (context) => RuviaWheelSheet.showTime(context, title: "Beginn", initial: const TimeOfDay(hour: 8, minute: 0)));
+
+      // The sheet stays open while the app under it changes its theme.
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          TextButton(onPressed: () {}, child: const Text("Öffnen")),
+          theme: theme,
+        ),
+      );
+      expect(find.byKey(const Key("ruviaWheel")), findsOneWidget);
     });
   });
 }

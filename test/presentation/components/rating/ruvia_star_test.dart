@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -20,7 +21,7 @@ void main() {
       await pumpComponent(tester, const RuviaStar(kind: RuviaStarKind.empty));
 
       expect(painterOf(tester).fill, isNull);
-      expect(painterOf(tester).outline, const Color(0xFF8590A7));
+      expect(painterOf(tester).outline, const Color(0xFF7C88A1));
     });
 
     testWidgets("outlines a star that stands for stars in the star colour", (tester) async {
@@ -68,7 +69,7 @@ void main() {
 
       expect(
         find.descendant(of: find.byType(RuviaStar), matching: find.byType(CustomPaint)),
-        paints..path(color: const Color(0xFF8590A7), style: PaintingStyle.stroke, strokeWidth: 7),
+        paints..path(color: const Color(0xFF7C88A1), style: PaintingStyle.stroke, strokeWidth: 7),
       );
       expect(find.descendant(of: find.byType(RuviaStar), matching: find.byType(CustomPaint)), isNot(paints..path(style: PaintingStyle.fill)));
     });
@@ -105,7 +106,27 @@ void main() {
 
       expect(painter.shouldRepaint(const StarPainter(fill: Color(0xFFB87E00), outline: Color(0xFFB87E00))), isFalse);
       expect(painter.shouldRepaint(const StarPainter(fill: null, outline: Color(0xFFB87E00))), isTrue);
-      expect(painter.shouldRepaint(const StarPainter(fill: Color(0xFFB87E00), outline: Color(0xFF8590A7))), isTrue);
+      expect(painter.shouldRepaint(const StarPainter(fill: Color(0xFFB87E00), outline: Color(0xFF7C88A1))), isTrue);
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RuviaStar(kind: RuviaStarKind.filled),
+              RuviaStar(kind: RuviaStarKind.outlined),
+              RuviaStar(kind: RuviaStarKind.empty),
+            ],
+          ),
+          theme: theme,
+        ),
+      );
     });
   });
 }

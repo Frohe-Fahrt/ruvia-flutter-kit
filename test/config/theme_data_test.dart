@@ -38,6 +38,11 @@ void main() {
         expect((inputs.errorBorder! as OutlineInputBorder).borderSide, BorderSide(color: colors.error));
         expect(inputs.errorStyle!.color, colors.errorText);
       });
+
+      test("$mode puts sheets on the surface, through the theme", () {
+        expect(theme.bottomSheetTheme.backgroundColor, colors.surface);
+        expect(theme.bottomSheetTheme.modalBackgroundColor, colors.surface);
+      });
     }
 
     test("Poppins is the default family", () {

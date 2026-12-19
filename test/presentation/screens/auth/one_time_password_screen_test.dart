@@ -6,6 +6,7 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mocktail/mocktail.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -275,6 +276,12 @@ void main() {
     final error = tester.getRect(find.text("Bitte alle sechs Ziffern eingeben."));
     expect(error.bottom, lessThanOrEqualTo(874 - 336));
     expect(error.overlaps(tester.getRect(find.byKey(const Key("oneTimePasswordSubmitButton")))), isFalse);
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(tester, (theme) => pumpScreen(tester, theme: theme));
+    });
   });
 }
 

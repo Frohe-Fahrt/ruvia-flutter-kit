@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../helpers/screen_test_harness.dart";
 
@@ -139,6 +140,30 @@ void main() {
       final border = (tester.widget<DecoratedBox>(ring).decoration as BoxDecoration).border! as Border;
       expect(border.top, BorderSide(color: colors.primary, width: 2));
       expect(tester.getSize(ring), tester.getSize(find.byType(TextButton)) + const Offset(8, 8));
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RuviaButton.primary(label: "Buchen", onPressed: () {}),
+              RuviaButton.secondary(label: "Anrufen", onPressed: () {}),
+              RuviaButton.ghost(label: "Später", onPressed: () {}),
+              RuviaButton.danger(label: "Stornieren", onPressed: () {}),
+              RuviaButton.emergency(label: "Notruf", onPressed: () {}),
+              RuviaButton.primary(label: "Buchen", onPressed: () {}, loading: true),
+              const RuviaButton.secondary(label: "Anrufen", onPressed: null),
+            ],
+          ),
+          theme: theme,
+        ),
+      );
     });
   });
 }

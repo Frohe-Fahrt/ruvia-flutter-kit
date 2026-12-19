@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
 
@@ -117,6 +118,27 @@ void main() {
       );
       expect(tester.getSemantics(find.byType(RuviaStopPlaceChoice)).label, "Einstieg an der Haltestelle");
       semantics.dispose();
+    });
+  });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      final market = _nearby("sp-1", "Hagenow, Markt");
+      final corner = _nearby("sp-2", "Lange Straße/Ecke Kirchstraße", kind: StopPlaceKind.virtualStop, walkMetres: 350, walkSeconds: 252);
+
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          SingleChildScrollView(
+            child: SizedBox(
+              width: 360,
+              child: RuviaStopPlaceChoice(title: "Einstieg an der Haltestelle", stopPlaces: [market, corner], selectedId: "sp-1", onChanged: (_) {}),
+            ),
+          ),
+          theme: theme,
+        ),
+      );
     });
   });
 }

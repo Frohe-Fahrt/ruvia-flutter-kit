@@ -1064,4 +1064,12 @@ void main() {
       expect(platform.images["ruvia-route-arrow"]!.bytes, routeArrowPng(fill: const Color(0xFFEEF1F6), outline: const Color(0xFF1A2440), pixelRatio: 3));
     });
   });
+
+  group("accessibility", () {
+    testWidgets("passes the accessibility checks in light and dark, and with text at 200 %", (tester) async {
+      addTearDown(useMapPlaceholder());
+
+      await expectAccessibleInEveryMode(tester, (theme) => pumpComponent(tester, sized(const RuviaAreaMap()), theme: theme));
+    });
+  });
 }
