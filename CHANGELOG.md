@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.42.0
+
+A keyboard user sees where the focus is on every control and reaches a page's content before its pinned action (RUVIA Standard 18, WCAG 2.4.3 and 2.4.7).
+
+- `RuviaFocusRing`: the kit's keyboard focus, 2 px of primary 2 px off the control, while the keyboard moves the focus; `RuviaFocusRing.ofAncestor` follows the focus of the nearest `Focus` above it. `RuviaButton` draws its ring with it, as before.
+- `themeData` rings every `IconButton` the keyboard focuses on its own edge, through `RuviaFocusRing.side(colors)`; an icon button whose style sets its own `side` passes it as `otherwise` to keep the ring. Until now an icon button showed only a faint grey circle.
+- The shell's navigation rings the part the keyboard focuses: around the indicator at the bottom, so the part shown shows its focus too, and around the link on top.
+- On a phone `RuviaPage` passes the keyboard's focus through all of its content, also what is scrolled below the pinned action, before the action; until now it went to the action halfway through.
+- Nothing is removed.
+
 ## 0.41.1
 
 - `focusableTapTargetGuideline` passes a bottom sheet's drag handle, which Material names like the modal barrier and Escape replaces, as it passes the barrier; the driver app's sheets keep their handle.

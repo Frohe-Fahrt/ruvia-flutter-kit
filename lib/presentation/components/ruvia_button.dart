@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 import "package:ruvia_kit/presentation/components/spinner.dart";
 
 enum RuviaButtonType { primary, secondary, ghost, danger, emergency }
@@ -10,7 +11,7 @@ enum RuviaButtonType { primary, secondary, ghost, danger, emergency }
 ///
 /// 48 high in the apps, 40 when [small] (the portal, used with a mouse). A keyboard
 /// focus draws a 2 px ring in primary, 2 px off the button.
-class RuviaButton extends StatefulWidget {
+class RuviaButton extends StatelessWidget {
   final RuviaButtonType type;
   final String label;
   final VoidCallback? onPressed;
@@ -39,47 +40,19 @@ class RuviaButton extends StatefulWidget {
   const RuviaButton.emergency({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false})
     : type = RuviaButtonType.emergency;
 
-  @override
-  State<RuviaButton> createState() => _RuviaButtonState();
-}
-
-class _RuviaButtonState extends State<RuviaButton> {
-  bool _focused = false;
-
-  @override
-  void initState() {
-    super.initState();
-    FocusManager.instance.addHighlightModeListener(_onHighlightModeChanged);
-  }
-
-  @override
-  void dispose() {
-    FocusManager.instance.removeHighlightModeListener(_onHighlightModeChanged);
-    super.dispose();
-  }
-
-  // The ring shows only while the keyboard moves the focus; a tap hides it again.
-  void _onHighlightModeChanged(FocusHighlightMode mode) {
-    if (_focused) setState(() {});
-  }
-
-  void _onFocusChanged(bool focused) => setState(() => _focused = focused);
-
   static void _ignoreWhileLoading() {}
 
   @override
   Widget build(BuildContext context) {
     final colors = RuviaColors.of(context);
     final (background, foreground, border) = _colors(colors);
-    final showsFocusRing = _focused && FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
 
     final button = TextButton(
-      onFocusChange: _onFocusChanged,
-      onPressed: widget.onPressed == null ? null : (widget.loading ? _ignoreWhileLoading : widget.onPressed),
+      onPressed: onPressed == null ? null : (loading ? _ignoreWhileLoading : onPressed),
       style: ButtonStyle(
-        minimumSize: WidgetStatePropertyAll(Size(0, widget.small ? RuviaSize.controlSmall : RuviaSize.control)),
-        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: widget.small ? RuviaSpacing.space4 : RuviaSpacing.space5)),
-        tapTargetSize: widget.small ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded,
+        minimumSize: WidgetStatePropertyAll(Size(0, small ? RuviaSize.controlSmall : RuviaSize.control)),
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: small ? RuviaSpacing.space4 : RuviaSpacing.space5)),
+        tapTargetSize: small ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded,
         shape: const WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(RuviaRadius.md)))),
         textStyle: WidgetStatePropertyAll(Theme.of(context).textTheme.labelLarge),
         backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? colors.track : background),
@@ -92,42 +65,19 @@ class _RuviaButtonState extends State<RuviaButton> {
           (states) => border == null || states.contains(WidgetState.disabled) ? BorderSide.none : BorderSide(color: border),
         ),
       ),
-      child: widget.loading
+      child: loading
           ? Semantics(
-              label: widget.label,
+              label: label,
               child: Spinner.button(color: foreground),
             )
           : _label(),
     );
 
-    // passthrough: inside a `SizedBox(width: double.infinity)` the button spans the
-    // width, as a loose Stack would shrink it to its label.
-    return Stack(
-      clipBehavior: Clip.none,
-      fit: StackFit.passthrough,
-      children: [
-        button,
-        if (showsFocusRing)
-          Positioned(
-            left: -4,
-            top: -4,
-            right: -4,
-            bottom: -4,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: colors.primary, width: 2),
-                  borderRadius: BorderRadius.circular(RuviaRadius.md + 4),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
+    return RuviaFocusRing(borderRadius: const BorderRadius.all(Radius.circular(RuviaRadius.md)), child: button);
   }
 
   (Color, Color, Color?) _colors(RuviaColors colors) {
-    return switch (widget.type) {
+    return switch (type) {
       RuviaButtonType.primary => (colors.primary, colors.onPrimary, null),
       RuviaButtonType.secondary => (colors.surface, colors.ink, colors.lineStrong),
       RuviaButtonType.ghost => (Colors.transparent, colors.ink, null),
@@ -138,15 +88,15 @@ class _RuviaButtonState extends State<RuviaButton> {
   }
 
   Widget _label() {
-    final icon = widget.icon;
-    if (icon == null) return Text(widget.label);
+    final shownIcon = icon;
+    if (shownIcon == null) return Text(label);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: RuviaSize.iconSmall),
+        Icon(shownIcon, size: RuviaSize.iconSmall),
         const SizedBox(width: RuviaSpacing.space2),
-        Flexible(child: Text(widget.label)),
+        Flexible(child: Text(label)),
       ],
     );
   }

@@ -1,5 +1,6 @@
 import "package:flutter/cupertino.dart";
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 
@@ -42,6 +43,25 @@ void main() {
       test("$mode puts sheets on the surface, through the theme", () {
         expect(theme.bottomSheetTheme.backgroundColor, colors.surface);
         expect(theme.bottomSheetTheme.modalBackgroundColor, colors.surface);
+      });
+
+      testWidgets("$mode rings an icon button the keyboard focuses in primary", (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: IconButton(onPressed: () {}, tooltip: "Mehr", icon: const Icon(Icons.add)),
+            ),
+          ),
+        );
+        BorderSide sideOf() =>
+            (tester.widget<Material>(find.descendant(of: find.byType(IconButton), matching: find.byType(Material))).shape! as OutlinedBorder).side;
+        expect(sideOf(), BorderSide.none);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+
+        expect(sideOf(), BorderSide(color: colors.primary, width: 2));
       });
     }
 

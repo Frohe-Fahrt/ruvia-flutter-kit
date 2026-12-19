@@ -5,6 +5,7 @@ import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/config/ruvia_fonts.dart";
 import "package:ruvia_kit/config/ruvia_text_styles.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 
 /// The RUVIA theme, built from the design tokens. Light is the default.
 final ThemeData themeData = ruviaThemeData();
@@ -63,6 +64,7 @@ ThemeData _themeData(RuviaColors colors, Brightness brightness, {required Color 
     inputDecorationTheme: _inputDecorationTheme(colors, textTheme),
     // From the theme as it is when a sheet builds, so an open sheet follows light and dark.
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: colors.surface, modalBackgroundColor: colors.surface),
+    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: RuviaFocusRing.side(colors))),
     splashFactory: web ? NoSplash.splashFactory : null,
     pageTransitionsTheme: web ? _instantPageTransitions : null,
     extensions: [colors, RuviaTextStyles.withColor(colors.ink)],

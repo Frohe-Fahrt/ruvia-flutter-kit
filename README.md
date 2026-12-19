@@ -254,6 +254,8 @@ testWidgets("passes the accessibility checks in light and dark, and with text at
 - `expectAccessible(tester)` checks the screen as it stands, `useLargeText(tester)` sets text to 200 % until the test ends.
 - A tap row of its own: `MergeSemantics(Semantics(label: ..., checked: ..., child: InkWell(onTap: ..., child: ExcludeSemantics(child: ...))))`: one node with its name, its state and the `InkWell`'s focus.
 - `test/config/ruvia_colors_test.dart` keeps the colour roles at 4.5:1 for text and 3:1 for the edges of controls on every ground they are drawn on.
+- The keyboard's focus shows as `RuviaFocusRing` (2.4.7), 2 px of primary 2 px off the control: `RuviaButton`, the shell's navigation and, through the theme, every `IconButton` draw it. Wrap a control of your own in `RuviaFocusRing`; an icon button whose style sets its own `side` passes it on, `side: RuviaFocusRing.side(colors, otherwise: BorderSide(color: colors.lineStrong))`. The checks above cannot see a focus: a test presses Tab and finds `Key("ruviaFocusRing")`.
+- On a phone `RuviaPage` keeps the keyboard's focus in its content, also what is scrolled below, before its pinned action (2.4.3).
 
 ## How the session works
 

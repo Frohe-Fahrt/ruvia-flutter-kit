@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/testing.dart";
@@ -74,6 +75,28 @@ void main() {
       expect(tester.getRect(find.text("trailing")).bottom, lessThan(tester.getRect(find.byType(ElevatedButton)).top));
       expect(find.ancestor(of: find.text("trailing"), matching: find.byType(SingleChildScrollView)), findsOneWidget);
       expect(find.ancestor(of: find.byType(ElevatedButton), matching: find.byType(SingleChildScrollView)), findsNothing);
+    });
+
+    testWidgets("takes the keyboard's focus through all of the content, also what lies below the action, before the action", (tester) async {
+      final focused = <String>[];
+      Widget button(String name) => TextButton(onPressed: () {}, onFocusChange: (hasFocus) => hasFocus ? focused.add(name) : null, child: Text(name));
+      await pumpPage(
+        tester,
+        RuviaPage(
+          title: "Tour",
+          action: ElevatedButton(onPressed: () {}, onFocusChange: (hasFocus) => hasFocus ? focused.add("action") : null, child: const Text("action")),
+          children: [
+            for (final index in [1, 2, 3, 4]) SizedBox(height: 300, child: button("section $index")),
+          ],
+        ),
+      );
+
+      for (var press = 0; press < 5; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+
+      expect(focused, ["section 1", "section 2", "section 3", "section 4", "action"]);
     });
 
     testWidgets("is a phone up to 599 px", (tester) async {
