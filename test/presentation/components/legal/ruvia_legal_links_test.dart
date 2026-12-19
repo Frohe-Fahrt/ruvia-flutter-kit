@@ -123,5 +123,28 @@ void main() {
         ),
       );
     });
+
+    testWidgets("in a narrow column, a long name with its mark of leaving the app passes the checks with text at 200 %", (tester) async {
+      final conditionsAsLink = LegalText(
+        id: "t-3",
+        kind: LegalTextKind.conditionsOfCarriage,
+        version: 3,
+        url: "https://www.vlp-mobil.de/befoerderungsbedingungen",
+        publishedAt: DateTime(2026, 12, 13),
+      );
+      when(() => legalTextRepo.legalTexts()).thenAnswer((_) async => [conditionsAsLink]);
+
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          BlocProvider.value(
+            value: cubit,
+            child: SizedBox(width: 240, child: RuviaLegalLinks(onOpenText: textsOpened.add)),
+          ),
+          theme: theme,
+        ),
+      );
+    });
   });
 }

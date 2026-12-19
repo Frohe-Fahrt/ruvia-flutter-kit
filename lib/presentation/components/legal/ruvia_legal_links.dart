@@ -99,7 +99,8 @@ class _LegalLink extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: RuviaSpacing.space1,
                 children: [
-                  Text(legalText.kind.getName(context), style: style),
+                  // A long name wraps inside its link in a narrow column, as with large text.
+                  Flexible(child: Text(legalText.kind.getName(context), style: style)),
                   if (legalText.url != null) Icon(Icons.open_in_new, size: 14, color: colors.inkMuted),
                 ],
               ),
