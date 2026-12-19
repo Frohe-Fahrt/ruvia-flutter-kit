@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.38.0
+
+A stop place says whether passengers change to a bus or a train there, so the portal marks connection hubs and the passenger app lists them (RUVIA Standard 16).
+
+- `StopPlace.connectionBufferMinutes`: the minutes to change there, 1 to 60, or null for a stop place that is no connection hub; `StopPlace.isConnectionHub` says whether it is one.
+- `StopPlaceRepo.stopPlaceFragment` asks for `connectionBufferMinutes`, so it needs an API with connection hubs (ruvia-api#168).
+- Nothing is removed.
+
 ## 0.37.0
 
 A place names its town apart, so a list of rides can print the towns in bold or alone (RUVIA Leitstand 1).

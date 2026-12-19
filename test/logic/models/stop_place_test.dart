@@ -19,6 +19,21 @@ void main() {
       );
     });
 
+    test("reads a connection hub with its minutes to change", () {
+      final stopPlace = StopPlace.fromMap({
+        "id": "sp-3",
+        "name": "Ludwigslust, Bahnhof",
+        "kind": "STOP",
+        "nationalId": "de:13076:3120",
+        "latitude": 53.329,
+        "longitude": 11.497,
+        "connectionBufferMinutes": 5,
+      });
+
+      expect(stopPlace.connectionBufferMinutes, 5);
+      expect(stopPlace.isConnectionHub, isTrue);
+    });
+
     test("reads a virtual stop without a DHID, at whole degrees", () {
       final stopPlace = StopPlace.fromMap({
         "id": "sp-2",
@@ -33,6 +48,8 @@ void main() {
       expect(stopPlace.nationalId, isNull);
       expect(stopPlace.latitude, 53.0);
       expect(stopPlace.longitude, 11.0);
+      expect(stopPlace.connectionBufferMinutes, isNull);
+      expect(stopPlace.isConnectionHub, isFalse);
     });
   });
 }
