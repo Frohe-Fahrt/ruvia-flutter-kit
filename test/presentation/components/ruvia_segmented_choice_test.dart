@@ -210,9 +210,9 @@ void main() {
       expect(segments.getMinIntrinsicWidth(double.infinity), second.getMinIntrinsicWidth(double.infinity));
       expect(segments.getMinIntrinsicHeight(widest), first.getMinIntrinsicHeight(widest) + RuviaSpacing.space1 + second.getMinIntrinsicHeight(widest));
       expect(segments.getMaxIntrinsicHeight(1000), second.getMaxIntrinsicHeight(1000));
+      expect((first.size, second.size), laidOut);
       expect(segments.getDryLayout(BoxConstraints.tightFor(width: widest)), Size(widest, segments.getMinIntrinsicHeight(widest)));
       expect(segments.getDryLayout(BoxConstraints(maxWidth: segments.size.width)), segments.size);
-      expect((first.size, second.size), laidOut);
     });
 
     testWidgets("takes its options side by side where its width is free", (tester) async {
