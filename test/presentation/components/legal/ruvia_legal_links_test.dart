@@ -62,6 +62,14 @@ void main() {
 
     expect(find.descendant(of: find.byKey(const Key("legalLink-imprint")), matching: find.byIcon(Icons.open_in_new)), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key("legalLink-conditionsOfCarriage")), matching: find.byIcon(Icons.open_in_new)), findsNothing);
+
+    // Beside the name while both fit, the two centred in the link.
+    final link = tester.getRect(find.byKey(const Key("legalLink-imprint")));
+    final name = tester.getRect(find.text("Impressum"));
+    final mark = tester.getRect(find.byIcon(Icons.open_in_new));
+    expect(name.center.dy, moreOrLessEquals(link.center.dy, epsilon: 0.5));
+    expect(mark.center.dy, moreOrLessEquals(name.center.dy, epsilon: 0.5));
+    expect(mark.left, greaterThan(name.right));
   });
 
   testWidgets("opens a text published as a link at its page", (tester) async {
@@ -118,6 +126,29 @@ void main() {
           BlocProvider.value(
             value: cubit,
             child: SizedBox(width: 600, child: RuviaLegalLinks(onOpenText: textsOpened.add)),
+          ),
+          theme: theme,
+        ),
+      );
+    });
+
+    testWidgets("in a narrow column, a long name with its mark of leaving the app passes the checks with text at 200 %", (tester) async {
+      final conditionsAsLink = LegalText(
+        id: "t-3",
+        kind: LegalTextKind.conditionsOfCarriage,
+        version: 3,
+        url: "https://www.vlp-mobil.de/befoerderungsbedingungen",
+        publishedAt: DateTime(2026, 12, 13),
+      );
+      when(() => legalTextRepo.legalTexts()).thenAnswer((_) async => [conditionsAsLink]);
+
+      await expectAccessibleInEveryMode(
+        tester,
+        (theme) => pumpComponent(
+          tester,
+          BlocProvider.value(
+            value: cubit,
+            child: SizedBox(width: 240, child: RuviaLegalLinks(onOpenText: textsOpened.add)),
           ),
           theme: theme,
         ),

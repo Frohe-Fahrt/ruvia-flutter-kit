@@ -62,6 +62,7 @@ export "presentation/components/picker/ruvia_time_field.dart";
 export "presentation/components/picker/ruvia_wheel_sheet.dart";
 export "presentation/components/ruvia_button.dart";
 export "presentation/components/ruvia_announcement_banner.dart";
+export "presentation/components/ruvia_beside_or_below.dart";
 export "presentation/components/ruvia_button_row.dart";
 export "presentation/components/ruvia_card.dart";
 export "presentation/components/ruvia_field.dart";

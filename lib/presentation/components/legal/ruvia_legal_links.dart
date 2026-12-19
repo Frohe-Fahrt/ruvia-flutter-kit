@@ -95,9 +95,12 @@ class _LegalLink extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: RuviaSize.controlSmall),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: RuviaSpacing.space1),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              // The mark of leaving the app moves below a name it no longer fits beside, as in
+              // a narrow column or with large text, and a name longer than the width wraps.
+              child: Wrap(
                 spacing: RuviaSpacing.space1,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runAlignment: WrapAlignment.center,
                 children: [
                   Text(legalText.kind.getName(context), style: style),
                   if (legalText.url != null) Icon(Icons.open_in_new, size: 14, color: colors.inkMuted),

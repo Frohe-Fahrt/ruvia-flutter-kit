@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.45.0
+
+A line keeps its button beside it while every word fits, and moves it below with large text instead of running over the edge (RUVIA Standard 18, WCAG 1.4.4).
+
+- `RuviaBesideOrBelow(leading:, trailing:)`: the two side by side while the widest word of `leading` and the whole of `trailing` fit the width, `trailing` as wide as it needs and `leading` across the rest, wrapping there; otherwise `trailing` goes below `leading`, at the start, the end or the centre of the width, or across it, as `belowAlignment` says. It measures the two by their intrinsic widths, so an app needs no measuring of its own text; a `Row` runs over the edge with large text, and a `Wrap` moves the button below every line that wraps.
+- A legal link of `RuviaLegalLinks` moves its mark of leaving the app below a name it no longer fits beside, as „Beförderungsbedingungen“ with text at 200 % on a phone, and keeps the name whole; until now the link ran over the edge. A name longer than the width wraps.
+- Nothing is removed.
+
 ## 0.44.0
 
 The accessibility checks measure the contrast of every text shown, so a screen whose text reads too faint inside a card, a row or a notice fails (RUVIA Standard 18, WCAG 1.4.3).
