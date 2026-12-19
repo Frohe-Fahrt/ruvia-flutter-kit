@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.36.0
+
+A map can join a trip's pick-up and drop-off by its route, so it shows at a glance where a ride goes from and to (RUVIA Standard 23).
+
+- `RuviaAreaMap.routes`: lines from a trip's start to its end, drawn above the areas and below their names, stops and markers, and framed with the rest. A road route is a solid line in the route colour (`RuviaColors.route`) on a band of the surface; a straight line is dotted. Arrowheads every 80 px along each point its way, in the route colour outlined in the surface's, so they show on the line and beside it in light and dark.
+- `RuviaMapRoute` (`path`, `type`) and `RuviaMapRouteType` (`road`, `straight`). `RuviaMapRoute.ofTrip(pickUp:, dropOff:, lineString:)` reads the API's GeoJSON LineString, skipping positions that are no pair of numbers, and is the straight line from pick-up to drop-off when there is no line string or fewer than two positions in it.
+- The arrowhead is a picture the map gets on each style it loads, `ruvia-route-arrow`, drawn in pure Dart with the `image` package, now a dependency of the kit. Its name is prefixed because OpenFreeMap's styles bring an image named `arrow` of their own.
+- Nothing is removed.
+
 ## 0.35.0
 
 The control centre's admins get their role's name, so the portal names an admin as „Administration der Leitstelle“ and no longer as „Andere Rolle“ (RUVIA Standard 15).

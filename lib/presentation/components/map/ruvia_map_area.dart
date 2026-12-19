@@ -80,3 +80,45 @@ class RuviaMapMarker extends Equatable {
   @override
   List<Object?> get props => [latitude, longitude, type, label];
 }
+
+/// How a [RuviaMapRoute] runs.
+enum RuviaMapRouteType {
+  /// Along the roads: a solid line in the route colour on a band of the surface, with
+  /// arrows in the surface colour.
+  road,
+
+  /// The straight line, for a trip with no road to show: dotted in the route colour, with
+  /// arrows in it.
+  straight,
+}
+
+/// The way of a trip from its pick-up to its drop-off, to draw on a `RuviaAreaMap` with
+/// arrows that point the way it goes.
+class RuviaMapRoute extends Equatable {
+  /// The positions in the order the trip passes them.
+  final List<RuviaMapPoint> path;
+  final RuviaMapRouteType type;
+
+  const RuviaMapRoute({required this.path, this.type = RuviaMapRouteType.road});
+
+  /// The way of a trip from [pickUp] to [dropOff]: along [lineString], a GeoJSON
+  /// LineString with positions as `[longitude, latitude]`, such as the roads an offer or
+  /// a booking has as its `route`, and the straight line between the two without one,
+  /// or with fewer than two positions in it. A position that is not two numbers is
+  /// skipped.
+  static RuviaMapRoute ofTrip({required RuviaMapPoint pickUp, required RuviaMapPoint dropOff, Map<String, dynamic>? lineString}) {
+    final coordinates = lineString?["type"] == "LineString" ? lineString!["coordinates"] : null;
+    final path = [
+      if (coordinates is List)
+        for (final position in coordinates)
+          if (position is List && position.length >= 2 && position[0] is num && position[1] is num)
+            RuviaMapPoint(latitude: (position[1] as num).toDouble(), longitude: (position[0] as num).toDouble()),
+    ];
+    if (path.length < 2) return RuviaMapRoute(path: [pickUp, dropOff], type: RuviaMapRouteType.straight);
+
+    return RuviaMapRoute(path: path);
+  }
+
+  @override
+  List<Object?> get props => [path, type];
+}

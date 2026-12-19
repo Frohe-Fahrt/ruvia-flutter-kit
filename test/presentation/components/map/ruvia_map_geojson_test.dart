@@ -610,6 +610,54 @@ void main() {
     });
   });
 
+  group("routesFeatureCollection", () {
+    test("puts each route into a line string of its path with its type, and leaves out a route of fewer than two positions", () {
+      final collection = routesFeatureCollection([
+        const RuviaMapRoute(
+          path: [
+            RuviaMapPoint(latitude: 53.4284, longitude: 11.8478),
+            RuviaMapPoint(latitude: 53.4301, longitude: 11.8512),
+            RuviaMapPoint(latitude: 53.45, longitude: 11.88),
+          ],
+        ),
+        const RuviaMapRoute(path: [RuviaMapPoint(latitude: 53.3, longitude: 11.5)]),
+        const RuviaMapRoute(
+          path: [RuviaMapPoint(latitude: 53.3292, longitude: 11.4973), RuviaMapPoint(latitude: 53.2797, longitude: 11.5647)],
+          type: RuviaMapRouteType.straight,
+        ),
+      ]);
+
+      expect(collection, {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {"type": "road"},
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [11.8478, 53.4284],
+                [11.8512, 53.4301],
+                [11.88, 53.45],
+              ],
+            },
+          },
+          {
+            "type": "Feature",
+            "properties": {"type": "straight"},
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [11.4973, 53.3292],
+                [11.5647, 53.2797],
+              ],
+            },
+          },
+        ],
+      });
+    });
+  });
+
   group("boundsOf", () {
     test("is null without areas and points", () {
       expect(boundsOf([], []), isNull);
@@ -668,6 +716,30 @@ void main() {
 
       expect(bounds!.southwest, const LatLng(53.0, 11.9));
       expect(bounds.northeast, const LatLng(53.6, 12.5));
+    });
+
+    test("takes in every position of the routes' paths, beyond the markers at their ends", () {
+      final bounds = boundsOf(
+        [],
+        [],
+        markers: const [
+          RuviaMapMarker(latitude: 53.3292, longitude: 11.4973, type: RuviaMapMarkerType.pickUp),
+          RuviaMapMarker(latitude: 53.4256, longitude: 11.8486, type: RuviaMapMarkerType.dropOff),
+        ],
+        routes: const [
+          RuviaMapRoute(
+            path: [
+              RuviaMapPoint(latitude: 53.3292, longitude: 11.4973),
+              RuviaMapPoint(latitude: 53.2900, longitude: 11.6200),
+              RuviaMapPoint(latitude: 53.4400, longitude: 11.8600),
+              RuviaMapPoint(latitude: 53.4256, longitude: 11.8486),
+            ],
+          ),
+        ],
+      );
+
+      expect(bounds!.southwest, const LatLng(53.29, 11.4973));
+      expect(bounds.northeast, const LatLng(53.44, 11.86));
     });
 
     test("skips coordinates that are no positions", () {
