@@ -64,7 +64,20 @@ ThemeData _themeData(RuviaColors colors, Brightness brightness, {required Color 
     inputDecorationTheme: _inputDecorationTheme(colors, textTheme),
     // From the theme as it is when a sheet builds, so an open sheet follows light and dark.
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: colors.surface, modalBackgroundColor: colors.surface),
+    // The keyboard's focus rings each Material button on its own edge; RuviaButton
+    // draws its ring 2 px off, as a ring on a filled button's edge would not show.
     iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: RuviaFocusRing.side(colors))),
+    textButtonTheme: TextButtonThemeData(style: ButtonStyle(side: RuviaFocusRing.side(colors))),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: ButtonStyle(side: RuviaFocusRing.side(colors))),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: ButtonStyle(
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? BorderSide(color: colors.line)
+              : RuviaFocusRing.side(colors, otherwise: BorderSide(color: colors.lineStrong)).resolve(states),
+        ),
+      ),
+    ),
     splashFactory: web ? NoSplash.splashFactory : null,
     pageTransitionsTheme: web ? _instantPageTransitions : null,
     extensions: [colors, RuviaTextStyles.withColor(colors.ink)],

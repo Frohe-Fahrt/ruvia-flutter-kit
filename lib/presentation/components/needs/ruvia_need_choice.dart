@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/logic/models/enums/passenger_need.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 
 /// A list of [choices], each a row with a checkbox, its icon and its name, of which any
 /// number may be chosen: the needs of a profile or of a ride.
@@ -54,29 +55,32 @@ class _NeedRow extends StatelessWidget {
         checked: checked,
         enabled: onToggle != null,
         label: name,
-        child: InkWell(
-          onTap: onToggle,
+        child: RuviaFocusRing(
           borderRadius: BorderRadius.circular(RuviaRadius.sm),
-          child: ExcludeSemantics(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: RuviaSize.control),
-              child: Row(
-                spacing: RuviaSpacing.space3,
-                children: [
-                  ExcludeFocus(
-                    child: Checkbox(
-                      value: checked,
-                      onChanged: onToggle == null ? null : (_) => onToggle!(),
-                      activeColor: colors.primary,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
+          child: InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(RuviaRadius.sm),
+            child: ExcludeSemantics(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: RuviaSize.control),
+                child: Row(
+                  spacing: RuviaSpacing.space3,
+                  children: [
+                    ExcludeFocus(
+                      child: Checkbox(
+                        value: checked,
+                        onChanged: onToggle == null ? null : (_) => onToggle!(),
+                        activeColor: colors.primary,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
                     ),
-                  ),
-                  Icon(need.icon, size: RuviaSize.iconSmall, color: colors.inkMuted),
-                  Expanded(
-                    child: Text(name, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.ink)),
-                  ),
-                ],
+                    Icon(need.icon, size: RuviaSize.iconSmall, color: colors.inkMuted),
+                    Expanded(
+                      child: Text(name, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.ink)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

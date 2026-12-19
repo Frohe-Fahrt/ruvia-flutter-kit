@@ -248,13 +248,14 @@ testWidgets("passes the accessibility checks in light and dark, and with text at
 | Every tap target takes the keyboard's focus (2.1.1) | a `GestureDetector` instead of an `InkWell`, a `Semantics(onTap:, excludeSemantics: true)` around an `InkWell`, which hides its focus |
 | Text reads at 4.5:1, large text at 3:1 (1.4.3) | text in a fixed colour of one theme, grey on grey |
 | Nothing overflows with text at 200 % (1.4.4) | a fixed height around text, a `Row` of texts without `Flexible` |
+| Every stop of Tab shows the focus (2.4.7), in the light theme | an `InkWell` row without `RuviaFocusRing`, a button whose style sets a `side` that stays the same when focused, a field drawn without a border |
 
 - `pumpScreen` takes the theme to build with; the check pumps it light, dark, then light with text at 200 %. A sheet or dialog takes its colours as it opens, so the callback opens it again each time.
 - A modal barrier and a sheet's drag handle are no tap targets: Escape closes the sheet. A logo is an image, whose colours WCAG leaves free.
 - `expectAccessible(tester)` checks the screen as it stands, `useLargeText(tester)` sets text to 200 % until the test ends.
 - A tap row of its own: `MergeSemantics(Semantics(label: ..., checked: ..., child: InkWell(onTap: ..., child: ExcludeSemantics(child: ...))))`: one node with its name, its state and the `InkWell`'s focus.
 - `test/config/ruvia_colors_test.dart` keeps the colour roles at 4.5:1 for text and 3:1 for the edges of controls on every ground they are drawn on.
-- The keyboard's focus shows as `RuviaFocusRing` (2.4.7), 2 px of primary 2 px off the control: `RuviaButton`, the shell's navigation and, through the theme, every `IconButton` draw it. Wrap a control of your own in `RuviaFocusRing`; an icon button whose style sets its own `side` passes it on, `side: RuviaFocusRing.side(colors, otherwise: BorderSide(color: colors.lineStrong))`. The checks above cannot see a focus: a test presses Tab and finds `Key("ruviaFocusRing")`.
+- The keyboard's focus shows as `RuviaFocusRing` (2.4.7), 2 px of primary 2 px off the control: `RuviaButton`, the shell's navigation and, through the theme, every `IconButton` draw it. The theme rings every Material button on its own edge. Wrap a control of your own in `RuviaFocusRing`, and a filled button too, whose edge would vanish in its fill; a button whose style sets its own `side` passes it on, `side: RuviaFocusRing.side(colors, otherwise: BorderSide(color: colors.lineStrong))`. `expectFocusVisible(tester)` presses Tab through the screen as it stands and names each stop that shows none.
 - On a phone `RuviaPage` keeps the keyboard's focus in its content, also what is scrolled below, before its pinned action (2.4.3).
 
 ## How the session works

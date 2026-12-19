@@ -9,8 +9,10 @@ import "package:flutter/material.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/semantics.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
+import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/theme_data.dart";
 
 /// Makes every `RuviaAreaMap` and `RuviaAreaSketchMap` draw an empty box in place of
@@ -65,7 +67,96 @@ Future<void> expectAccessibleInEveryMode(WidgetTester tester, Future<void> Funct
       await tester.pump(const Duration(milliseconds: 200));
     }
     await expectAccessible(tester);
+    if (theme == themeData && !large) await expectFocusVisible(tester);
   }
+}
+
+/// Moves the keyboard's focus with Tab through every stop of what [tester] shows, and
+/// expects each stop to show it (WCAG 2.4.7, at 3:1 as 1.4.11 asks): the kit's ring of a
+/// `RuviaFocusRing`, a button's own edge in primary at 2 px (`RuviaFocusRing.side`), or a
+/// field's focused border. Leaves nothing focused.
+Future<void> expectFocusVisible(WidgetTester tester) async {
+  final unseen = <String>[];
+  final visited = <FocusNode>{};
+  for (var press = 0; press < 300; press++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final node = FocusManager.instance.primaryFocus;
+    if (node == null || node is FocusScopeNode || node.context == null || !visited.add(node)) break;
+    if (!_showsFocus(node)) unseen.add(_describe(node));
+  }
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pump();
+  expect(unseen, isEmpty, reason: "the keyboard's focus shows nowhere on these stops, which need a RuviaFocusRing");
+}
+
+// The ring shows only around what holds the keyboard's focus, so any ring on screen
+// is this stop's.
+bool _showsFocus(FocusNode node) {
+  final element = node.context! as Element;
+  if (find.byKey(const Key("ruviaFocusRing")).evaluate().isNotEmpty || _edgedInPrimary(element)) return true;
+
+  final field = element.findAncestorWidgetOfExactType<InputDecorator>() ?? _decoratorBelow(element);
+  return field != null && _bordersFocus(element, field);
+}
+
+// A Material button's own edge, as `RuviaFocusRing.side` draws it.
+bool _edgedInPrimary(Element element) {
+  final material = element.findAncestorWidgetOfExactType<Material>();
+  final side = switch (material?.shape) {
+    final OutlinedBorder shape => shape.side,
+    _ => BorderSide.none,
+  };
+  return side.width >= 2 && side.color == RuviaColors.of(element).primary;
+}
+
+// A box drawn as a field, such as `RuviaPickerBox`, holds its field below its focus.
+InputDecorator? _decoratorBelow(Element element) {
+  InputDecorator? found;
+  void visit(Element child) {
+    if (child.widget case final InputDecorator decorator) found = decorator;
+    if (found == null) child.visitChildren(visit);
+  }
+
+  element.visitChildren(visit);
+  return found;
+}
+
+// A field shows the focus by a border of 2 px, the theme's focused border.
+bool _bordersFocus(BuildContext context, InputDecorator field) {
+  if (!field.isFocused || field.decoration.border == InputBorder.none) return false;
+  final decoration = field.decoration.applyDefaults(Theme.of(context).inputDecorationTheme);
+  final border = decoration.errorText == null && decoration.error == null ? decoration.focusedBorder : decoration.focusedErrorBorder;
+  return (border?.borderSide.width ?? 0) >= 2;
+}
+
+String _describe(FocusNode node) {
+  final context = node.context! as Element;
+  final texts = <String>[];
+  void collect(Element element) {
+    final widget = element.widget;
+    if (widget is Text && widget.data != null) texts.add(widget.data!);
+    if (widget is Icon && widget.icon != null) texts.add("icon ${widget.icon!.codePoint.toRadixString(16)}");
+    element.visitChildren(collect);
+  }
+
+  context.visitChildren(collect);
+  Key? key;
+  context.visitAncestorElements((element) {
+    key = element.widget.key;
+    return key == null || key is GlobalKey;
+  });
+  final tooltip = context.findAncestorWidgetOfExactType<Tooltip>()?.message;
+  final field = context.findAncestorWidgetOfExactType<InputDecorator>()?.decoration;
+  final fieldName = field?.labelText ?? field?.hintText;
+  return [
+    "${context.findAncestorWidgetOfExactType<InkWell>() != null ? "InkWell" : context.widget.runtimeType}",
+    if (fieldName != null) "field \"$fieldName\"",
+    if (key != null) "$key",
+    if (tooltip != null) "tooltip \"$tooltip\"",
+    if (texts.isNotEmpty) "\"${texts.take(3).join(" ")}\"",
+    "at ${node.rect}",
+  ].join(" ");
 }
 
 /// Every tap target takes the keyboard's focus, so it can be reached with Tab and used
