@@ -6,12 +6,12 @@ import "package:ruvia_kit/testing.dart";
 import "../../helpers/screen_test_harness.dart";
 
 void main() {
-  Future<List<String>> pumpChoice(WidgetTester tester, {String selected = "a", bool enabled = true, ThemeData? theme}) async {
+  Future<List<String>> pumpChoice(WidgetTester tester, {String selected = "a", bool enabled = true, ThemeData? theme, double width = 560}) async {
     final chosen = <String>[];
     await pumpComponent(
       tester,
       SizedBox(
-        width: 320,
+        width: width,
         child: RuviaSegmentedChoice<String>(
           label: "Anmelden mit",
           options: const [
@@ -82,31 +82,167 @@ void main() {
       expect(find.bySemanticsLabel("Anmelden mit"), findsOneWidget);
     });
 
-    testWidgets("cuts a label too long for its segment instead of overflowing", (tester) async {
-      await pumpComponent(
-        tester,
-        SizedBox(
-          width: 200,
-          child: RuviaSegmentedChoice<String>(
-            label: "Anmelden mit",
-            options: const [
-              RuviaSegmentedChoiceOption(value: "a", label: "Mit E-Mail-Adresse und Code"),
-              RuviaSegmentedChoiceOption(value: "b", label: "Mit Benutzername und Passwort"),
-            ],
-            selected: "a",
-            onChanged: (_) {},
-          ),
-        ),
-      );
-
-      expect(tester.takeException(), isNull);
-      expect(tester.widget<Text>(find.text("Mit Benutzername und Passwort")).overflow, TextOverflow.ellipsis);
-    });
-
     testWidgets("takes its colours from the dark theme", (tester) async {
       await pumpChoice(tester, theme: darkThemeData);
 
       expect(decorationOf(tester, "first").color, RuviaColors.dark.surface);
+    });
+  });
+
+  group("RuviaSegmentedChoice, side by side or one below the other", () {
+    Future<void> pumpLabels(WidgetTester tester, List<String> labels, {required double width}) {
+      return pumpComponent(
+        tester,
+        SizedBox(
+          width: width,
+          child: RuviaSegmentedChoice<String>(
+            label: "Abfahrt oder Ankunft",
+            options: [for (final label in labels) RuviaSegmentedChoiceOption(value: label, label: label, key: Key(label))],
+            selected: labels.first,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+    }
+
+    // The width a label takes on one line, in the weight of a segment chosen.
+    double chosenWidth(String label) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: themeData.textTheme.labelLarge?.copyWith(fontFamily: RuviaFonts.semiBold),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      addTearDown(painter.dispose);
+      return painter.width;
+    }
+
+    testWidgets("sets the options side by side while every label fits its share", (tester) async {
+      await pumpChoice(tester);
+
+      expect(tester.getTopLeft(find.byKey(const Key("second"))).dy, tester.getTopLeft(find.byKey(const Key("first"))).dy);
+      expect(tester.getTopLeft(find.byKey(const Key("second"))).dx, greaterThan(tester.getTopLeft(find.byKey(const Key("first"))).dx));
+    });
+
+    testWidgets("sets the options one below the other, each across the track, where a label does not fit its share", (tester) async {
+      await pumpChoice(tester, width: 320);
+
+      expect(tester.getTopLeft(find.byKey(const Key("second"))).dy, greaterThan(tester.getBottomLeft(find.byKey(const Key("first"))).dy));
+      expect(tester.getSize(find.byKey(const Key("first"))).width, 320 - 2 * RuviaSpacing.space1);
+      expect(tester.getSize(find.byKey(const Key("second"))).width, 320 - 2 * RuviaSpacing.space1);
+      expectTextWhole(tester, find.byType(RuviaSegmentedChoice<String>));
+    });
+
+    testWidgets("measures the widest label in the chosen weight with the room at its sides: side by side with a pixel to spare, below a pixel short", (
+      tester,
+    ) async {
+      await useRuviaFonts(tester);
+      const labels = ["Abfahrt", "Ankunft"];
+      final widest = labels.map(chosenWidth).reduce((widest, width) => widest > width ? widest : width);
+      // The track's room around the segments, two shares and the gap between them.
+      final fitting = 2 * RuviaSpacing.space1 + 2 * (widest + 2 * RuviaSpacing.space2) + RuviaSpacing.space1;
+
+      await pumpLabels(tester, labels, width: fitting + 1);
+      expect(tester.getTopLeft(find.byKey(const Key("Ankunft"))).dy, tester.getTopLeft(find.byKey(const Key("Abfahrt"))).dy);
+
+      await pumpLabels(tester, labels, width: fitting - 1);
+      expect(tester.getTopLeft(find.byKey(const Key("Ankunft"))).dy, greaterThan(tester.getTopLeft(find.byKey(const Key("Abfahrt"))).dy));
+    });
+
+    testWidgets("wraps a label longer than the track, as high as its lines need", (tester) async {
+      await pumpLabels(tester, ["Mit E-Mail-Adresse und Code", "Mit Benutzername und Passwort"], width: 140);
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byKey(const Key("Mit Benutzername und Passwort"))).height, greaterThan(RuviaSize.controlSmall));
+      expectTextWhole(tester, find.byType(RuviaSegmentedChoice<String>));
+    });
+
+    testWidgets("answers its height to a page that fills the screen, which asks before it lays out", (tester) async {
+      await pumpComponent(
+        tester,
+        CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                children: [
+                  RuviaSegmentedChoice<String>(
+                    label: "Anmelden mit",
+                    options: const [
+                      RuviaSegmentedChoiceOption(value: "a", label: "Mit E-Mail", key: Key("first")),
+                      RuviaSegmentedChoiceOption(value: "b", label: "Mit Benutzername", key: Key("second")),
+                    ],
+                    selected: "a",
+                    onChanged: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key("second")), findsOneWidget);
+    });
+
+    testWidgets("takes the width of its options side by side as its widest, and of its widest word as its narrowest", (tester) async {
+      await pumpChoice(tester);
+      final segments = tester.renderObject<RenderBox>(find.byKey(const Key("first"))).parent! as RenderBox;
+      final first = tester.renderObject<RenderBox>(find.byKey(const Key("first")));
+      final second = tester.renderObject<RenderBox>(find.byKey(const Key("second")));
+      final widest = chosenWidth("Mit Benutzername") + 2 * RuviaSpacing.space2;
+
+      expect(segments.getMaxIntrinsicWidth(double.infinity), closeTo(2 * widest + RuviaSpacing.space1, 0.01));
+      expect(segments.getMinIntrinsicWidth(double.infinity), second.getMinIntrinsicWidth(double.infinity));
+      expect(segments.getMinIntrinsicHeight(widest), first.getMinIntrinsicHeight(widest) + RuviaSpacing.space1 + second.getMinIntrinsicHeight(widest));
+      expect(segments.getMaxIntrinsicHeight(1000), second.getMaxIntrinsicHeight(1000));
+    });
+
+    testWidgets("sets the first option at the right in a right-to-left text", (tester) async {
+      await pumpComponent(
+        tester,
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: SizedBox(
+            width: 560,
+            child: RuviaSegmentedChoice<String>(
+              label: "Anmelden mit",
+              options: const [
+                RuviaSegmentedChoiceOption(value: "a", label: "Mit E-Mail", key: Key("first")),
+                RuviaSegmentedChoiceOption(value: "b", label: "Mit Benutzername", key: Key("second")),
+              ],
+              selected: "a",
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.getTopLeft(find.byKey(const Key("first"))).dx, greaterThan(tester.getTopLeft(find.byKey(const Key("second"))).dx));
+    });
+
+    testWidgets("shows an empty track without options", (tester) async {
+      await pumpComponent(
+        tester,
+        SizedBox(
+          width: 280,
+          child: RuviaSegmentedChoice<String>(label: "Anmelden mit", options: const [], selected: "a", onChanged: (_) {}),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RuviaSegmentedChoice<String>), findsOneWidget);
+    });
+
+    testWidgets("shows light, dark and system whole with text at 200 % in the width of a menu", (tester) async {
+      await useRuviaFonts(tester);
+      useLargeText(tester);
+      await pumpLabels(tester, ["Hell", "Dunkel", "System"], width: 280);
+
+      expect(tester.getTopLeft(find.byKey(const Key("System"))).dy, greaterThan(tester.getTopLeft(find.byKey(const Key("Dunkel"))).dy));
+      expectTextWhole(tester, find.byType(RuviaSegmentedChoice<String>));
     });
   });
 
