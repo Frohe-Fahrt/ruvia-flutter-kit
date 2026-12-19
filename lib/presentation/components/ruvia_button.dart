@@ -19,26 +19,44 @@ class RuviaButton extends StatelessWidget {
   final bool loading;
   final bool small;
 
+  /// What a screen reader names the button, where [label] needs what it acts on, such as
+  /// „„Glätte“ bearbeiten“ for „Bearbeiten“ in a row of notices. [label] when null.
+  final String? semanticsLabel;
+
   /// The main action of a view, in primary.
-  const RuviaButton.primary({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false})
+  const RuviaButton.primary({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false, this.semanticsLabel})
     : type = RuviaButtonType.primary;
 
   /// A side path, such as calling the driver: outlined in line-strong.
-  const RuviaButton.secondary({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false})
-    : type = RuviaButtonType.secondary;
+  const RuviaButton.secondary({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.loading = false,
+    this.small = false,
+    this.semanticsLabel,
+  }) : type = RuviaButtonType.secondary;
 
   /// A quiet way out, such as "Later" or "Cancel": text only.
-  const RuviaButton.ghost({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false})
+  const RuviaButton.ghost({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false, this.semanticsLabel})
     : type = RuviaButtonType.ghost;
 
   /// A destructive action, followed by a confirmation: text in error-text.
-  const RuviaButton.danger({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false})
+  const RuviaButton.danger({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false, this.semanticsLabel})
     : type = RuviaButtonType.danger;
 
   /// A call for help, such as raising an alarm: filled in error-text, so it stands
   /// out on any page.
-  const RuviaButton.emergency({super.key, required this.label, required this.onPressed, this.icon, this.loading = false, this.small = false})
-    : type = RuviaButtonType.emergency;
+  const RuviaButton.emergency({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.loading = false,
+    this.small = false,
+    this.semanticsLabel,
+  }) : type = RuviaButtonType.emergency;
 
   static void _ignoreWhileLoading() {}
 
@@ -67,7 +85,7 @@ class RuviaButton extends StatelessWidget {
       ),
       child: loading
           ? Semantics(
-              label: label,
+              label: semanticsLabel ?? label,
               child: Spinner.button(color: foreground),
             )
           : _label(),
@@ -89,14 +107,14 @@ class RuviaButton extends StatelessWidget {
 
   Widget _label() {
     final shownIcon = icon;
-    if (shownIcon == null) return Text(label);
+    if (shownIcon == null) return Text(label, semanticsLabel: semanticsLabel);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(shownIcon, size: RuviaSize.iconSmall),
         const SizedBox(width: RuviaSpacing.space2),
-        Flexible(child: Text(label)),
+        Flexible(child: Text(label, semanticsLabel: semanticsLabel)),
       ],
     );
   }
