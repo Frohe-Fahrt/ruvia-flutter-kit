@@ -135,6 +135,7 @@ void main() {
       expect(tester.getTopLeft(find.byKey(const Key("second"))).dy, tester.getBottomLeft(find.byKey(const Key("first"))).dy + RuviaSpacing.space1);
       expect(tester.getSize(find.byKey(const Key("first"))).width, 320 - 2 * RuviaSpacing.space1);
       expect(tester.getSize(find.byKey(const Key("second"))).width, 320 - 2 * RuviaSpacing.space1);
+      expect(tester.getTopLeft(find.byKey(const Key("second"))).dx, tester.getTopLeft(find.byType(RuviaSegmentedChoice<String>)).dx + RuviaSpacing.space1);
       expectTextWhole(tester, find.byType(RuviaSegmentedChoice<String>));
     });
 
@@ -197,12 +198,13 @@ void main() {
       expect(find.byKey(const Key("second")), findsOneWidget);
     });
 
-    testWidgets("takes the width of its options side by side as its widest, and of its widest word as its narrowest", (tester) async {
+    testWidgets("takes the width of its options side by side as its widest, and of its widest word as its narrowest, and only measures for it", (tester) async {
       await pumpChoice(tester);
       final segments = tester.renderObject<RenderBox>(find.byKey(const Key("first"))).parent! as RenderBox;
       final first = tester.renderObject<RenderBox>(find.byKey(const Key("first")));
       final second = tester.renderObject<RenderBox>(find.byKey(const Key("second")));
       final widest = chosenWidth("Mit Benutzername") + 2 * RuviaSpacing.space2;
+      final laidOut = (first.size, second.size);
 
       expect(segments.getMaxIntrinsicWidth(double.infinity), closeTo(2 * widest + RuviaSpacing.space1, 0.01));
       expect(segments.getMinIntrinsicWidth(double.infinity), second.getMinIntrinsicWidth(double.infinity));
@@ -210,6 +212,7 @@ void main() {
       expect(segments.getMaxIntrinsicHeight(1000), second.getMaxIntrinsicHeight(1000));
       expect(segments.getDryLayout(BoxConstraints.tightFor(width: widest)), Size(widest, segments.getMinIntrinsicHeight(widest)));
       expect(segments.getDryLayout(BoxConstraints(maxWidth: segments.size.width)), segments.size);
+      expect((first.size, second.size), laidOut);
     });
 
     testWidgets("takes its options side by side where its width is free", (tester) async {
