@@ -18,7 +18,7 @@ import "package:ruvia_kit/presentation/components/map/ruvia_vehicle_badge.dart";
 /// map as it is, with the map around them dimmed (a faulty area as a surface in error,
 /// cutting out nothing; a timed one as a surface in gold with a dashed outline) and the label of each in its middle, [points] as rings and
 /// [markers] as the dots of a trip's pick-up and drop-off and vehicles as badges with a
-/// bus on them, pointed the way each goes where it has a heading (of many, calm, warning
+/// car on them, pointed the way each goes where it has a heading (of many, calm, warning
 /// or alert by how each does), each with its label to its right where it has
 /// one (a vehicle's always; of the pick-ups and drop-offs, where they overlap, the
 /// first's), and the signs of stop places below them, with their names where
@@ -157,7 +157,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
   static const double _stopPlaceRadius = 9;
   static const double _virtualStopPlaceRadius = 6;
 
-  /// A vehicle is a badge with a bus on it, so it reads as a vehicle among the map's
+  /// A vehicle is a badge with a car on it, so it reads as a vehicle among the map's
   /// places and a trip's stops. Of many, one that runs as planned is the smallest; one
   /// that deviates or is in trouble is larger, on a wide halo of its colour, which finds
   /// the eye among them; a ride's own vehicle is the largest.
@@ -551,11 +551,11 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
     await controller.setMapLanguage(language);
   }
 
-  // A new style drops the images, so each style gets the badges and buses in its theme's
-  // colours: of each vehicle type a plain badge, a pointed one and its bus.
+  // A new style drops the images, so each style gets the badges and cars in its theme's
+  // colours: of each vehicle type a plain badge, a pointed one and its car.
   Future<void> _addVehicleImages(MapLibreMapController controller, RuviaColors colors) async {
     for (final type in _vehicleTypes) {
-      final (:fill, :bus) = vehicleBadgeColors(type, colors);
+      final (:fill, :car) = vehicleBadgeColors(type, colors);
       for (final pointed in const [false, true]) {
         await controller.addImage(
           _vehicleBadgeImage(type, pointed: pointed),
@@ -564,12 +564,12 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
           _imagePixelRatio.toDouble(),
         );
       }
-      await controller.addImage(_vehicleBusImage(type), vehicleBusPng(color: bus, pixelRatio: _imagePixelRatio), false, _imagePixelRatio.toDouble());
+      await controller.addImage(_vehicleCarImage(type), vehicleCarPng(color: car, pixelRatio: _imagePixelRatio), false, _imagePixelRatio.toDouble());
     }
   }
 
   // The vehicles of [type] as [layerId]: their badges, each turned the way it goes where
-  // it has a heading, and upright buses above them; with a [halo], on a halo of it.
+  // it has a heading, and upright cars above them; with a [halo], on a halo of it.
   Future<void> _addVehicleLayers(MapLibreMapController controller, RuviaMapMarkerType type, String layerId, {String? halo}) async {
     if (halo != null) {
       await controller.addCircleLayer(
@@ -607,8 +607,8 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
     );
     await controller.addSymbolLayer(
       _markersSource,
-      "$layerId-bus",
-      SymbolLayerProperties(iconImage: _vehicleBusImage(type), iconAllowOverlap: true, iconIgnorePlacement: true),
+      "$layerId-car",
+      SymbolLayerProperties(iconImage: _vehicleCarImage(type), iconAllowOverlap: true, iconIgnorePlacement: true),
       filter: _ofMarkerType(type),
       enableInteraction: false,
     );
@@ -622,7 +622,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
 
   static String _vehicleBadgeImage(RuviaMapMarkerType type, {required bool pointed}) => "ruvia-${type.name}-badge${pointed ? "-pointed" : ""}";
 
-  static String _vehicleBusImage(RuviaMapMarkerType type) => "ruvia-${type.name}-bus";
+  static String _vehicleCarImage(RuviaMapMarkerType type) => "ruvia-${type.name}-car";
 
   Future<void> _showShapes({bool frame = true}) async {
     final controller = _controller!;

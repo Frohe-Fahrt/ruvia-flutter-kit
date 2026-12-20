@@ -10,8 +10,8 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
 /// the disc's centre, in its middle, for the tip, the outline and the shadow.
 const double vehicleBadgeSquare = 48;
 
-/// The side of the square a vehicle's bus is drawn on, in the middle of its badge.
-const double vehicleBusSquare = 16;
+/// The side of the square a vehicle's car is drawn on, in the middle of its badge.
+const double vehicleCarSquare = 16;
 
 /// How far a badge's tip reaches beyond its disc, and the width of the outline around
 /// both, in logical pixels.
@@ -24,18 +24,31 @@ const double _shadowDrop = 1;
 const double _shadowBlur = 2.5;
 const double _shadowOpacity = 0.25;
 
-/// The bus is drawn on a grid of 24 like the material icon of a bus, at 0.6 logical
-/// pixels a unit, its middle at the grid's 12, 11.5.
-const double _busScale = 0.6;
-const Point<double> _busMiddle = Point(12, 11.5);
+/// The car is drawn on a grid of 24 like a material icon, at 0.6 logical pixels a unit,
+/// its middle at the grid's 12, 12.5.
+const double _carScale = 0.6;
+const Point<double> _carMiddle = Point(12, 12.5);
 
-/// The colours of a vehicle of [type] in [colors]: [fill] for its badge and [bus] for the
-/// bus on it, which keeps its contrast on the fill. A type that is not a vehicle has the
+// The car on its grid of 24, seen from the front: a cabin on a wider body, two wheels
+// below it, and its windscreen and two lamps cut out of it. The cabin stands on the
+// body's top, where its sides meet the body's straight edge; its corners and the
+// windscreen's turn clockwise.
+const List<Offset> _cabin = [Offset(7.5, 5), Offset(16.5, 5), Offset(18.75, 10.5), Offset(5.25, 10.5)];
+const Rect _body = Rect.fromLTRB(3, 10.5, 21, 17.5);
+const double _bodyRadius = 2;
+const List<Offset> _windscreen = [Offset(8.5, 6.5), Offset(15.5, 6.5), Offset(17, 10), Offset(7, 10)];
+const List<Offset> _lamps = [Offset(6.5, 14), Offset(17.5, 14)];
+const double _lampRadius = 1.5;
+const List<Rect> _wheels = [Rect.fromLTRB(4.5, 17, 7.5, 20), Rect.fromLTRB(16.5, 17, 19.5, 20)];
+const double _wheelRadius = 0.8;
+
+/// The colours of a vehicle of [type] in [colors]: [fill] for its badge and [car] for the
+/// car on it, which keeps its contrast on the fill. A type that is not a vehicle has the
 /// colours of a vehicle on plan.
-({Color fill, Color bus}) vehicleBadgeColors(RuviaMapMarkerType type, RuviaColors colors) => switch (type) {
-  RuviaMapMarkerType.vehicle || RuviaMapMarkerType.vehicleWarning => (fill: colors.gold, bus: colors.navy),
-  RuviaMapMarkerType.vehicleAlert => (fill: colors.error, bus: colors.onPrimary),
-  _ => (fill: colors.primary, bus: colors.onPrimary),
+({Color fill, Color car}) vehicleBadgeColors(RuviaMapMarkerType type, RuviaColors colors) => switch (type) {
+  RuviaMapMarkerType.vehicle || RuviaMapMarkerType.vehicleWarning => (fill: colors.gold, car: colors.navy),
+  RuviaMapMarkerType.vehicleAlert => (fill: colors.error, car: colors.onPrimary),
+  _ => (fill: colors.primary, car: colors.onPrimary),
 };
 
 /// A vehicle's badge as a PNG for a map's `addImage`: a disc of [diameter] logical pixels
@@ -75,29 +88,29 @@ Uint8List vehicleBadgePng({required Color fill, required Color outline, required
   return image.encodePng(badge);
 }
 
-/// A vehicle's bus as a PNG for a map's `addImage`, seen from the front: its body in
-/// [color] with its windscreen, lamps and the gap between its wheels left clear, in the
-/// middle of a transparent square of [vehicleBusSquare] logical pixels, drawn at
+/// A vehicle's car as a PNG for a map's `addImage`, seen from the front: its cabin and
+/// body in [color] with its windscreen, lamps and the gap between its wheels left clear,
+/// in the middle of a transparent square of [vehicleCarSquare] logical pixels, drawn at
 /// [pixelRatio] pixels each. The map shows it upright on the badge, whichever way the
 /// badge points.
-Uint8List vehicleBusPng({required Color color, required int pixelRatio}) {
-  const middle = vehicleBusSquare / 2;
-  final side = (vehicleBusSquare * pixelRatio).round();
-  final bus = image.Image(width: side, height: side, numChannels: 4);
+Uint8List vehicleCarPng({required Color color, required int pixelRatio}) {
+  const middle = vehicleCarSquare / 2;
+  final side = (vehicleCarSquare * pixelRatio).round();
+  final car = image.Image(width: side, height: side, numChannels: 4);
   for (var y = 0; y < side; y++) {
     for (var x = 0; x < side; x++) {
-      final point = Point<double>(((x + 0.5) / pixelRatio - middle) / _busScale + _busMiddle.x, ((y + 0.5) / pixelRatio - middle) / _busScale + _busMiddle.y);
-      final alpha = _coverage(-_distanceToBus(point) * _busScale, pixelRatio);
+      final point = Point<double>(((x + 0.5) / pixelRatio - middle) / _carScale + _carMiddle.x, ((y + 0.5) / pixelRatio - middle) / _carScale + _carMiddle.y);
+      final alpha = _coverage(-_distanceToCar(point) * _carScale, pixelRatio);
       if (alpha == 0) continue;
-      bus.setPixelRgba(x, y, (color.r * 255).round(), (color.g * 255).round(), (color.b * 255).round(), (alpha * 255).round());
+      car.setPixelRgba(x, y, (color.r * 255).round(), (color.g * 255).round(), (color.b * 255).round(), (alpha * 255).round());
     }
   }
-  return image.encodePng(bus);
+  return image.encodePng(car);
 }
 
 /// A vehicle's badge as the map draws it, round, for a list or a legend beside a text: a
 /// disc of [size] logical pixels in the fill of [type], ringed in the surface colour,
-/// with the map's bus on it.
+/// with the map's car on it.
 class RuviaVehicleBadge extends StatelessWidget {
   final RuviaMapMarkerType type;
   final double size;
@@ -107,7 +120,7 @@ class RuviaVehicleBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = RuviaColors.of(context);
-    final (:fill, :bus) = vehicleBadgeColors(type, colors);
+    final (:fill, :car) = vehicleBadgeColors(type, colors);
 
     return Container(
       width: size,
@@ -119,58 +132,76 @@ class RuviaVehicleBadge extends StatelessWidget {
         boxShadow: [BoxShadow(color: colors.surface, spreadRadius: _outline)],
       ),
       child: CustomPaint(
-        size: Size.square(size * _busShare),
-        painter: _BusPainter(color: bus),
+        size: Size.square(size * _carShare),
+        painter: _CarPainter(color: car),
       ),
     );
   }
 }
 
-/// The share of a badge's width its bus takes: 24 units of the grid at 0.6 a unit on the
-/// map's badge of 24.
-const double _busShare = 0.6;
+/// The share of a badge's width its car's grid takes: 24 units at 0.6 a unit on the map's
+/// badge of 24.
+const double _carShare = 0.6;
 
-/// The bus of [vehicleBusPng], drawn as a path on a square of any size.
-class _BusPainter extends CustomPainter {
+/// The car of [vehicleCarPng], drawn as a path on a square of any size.
+class _CarPainter extends CustomPainter {
   final Color color;
 
-  const _BusPainter({required this.color});
+  const _CarPainter({required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
     final unit = size.width / 24;
-    // Even-odd cuts the windscreen and the lamps, which lie within the body, out of it: a
-    // path's difference keeps them on the web.
-    final body = Path()
+    // Even-odd cuts the windscreen and the lamps, which lie within the cabin and the body,
+    // out of them: a path's difference keeps them on the web. Cabin and body only touch.
+    final car = Path()
       ..fillType = PathFillType.evenOdd
-      ..addRRect(RRect.fromLTRBR(4, 2, 20, 19, const Radius.circular(3)))
-      ..addRRect(RRect.fromLTRBR(6, 6, 18, 11, const Radius.circular(0.8)))
-      ..addOval(Rect.fromCircle(center: const Offset(7.5, 15.5), radius: 1.5))
-      ..addOval(Rect.fromCircle(center: const Offset(16.5, 15.5), radius: 1.5));
-    final wheels = Path()
-      ..addRRect(RRect.fromLTRBR(5, 18, 8, 21, const Radius.circular(0.8)))
-      ..addRRect(RRect.fromLTRBR(16, 18, 19, 21, const Radius.circular(0.8)));
-    // A unit of the grid to a unit of the square, the grid's middle, 12 and 11.5, at the square's.
-    final toSquare = Float64List.fromList([unit, 0, 0, 0, 0, unit, 0, 0, 0, 0, 1, 0, 0, unit * 0.5, 0, 1]);
+      ..addPolygon(_cabin, true)
+      ..addRRect(RRect.fromRectAndRadius(_body, const Radius.circular(_bodyRadius)))
+      ..addPolygon(_windscreen, true);
+    for (final lamp in _lamps) {
+      car.addOval(Rect.fromCircle(center: lamp, radius: _lampRadius));
+    }
+    final wheels = Path();
+    for (final wheel in _wheels) {
+      wheels.addRRect(RRect.fromRectAndRadius(wheel, const Radius.circular(_wheelRadius)));
+    }
+    // A unit of the grid to a unit of the square, the grid's middle, 12 and 12.5, at the square's.
+    final toSquare = Float64List.fromList([unit, 0, 0, 0, 0, unit, 0, 0, 0, 0, 1, 0, 0, -unit * 0.5, 0, 1]);
     final paint = Paint()..color = color;
-    canvas.drawPath(body.transform(toSquare), paint);
+    canvas.drawPath(car.transform(toSquare), paint);
     canvas.drawPath(wheels.transform(toSquare), paint);
   }
 
   @override
-  bool shouldRepaint(_BusPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_CarPainter oldDelegate) => oldDelegate.color != color;
 }
 
-// The bus of the material icon on its grid of 24: a body with a round roof, two wheels
-// below it, and the windscreen and two lamps cut out of it.
-double _distanceToBus(Point<double> point) {
-  final body = _distanceToRoundedBox(point, const Point(12, 10.5), const Point(8, 8.5), 3);
-  final leftWheel = _distanceToRoundedBox(point, const Point(6.5, 19.5), const Point(1.5, 1.5), 0.8);
-  final rightWheel = _distanceToRoundedBox(point, const Point(17.5, 19.5), const Point(1.5, 1.5), 0.8);
-  final windscreen = _distanceToRoundedBox(point, const Point(12, 8.5), const Point(6, 2.5), 0.8);
-  final leftLamp = point.distanceTo(const Point(7.5, 15.5)) - 1.5;
-  final rightLamp = point.distanceTo(const Point(16.5, 15.5)) - 1.5;
-  return max(min(body, min(leftWheel, rightWheel)), -min(windscreen, min(leftLamp, rightLamp)));
+double _distanceToCar(Point<double> point) {
+  final cabin = _distanceToConvexPolygon(point, _cabin);
+  final body = _distanceToRoundedBox(point, _pointOf(_body.center), Point(_body.width / 2, _body.height / 2), _bodyRadius);
+  final wheels = _wheels
+      .map((wheel) => _distanceToRoundedBox(point, _pointOf(wheel.center), Point(wheel.width / 2, wheel.height / 2), _wheelRadius))
+      .reduce(min);
+  final windscreen = _distanceToConvexPolygon(point, _windscreen);
+  final lamps = _lamps.map((lamp) => point.distanceTo(_pointOf(lamp)) - _lampRadius).reduce(min);
+  return max(min(min(cabin, body), wheels), -min(windscreen, lamps));
+}
+
+Point<double> _pointOf(Offset offset) => Point(offset.dx, offset.dy);
+
+// The distance to a convex polygon with sharp corners, as a path draws it, whose
+// [corners] turn clockwise as the image runs, its y down: how far [point] lies outside
+// the side it is furthest beyond, below zero within all of them.
+double _distanceToConvexPolygon(Point<double> point, List<Offset> corners) {
+  var furthest = double.negativeInfinity;
+  for (var index = 0; index < corners.length; index++) {
+    final from = corners[index];
+    final along = corners[(index + 1) % corners.length] - from;
+    final outward = Offset(along.dy, -along.dx) / along.distance;
+    furthest = max(furthest, (point.x - from.dx) * outward.dx + (point.y - from.dy) * outward.dy);
+  }
+  return furthest;
 }
 
 double _distanceToRoundedBox(Point<double> point, Point<double> centre, Point<double> half, double radius) {
