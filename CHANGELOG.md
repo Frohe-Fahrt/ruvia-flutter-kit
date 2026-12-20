@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.56.0
+
+A stop place may carry the railway station whose trains RUVIA reads.
+
+- `StopPlace.trainStation` is a `TrainStation`, its EVA number and name, or null. Only the portal's schema has the field, so `StopPlaceRepo.stopPlaceFragment` does not ask for it: the portal adds `trainStation { evaNumber name }` to its own queries, and the passenger app's stop places keep none.
+- `TrainStation.toJson()` gives the API's `TrainStationInput`. Nothing is removed.
+
 ## 0.55.0
 
 A vehicle's badge shows a car instead of a bus, as on-demand services mostly drive cars.
