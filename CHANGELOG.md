@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.0
+
+`RuviaSegmentedChoice` goes in even rows before one below the other, so the four times of a booking stay two and two on a phone (RUVIA Standard 18).
+
+- Since 0.47.0 the options went one below the other as soon as the widest label no longer fitted its share of one row: the passenger app's „Jetzt / Abfahrt / Ankunft / Anschluss“ stood in four rows on every phone, at normal text too. Now a row holds as many as fit, in rows as even as they can be: four go two and two, five three and two. One below the other stays for labels that fit no row of two, as with text at 200 %.
+- Each row shares its own width, so a shorter last row fills the track.
+- Nothing is removed.
+
 ## 0.49.0
 
 The kit's maps take no stop of Tab that shows nothing, in a browser (RUVIA Standard 18, WCAG 2.4.3 and 2.4.7).
