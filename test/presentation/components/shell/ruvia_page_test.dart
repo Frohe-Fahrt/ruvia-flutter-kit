@@ -242,6 +242,32 @@ void main() {
       expect(inSight(tester), isTrue);
     });
 
+    testWidgets("leaves alone a stop that a page covered from the start holds, never laid out", (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Navigator(
+            onGenerateInitialRoutes: (_, _) => [
+              MaterialPageRoute<void>(
+                builder: (_) => RuviaPage(
+                  title: "Tour",
+                  children: [TextButton(autofocus: true, onPressed: () {}, child: const Text("Abschnitt"))],
+                ),
+              ),
+              MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text("Nachrichten"))),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text("Nachrichten"), findsOneWidget);
+    });
+
     testWidgets("is a phone up to 599 px", (tester) async {
       await pumpPage(
         tester,

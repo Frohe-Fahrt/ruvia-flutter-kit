@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.51.1
+
+`RuviaPage` leaves alone a stop of the keyboard's focus that a page covered from the start holds (RUVIA Standard 18).
+
+- Since 0.51.0 the page showed the stop with the focus after each frame. A page under another one from the start, as the driver app's tour under a conversation opened by its link, is never laid out, and a stop on it has no size: showing it failed with "RenderBox was not laid out". Now the page leaves such a stop alone, as there is nothing of it on screen.
+- Nothing is removed.
+
 ## 0.51.0
 
 `RuviaPage` shows each stop of Tab whole, with its ring, up or down (RUVIA Standard 18, WCAG 2.4.7 and 2.4.11).
