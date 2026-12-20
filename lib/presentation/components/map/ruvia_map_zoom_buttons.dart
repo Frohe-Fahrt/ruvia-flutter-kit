@@ -1,9 +1,9 @@
 import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
-import "package:pointer_interceptor/pointer_interceptor.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_click_shield.dart";
 
 /// The zoom buttons in the top right corner of the kit's maps. Their clicks stay their
 /// own: in a browser the map below does not get them too, so a click on a button of
@@ -23,7 +23,7 @@ class RuviaMapZoomButtons extends StatelessWidget {
     final colors = RuviaColors.of(context);
     final l10n = RuviaKitLocalizations.of(context)!;
 
-    return PointerInterceptor(
+    return RuviaMapClickShield(
       intercepting: RuviaMapZoomButtons.debugRunsOnWeb,
       child: Material(
         color: colors.surface,

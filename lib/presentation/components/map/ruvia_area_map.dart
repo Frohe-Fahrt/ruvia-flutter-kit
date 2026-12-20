@@ -190,26 +190,30 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
       borderRadius: BorderRadius.circular(widget.fillsScreen ? 0 : RuviaRadius.md),
       child: Stack(
         children: [
-          MapLibreMap(
-            styleString: dark ? RuviaAreaMap.darkStyle : RuviaAreaMap.lightStyle,
-            initialCameraPosition: center == null ? _germany : CameraPosition(target: LatLng(center.latitude, center.longitude), zoom: _streetZoom),
-            minMaxZoomPreference: const MinMaxZoomPreference(null, 18),
-            onMapCreated: _onMapCreated,
-            onStyleLoadedCallback: _onStyleLoaded,
-            rotateGesturesEnabled: false,
-            tiltGesturesEnabled: false,
-            // In a browser the wheel would zoom the map and scroll the page at once.
-            zoomGesturesEnabled: widget.fillsScreen || !RuviaAreaMap.debugRunsOnWeb,
-            trackCameraPosition: onCenterIdle != null,
-            onCameraIdle: onCenterIdle == null ? null : () => _reportCenter(onCenterIdle),
-            doubleClickZoomEnabled: true,
-            compassEnabled: false,
-            logoEnabled: false,
-            annotationOrder: const [],
-            // In a browser the kit credits the map itself, folded behind an (i).
-            attributionEnabled: !RuviaAreaMap.debugRunsOnWeb,
-            attributionButtonPosition: AttributionButtonPosition.bottomRight,
-            attributionButtonColor: colors.inkMuted,
+          // In a browser the map is an element of the page, and Flutter would give it a stop of
+          // Tab that shows no ring and does nothing: no key moves the map. Its buttons are the stops.
+          ExcludeFocus(
+            child: MapLibreMap(
+              styleString: dark ? RuviaAreaMap.darkStyle : RuviaAreaMap.lightStyle,
+              initialCameraPosition: center == null ? _germany : CameraPosition(target: LatLng(center.latitude, center.longitude), zoom: _streetZoom),
+              minMaxZoomPreference: const MinMaxZoomPreference(null, 18),
+              onMapCreated: _onMapCreated,
+              onStyleLoadedCallback: _onStyleLoaded,
+              rotateGesturesEnabled: false,
+              tiltGesturesEnabled: false,
+              // In a browser the wheel would zoom the map and scroll the page at once.
+              zoomGesturesEnabled: widget.fillsScreen || !RuviaAreaMap.debugRunsOnWeb,
+              trackCameraPosition: onCenterIdle != null,
+              onCameraIdle: onCenterIdle == null ? null : () => _reportCenter(onCenterIdle),
+              doubleClickZoomEnabled: true,
+              compassEnabled: false,
+              logoEnabled: false,
+              annotationOrder: const [],
+              // In a browser the kit credits the map itself, folded behind an (i).
+              attributionEnabled: !RuviaAreaMap.debugRunsOnWeb,
+              attributionButtonPosition: AttributionButtonPosition.bottomRight,
+              attributionButtonColor: colors.inkMuted,
+            ),
           ),
           Positioned(
             top: RuviaSpacing.space3,

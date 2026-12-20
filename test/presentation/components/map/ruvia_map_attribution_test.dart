@@ -1,8 +1,8 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:pointer_interceptor/pointer_interceptor.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_click_shield.dart";
 import "package:ruvia_kit/testing.dart";
 
 import "../../../helpers/screen_test_harness.dart";
@@ -76,9 +76,9 @@ void main() {
 
   testWidgets("keeps its clicks from the map below, folded and open", (tester) async {
     await pump(tester);
-    final shield = find.byType(PointerInterceptor);
+    final shield = find.byType(RuviaMapClickShield);
     expect(find.descendant(of: shield, matching: find.byKey(const Key("mapAttributionButton"))), findsOneWidget);
-    expect(tester.widget<PointerInterceptor>(shield).intercepting, isTrue);
+    expect(tester.widget<RuviaMapClickShield>(shield).intercepting, isTrue);
 
     await open(tester);
 
