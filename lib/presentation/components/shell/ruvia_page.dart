@@ -49,7 +49,9 @@ class _RuviaPageState extends State<RuviaPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final focused = FocusManager.instance.primaryFocus?.context;
       final box = focused?.findRenderObject();
-      if (focused == null || box is! RenderBox) return;
+      // A page covered from the start, as one under a page opened by its link, is never laid
+      // out, and holds nothing to show.
+      if (focused == null || box is! RenderBox || !box.hasSize) return;
       // The field's scroll has only begun: stop it where it is, so it takes the page no further.
       final position = Scrollable.maybeOf(focused)?.position;
       if (position != null && position.isScrollingNotifier.value) position.jumpTo(position.pixels);
