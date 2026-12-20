@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.55.0
+
+A vehicle's badge shows a car instead of a bus, as on-demand services mostly drive cars.
+
+- The car is seen from the front: a cabin with its windscreen on a wider body, two lamps and two wheels, in the colour the bus had. The badges, their colours, sizes and tips stay as they were.
+- `vehicleBusPng` and `vehicleBusSquare` are now `vehicleCarPng` and `vehicleCarSquare`, and `vehicleBadgeColors` gives `(fill:, car:)`.
+- The upright layer above each vehicle type's badges is `ruvia-vehicles-calm-car`, `ruvia-vehicle-car` and so on, its images `ruvia-<type>-car`; the `-bus` layers and images are gone.
+
 ## 0.54.0
 
 `RuviaAreaMap` draws every vehicle as a badge with a bus on it, which points the way the vehicle goes.

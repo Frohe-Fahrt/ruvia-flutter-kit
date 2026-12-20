@@ -8,7 +8,7 @@ import "../../helpers/screen_test_harness.dart";
 void main() {
   group("RuviaVehicleDot", () {
     for (final (mode, theme, colors) in [("light", themeData, RuviaColors.light), ("dark", darkThemeData, RuviaColors.dark)]) {
-      testWidgets("is the ride vehicle's badge, gold with a navy bus, at the vehicle's size in the $mode theme", (tester) async {
+      testWidgets("is the ride vehicle's badge, gold with a navy car, at the vehicle's size in the $mode theme", (tester) async {
         await pumpComponent(tester, const RuviaVehicleDot(), theme: theme);
 
         expect(tester.getSize(find.byType(RuviaVehicleDot)), const Size(RuviaSize.vehicle, RuviaSize.vehicle));

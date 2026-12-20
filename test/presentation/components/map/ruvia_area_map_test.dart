@@ -385,7 +385,7 @@ void main() {
       expect(platform.layers["ruvia-markers-centre"]!.properties["circle-color"], "#f9fafc");
     });
 
-    // The badge layer of vehicles of [type], and their buses' layer above it, as every vehicle type has them.
+    // The badge layer of vehicles of [type], and their cars' layer above it, as every vehicle type has them.
     void expectVehicleLayers(RecordingMapPlatform platform, String layerId, String type) {
       final filter = [
         "==",
@@ -409,24 +409,24 @@ void main() {
       expect(badges.properties["icon-rotation-alignment"], "map");
       expect(badges.properties["icon-allow-overlap"], true);
       expect(badges.properties["icon-ignore-placement"], true);
-      final buses = platform.layers["$layerId-bus"]!;
-      expect(buses.sourceId, "ruvia-markers");
-      expect(buses.filter, filter);
-      expect(buses.properties["icon-image"], "ruvia-$type-bus");
-      expect(buses.properties["icon-allow-overlap"], true);
-      expect(buses.properties["icon-ignore-placement"], true);
-      expect(buses.properties, isNot(contains("icon-rotate")));
-      expect(platform.interactiveLayers, isNot(contains(anyOf(layerId, "$layerId-bus"))));
+      final cars = platform.layers["$layerId-car"]!;
+      expect(cars.sourceId, "ruvia-markers");
+      expect(cars.filter, filter);
+      expect(cars.properties["icon-image"], "ruvia-$type-car");
+      expect(cars.properties["icon-allow-overlap"], true);
+      expect(cars.properties["icon-ignore-placement"], true);
+      expect(cars.properties, isNot(contains("icon-rotate")));
+      expect(platform.interactiveLayers, isNot(contains(anyOf(layerId, "$layerId-car"))));
     }
 
-    // The images of vehicles of [type]: a round and a pointed badge of [diameter] in [fill], outlined in [outline], and a bus in [bus].
+    // The images of vehicles of [type]: a round and a pointed badge of [diameter] in [fill], outlined in [outline], and a car in [car].
     void expectVehicleImages(
       RecordingMapPlatform platform,
       String type, {
       required double diameter,
       required Color fill,
       required Color outline,
-      required Color bus,
+      required Color car,
     }) {
       for (final pointed in [false, true]) {
         final badge = platform.images["ruvia-$type-badge${pointed ? "-pointed" : ""}"]!;
@@ -434,12 +434,12 @@ void main() {
         expect(badge.sdf, false);
         expect(badge.pixelRatio, 3.0);
       }
-      final busImage = platform.images["ruvia-$type-bus"]!;
-      expect(busImage.bytes, vehicleBusPng(color: bus, pixelRatio: 3));
-      expect(busImage.pixelRatio, 3.0);
+      final carImage = platform.images["ruvia-$type-car"]!;
+      expect(carImage.bytes, vehicleCarPng(color: car, pixelRatio: 3));
+      expect(carImage.pixelRatio, 3.0);
     }
 
-    testWidgets("marks the vehicle with the largest badge, in gold with a navy bus, above the stops", (tester) async {
+    testWidgets("marks the vehicle with the largest badge, in gold with a navy car, above the stops", (tester) async {
       const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
       const vehicle = RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle);
 
@@ -447,10 +447,10 @@ void main() {
 
       expect((platform.sources["ruvia-markers"]!["features"] as List).map((feature) => feature["properties"]["type"]), ["pickUp", "vehicle"]);
       expectVehicleLayers(platform, "ruvia-vehicle", "vehicle");
-      expectVehicleImages(platform, "vehicle", diameter: 28, fill: const Color(0xFFF2B134), outline: const Color(0xFFF9FAFC), bus: const Color(0xFF1D2B4F));
+      expectVehicleImages(platform, "vehicle", diameter: 28, fill: const Color(0xFFF2B134), outline: const Color(0xFFF9FAFC), car: const Color(0xFF1D2B4F));
       final layerIds = platform.layers.keys.toList();
       expect(layerIds.indexOf("ruvia-vehicle"), greaterThan(layerIds.indexOf("ruvia-markers-centre")));
-      expect(layerIds.indexOf("ruvia-vehicle-bus"), layerIds.indexOf("ruvia-vehicle") + 1);
+      expect(layerIds.indexOf("ruvia-vehicle-car"), layerIds.indexOf("ruvia-vehicle") + 1);
     });
 
     testWidgets("marks vehicles on plan with the smallest badges in primary, those that deviate in gold and those in trouble in error, each on a halo", (
@@ -471,9 +471,9 @@ void main() {
       expectVehicleLayers(platform, "ruvia-vehicles-warning", "vehicleWarning");
       expectVehicleLayers(platform, "ruvia-vehicles-alert", "vehicleAlert");
       const surface = Color(0xFFF9FAFC);
-      expectVehicleImages(platform, "vehicleCalm", diameter: 24, fill: const Color(0xFF1D2B4F), outline: surface, bus: const Color(0xFFFFFFFF));
-      expectVehicleImages(platform, "vehicleWarning", diameter: 26, fill: const Color(0xFFF2B134), outline: surface, bus: const Color(0xFF1D2B4F));
-      expectVehicleImages(platform, "vehicleAlert", diameter: 26, fill: const Color(0xFFC8553D), outline: surface, bus: const Color(0xFFFFFFFF));
+      expectVehicleImages(platform, "vehicleCalm", diameter: 24, fill: const Color(0xFF1D2B4F), outline: surface, car: const Color(0xFFFFFFFF));
+      expectVehicleImages(platform, "vehicleWarning", diameter: 26, fill: const Color(0xFFF2B134), outline: surface, car: const Color(0xFF1D2B4F));
+      expectVehicleImages(platform, "vehicleAlert", diameter: 26, fill: const Color(0xFFC8553D), outline: surface, car: const Color(0xFFFFFFFF));
       expect(platform.layers, isNot(contains("ruvia-vehicles-calm-halo")));
       for (final (name, type, color) in [("warning", "vehicleWarning", "#f2b134"), ("alert", "vehicleAlert", "#c8553d")]) {
         final halo = platform.layers["ruvia-vehicles-$name-halo"]!;
@@ -486,21 +486,21 @@ void main() {
         expect(halo.properties["circle-radius"], 20);
         expect(halo.properties["circle-opacity"], 0.28);
       }
-      // Calm below a ride's vehicle, deviations above it and alerts on top, each bus above its badge, their labels above all but the unseen hits.
+      // Calm below a ride's vehicle, deviations above it and alerts on top, each car above its badge, their labels above all but the unseen hits.
       final layerIds = platform.layers.keys.toList();
       expect(layerIds.sublist(layerIds.indexOf("ruvia-markers")), [
         "ruvia-markers",
         "ruvia-markers-centre",
         "ruvia-vehicles-calm",
-        "ruvia-vehicles-calm-bus",
+        "ruvia-vehicles-calm-car",
         "ruvia-vehicle",
-        "ruvia-vehicle-bus",
+        "ruvia-vehicle-car",
         "ruvia-vehicles-warning-halo",
         "ruvia-vehicles-warning",
-        "ruvia-vehicles-warning-bus",
+        "ruvia-vehicles-warning-car",
         "ruvia-vehicles-alert-halo",
         "ruvia-vehicles-alert",
-        "ruvia-vehicles-alert-bus",
+        "ruvia-vehicles-alert-car",
         "ruvia-trip-labels",
         "ruvia-marker-labels",
         "ruvia-marker-hits",
@@ -538,10 +538,10 @@ void main() {
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [calm, warning, alert]), theme: darkThemeData);
 
       const dark = RuviaColors.dark;
-      expectVehicleImages(platform, "vehicleCalm", diameter: 24, fill: dark.primary, outline: dark.surface, bus: dark.onPrimary);
-      expectVehicleImages(platform, "vehicle", diameter: 28, fill: dark.gold, outline: dark.surface, bus: dark.navy);
-      expectVehicleImages(platform, "vehicleWarning", diameter: 26, fill: dark.gold, outline: dark.surface, bus: dark.navy);
-      expectVehicleImages(platform, "vehicleAlert", diameter: 26, fill: dark.error, outline: dark.surface, bus: dark.onPrimary);
+      expectVehicleImages(platform, "vehicleCalm", diameter: 24, fill: dark.primary, outline: dark.surface, car: dark.onPrimary);
+      expectVehicleImages(platform, "vehicle", diameter: 28, fill: dark.gold, outline: dark.surface, car: dark.navy);
+      expectVehicleImages(platform, "vehicleWarning", diameter: 26, fill: dark.gold, outline: dark.surface, car: dark.navy);
+      expectVehicleImages(platform, "vehicleAlert", diameter: 26, fill: dark.error, outline: dark.surface, car: dark.onPrimary);
       expect(platform.layers["ruvia-vehicles-alert-halo"]!.properties["circle-color"], dark.error.toHexStringRGB());
     });
 

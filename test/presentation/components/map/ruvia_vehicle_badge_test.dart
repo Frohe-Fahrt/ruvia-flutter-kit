@@ -91,36 +91,44 @@ void main() {
     });
   });
 
-  group("vehicleBusPng", () {
-    image.Image bus({int pixelRatio = 3}) => image.decodePng(vehicleBusPng(color: fill, pixelRatio: pixelRatio))!;
+  group("vehicleCarPng", () {
+    image.Image car({int pixelRatio = 3}) => image.decodePng(vehicleCarPng(color: fill, pixelRatio: pixelRatio))!;
+
+    // The pixel at a place of the car's grid of 24, at 0.6 points a unit, the grid's 12 and 12.5 at the square's middle.
+    List<num> onGrid(image.Image drawn, double x, double y) => pixel(drawn, (x - 12) * 0.6 + 8, (y - 12.5) * 0.6 + 8);
 
     test("is a square of 16 points at the pixels a point it is asked for", () {
-      expect(bus().width, 48);
-      expect(bus().height, 48);
-      expect(bus(pixelRatio: 2).width, 32);
+      expect(car().width, 48);
+      expect(car().height, 48);
+      expect(car(pixelRatio: 2).width, 32);
     });
 
-    test("draws the bus's roof, the body between its lamps and its wheels in the colour", () {
-      final drawn = bus();
+    test("draws the car's roof, its body beside and between its lamps and its wheels in the colour", () {
+      final drawn = car();
 
-      expect(pixel(drawn, 8, 3.5), [0x1D, 0x2B, 0x4F, 255]);
-      expect(pixel(drawn, 8, 10.4), [0x1D, 0x2B, 0x4F, 255]);
-      expect(pixel(drawn, 4.7, 13.4), [0x1D, 0x2B, 0x4F, 255]);
-      expect(pixel(drawn, 11.3, 13.4), [0x1D, 0x2B, 0x4F, 255]);
+      expect(onGrid(drawn, 12, 5.75), [0x1D, 0x2B, 0x4F, 255]);
+      expect(onGrid(drawn, 12, 14), [0x1D, 0x2B, 0x4F, 255]);
+      expect(onGrid(drawn, 4, 12), [0x1D, 0x2B, 0x4F, 255]);
+      expect(onGrid(drawn, 20, 16), [0x1D, 0x2B, 0x4F, 255]);
+      expect(onGrid(drawn, 6, 19), [0x1D, 0x2B, 0x4F, 255]);
+      expect(onGrid(drawn, 18, 19), [0x1D, 0x2B, 0x4F, 255]);
     });
 
     test("leaves its windscreen, its lamps and the gap between its wheels clear", () {
-      final drawn = bus();
+      final drawn = car();
 
-      expect(pixel(drawn, 8, 6.2)[3], 0);
-      expect(pixel(drawn, 5.3, 10.4)[3], 0);
-      expect(pixel(drawn, 10.7, 10.4)[3], 0);
-      expect(pixel(drawn, 8, 13.4)[3], 0);
+      expect(onGrid(drawn, 12, 8.25)[3], 0);
+      expect(onGrid(drawn, 6.5, 14)[3], 0);
+      expect(onGrid(drawn, 17.5, 14)[3], 0);
+      expect(onGrid(drawn, 12, 19)[3], 0);
     });
 
-    test("leaves the square around the bus clear", () {
-      final drawn = bus();
+    test("leaves the sides of its cabin clear, narrower than its body, and the square around it", () {
+      final drawn = car();
 
+      expect(onGrid(drawn, 4.5, 7)[3], 0);
+      expect(onGrid(drawn, 19.5, 7)[3], 0);
+      expect(onGrid(drawn, 12, 3.8)[3], 0);
       expect(pixel(drawn, 0.2, 0.2)[3], 0);
       expect(pixel(drawn, 1.5, 8)[3], 0);
       expect(pixel(drawn, 14.5, 8)[3], 0);
@@ -132,17 +140,17 @@ void main() {
   group("vehicleBadgeColors", () {
     for (final (mode, colors) in [("light", RuviaColors.light), ("dark", RuviaColors.dark)]) {
       test("gives a vehicle on plan primary, a ride's vehicle and one that deviates gold, one in trouble the error colour in the $mode theme", () {
-        expect(vehicleBadgeColors(RuviaMapMarkerType.vehicleCalm, colors), (fill: colors.primary, bus: colors.onPrimary));
-        expect(vehicleBadgeColors(RuviaMapMarkerType.vehicle, colors), (fill: colors.gold, bus: colors.navy));
-        expect(vehicleBadgeColors(RuviaMapMarkerType.vehicleWarning, colors), (fill: colors.gold, bus: colors.navy));
-        expect(vehicleBadgeColors(RuviaMapMarkerType.vehicleAlert, colors), (fill: colors.error, bus: colors.onPrimary));
+        expect(vehicleBadgeColors(RuviaMapMarkerType.vehicleCalm, colors), (fill: colors.primary, car: colors.onPrimary));
+        expect(vehicleBadgeColors(RuviaMapMarkerType.vehicle, colors), (fill: colors.gold, car: colors.navy));
+        expect(vehicleBadgeColors(RuviaMapMarkerType.vehicleWarning, colors), (fill: colors.gold, car: colors.navy));
+        expect(vehicleBadgeColors(RuviaMapMarkerType.vehicleAlert, colors), (fill: colors.error, car: colors.onPrimary));
       });
     }
   });
 
   group("RuviaVehicleBadge", () {
     for (final (mode, theme, colors) in [("light", themeData, RuviaColors.light), ("dark", darkThemeData, RuviaColors.dark)]) {
-      testWidgets("is a disc of its size in its type's fill, ringed in the surface colour, with the map's bus in its type's colour in the $mode theme", (
+      testWidgets("is a disc of its size in its type's fill, ringed in the surface colour, with the map's car in its type's colour in the $mode theme", (
         tester,
       ) async {
         await pumpComponent(tester, const RuviaVehicleBadge(type: RuviaMapMarkerType.vehicleAlert, size: 20), theme: theme);
@@ -152,24 +160,27 @@ void main() {
         expect(disc.color, colors.error);
         expect(disc.shape, BoxShape.circle);
         expect(disc.boxShadow, [BoxShadow(color: colors.surface, spreadRadius: 2)]);
-        final bus = find.descendant(of: find.byType(RuviaVehicleBadge), matching: find.byType(CustomPaint));
-        expect(tester.getSize(bus), const Size(12, 12));
-        expect(bus, paints..path(color: colors.onPrimary));
+        final car = find.descendant(of: find.byType(RuviaVehicleBadge), matching: find.byType(CustomPaint));
+        expect(tester.getSize(car), const Size(12, 12));
+        expect(car, paints..path(color: colors.onPrimary));
       });
     }
 
-    testWidgets("draws its bus as the map does, in its middle: windscreen and lamps cut out of the body, the wheels below it", (tester) async {
+    testWidgets("draws its car as the map does, in its middle: windscreen and lamps cut out of a cabin on a wider body, the wheels below it", (tester) async {
       await pumpComponent(tester, const RuviaVehicleBadge(type: RuviaMapMarkerType.vehicleCalm, size: 40));
 
-      final bus = find.descendant(of: find.byType(RuviaVehicleBadge), matching: find.byType(CustomPaint));
-      expect(tester.getSize(bus), const Size(24, 24));
-      // A place of the bus's grid of 24 on its square of 24, the grid's 12 and 11.5 at the square's middle.
-      Offset at(double x, double y) => Offset(x, y + 0.5);
+      final car = find.descendant(of: find.byType(RuviaVehicleBadge), matching: find.byType(CustomPaint));
+      expect(tester.getSize(car), const Size(24, 24));
+      // A place of the car's grid of 24 on its square of 24, the grid's 12 and 12.5 at the square's middle.
+      Offset at(double x, double y) => Offset(x, y - 0.5);
       expect(
-        bus,
+        car,
         paints
-          ..path(includes: [at(12, 3.5), at(12, 15.5), at(4.5, 12)], excludes: [at(12, 8.5), at(7.5, 15.5), at(16.5, 15.5), at(2.5, 10), at(12, 1.2)])
-          ..path(includes: [at(6.5, 20), at(17.5, 20)], excludes: [at(12, 20.2), at(6.5, 21.5)]),
+          ..path(
+            includes: [at(12, 5.75), at(12, 14), at(4, 12), at(20, 16)],
+            excludes: [at(12, 8.25), at(6.5, 14), at(17.5, 14), at(4.5, 7), at(19.5, 7), at(12, 3.8), at(1.5, 14)],
+          )
+          ..path(includes: [at(6, 19), at(18, 19)], excludes: [at(12, 19), at(6, 20.8)]),
       );
     });
 

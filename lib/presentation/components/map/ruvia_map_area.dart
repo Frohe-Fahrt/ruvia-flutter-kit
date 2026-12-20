@@ -51,16 +51,16 @@ enum RuviaMapMarkerType {
   /// Where the trip ends: a dot in ink with a light centre.
   dropOff,
 
-  /// Where the vehicle of a ride is: the largest badge, in gold with a bus in navy, above
+  /// Where the vehicle of a ride is: the largest badge, in gold with a car in navy, above
   /// the stops.
   vehicle,
 
-  /// A vehicle among many that runs as planned: the smallest badge, in primary with a bus
+  /// A vehicle among many that runs as planned: the smallest badge, in primary with a car
   /// in its contrast colour, below every other vehicle.
   vehicleCalm,
 
   /// A vehicle that deviates, such as one running late or without a position: a badge in
-  /// gold with a bus in navy on a halo of gold, above the calm ones.
+  /// gold with a car in navy on a halo of gold, above the calm ones.
   vehicleWarning,
 
   /// A vehicle in trouble, such as one whose driver called for help or that broke down: a

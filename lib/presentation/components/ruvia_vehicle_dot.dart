@@ -3,7 +3,7 @@ import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_area.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_vehicle_badge.dart";
 
-/// The badge of a ride's vehicle, as `RuviaAreaMap` marks it: gold with a bus in navy.
+/// The badge of a ride's vehicle, as `RuviaAreaMap` marks it: gold with a car in navy.
 class RuviaVehicleDot extends StatelessWidget {
   const RuviaVehicleDot({super.key});
 
