@@ -846,6 +846,181 @@ void main() {
       ]);
     });
 
+    group("with a marker glide", () {
+      const glide = Duration(seconds: 10);
+      const vehicle = RuviaMapMarker(latitude: 53.3300, longitude: 11.4900, type: RuviaMapMarkerType.vehicleCalm, label: "LUP-RB 101", id: "shift-101");
+      // 111 m north, then 111 m east of there.
+      const north = RuviaMapMarker(latitude: 53.3310, longitude: 11.4900, type: RuviaMapMarkerType.vehicleCalm, label: "LUP-RB 101", id: "shift-101");
+      const east = RuviaMapMarker(latitude: 53.3310, longitude: 11.4910, type: RuviaMapMarkerType.vehicleCalm, label: "LUP-RB 101", id: "shift-101");
+
+      List<(double, double)> shownPlaces(RecordingMapPlatform platform) => [
+        for (final feature in (platform.sources["ruvia-markers"]!["features"] as List).cast<Map<String, dynamic>>())
+          (((feature["geometry"] as Map)["coordinates"] as List)[1] as double, ((feature["geometry"] as Map)["coordinates"] as List)[0] as double),
+      ];
+
+      Future<void> moveTo(WidgetTester tester, List<RuviaMapMarker> markers, {Duration markerGlide = glide}) async {
+        await pumpComponent(tester, sized(RuviaAreaMap(frameKey: "vehicles", markerGlide: markerGlide, markers: markers)));
+        await tester.pump();
+      }
+
+      testWidgets("glides a vehicle that moves from where it showed to its new place, at an even pace over the glide's time", (tester) async {
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
+
+        await moveTo(tester, const [north]);
+        expect(shownPlaces(platform).single.$1, closeTo(53.3300, 1e-9));
+
+        await tester.pump(const Duration(seconds: 5));
+        expect(shownPlaces(platform).single.$1, closeTo(53.3305, 1e-9));
+        expect(shownPlaces(platform).single.$2, closeTo(11.4900, 1e-9));
+
+        await tester.pump(const Duration(seconds: 6));
+        expect(platform.sources["ruvia-markers"], markersFeatureCollection([north]));
+        expect(tester.hasRunningAnimations, isFalse);
+      });
+
+      testWidgets("shows a glide's way about ten times a second, not at every frame", (tester) async {
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
+        await moveTo(tester, const [north]);
+        final updates = platform.sourceUpdates.where((source) => source == "ruvia-markers").length;
+
+        for (var frame = 0; frame < 60; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+
+        expect(platform.sourceUpdates.where((source) => source == "ruvia-markers").length - updates, inInclusiveRange(9, 10));
+        await tester.pump(glide);
+      });
+
+      testWidgets("glides on from where the vehicle shows when it moves again during a glide", (tester) async {
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
+        await moveTo(tester, const [north]);
+        await tester.pump(const Duration(seconds: 5));
+
+        await moveTo(tester, const [east]);
+        expect(shownPlaces(platform).single.$1, closeTo(53.3305, 1e-9));
+        expect(shownPlaces(platform).single.$2, closeTo(11.4900, 1e-9));
+
+        await tester.pump(const Duration(seconds: 5));
+        expect(shownPlaces(platform).single.$1, closeTo(53.33075, 1e-9));
+        expect(shownPlaces(platform).single.$2, closeTo(11.4905, 1e-9));
+
+        await tester.pump(const Duration(seconds: 5));
+        expect(platform.sources["ruvia-markers"], markersFeatureCollection([east]));
+      });
+
+      testWidgets("keeps a glide going when only the vehicle's label changes", (tester) async {
+        const late = RuviaMapMarker(
+          latitude: 53.3310,
+          longitude: 11.4900,
+          type: RuviaMapMarkerType.vehicleWarning,
+          label: "LUP-RB 101 · +4 Min.",
+          id: "shift-101",
+        );
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
+        await moveTo(tester, const [north]);
+        await tester.pump(const Duration(seconds: 5));
+
+        await moveTo(tester, const [late]);
+        await tester.pump(const Duration(milliseconds: 2500));
+
+        expect(shownPlaces(platform).single.$1, closeTo(53.33075, 1e-9));
+        final feature = (platform.sources["ruvia-markers"]!["features"] as List).single as Map;
+        expect((feature["properties"] as Map)["label"], "LUP-RB 101 · +4 Min.");
+        await tester.pump(glide);
+      });
+
+      testWidgets("moves a marker without an id, and a vehicle that moves farther than 2 km, at once", (tester) async {
+        const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
+        const pickUpMoved = RuviaMapMarker(latitude: 53.3270, longitude: 11.4999, type: RuviaMapMarkerType.pickUp);
+        // 2.2 km north.
+        const far = RuviaMapMarker(latitude: 53.3500, longitude: 11.4900, type: RuviaMapMarkerType.vehicleCalm, label: "LUP-RB 101", id: "shift-101");
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [pickUp, vehicle]));
+
+        await moveTo(tester, const [pickUpMoved, far]);
+
+        expect(platform.sources["ruvia-markers"], markersFeatureCollection([pickUpMoved, far]));
+        expect(tester.hasRunningAnimations, isFalse);
+      });
+
+      testWidgets("glides a vehicle that moves 1.7 km east, as a degree east is shorter than a degree north there", (tester) async {
+        const east = RuviaMapMarker(latitude: 53.3300, longitude: 11.5150, type: RuviaMapMarkerType.vehicleCalm, label: "LUP-RB 101", id: "shift-101");
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
+
+        await moveTo(tester, const [east]);
+        await tester.pump(const Duration(seconds: 5));
+
+        expect(shownPlaces(platform).single.$2, closeTo(11.5025, 1e-9));
+        await tester.pump(glide);
+      });
+
+      testWidgets("starts no glide for a vehicle that stays where it is", (tester) async {
+        const late = RuviaMapMarker(
+          latitude: 53.3300,
+          longitude: 11.4900,
+          type: RuviaMapMarkerType.vehicleWarning,
+          label: "LUP-RB 101 · +4 Min.",
+          id: "shift-101",
+        );
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
+
+        await moveTo(tester, const [late]);
+
+        expect(platform.sources["ruvia-markers"], markersFeatureCollection([late]));
+        expect(tester.hasRunningAnimations, isFalse);
+      });
+
+      testWidgets("puts a gliding vehicle at its new place when the glide's time drops to zero", (tester) async {
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
+        await moveTo(tester, const [north]);
+        await tester.pump(const Duration(seconds: 2));
+
+        await moveTo(tester, const [north], markerGlide: Duration.zero);
+
+        expect(platform.sources["ruvia-markers"], markersFeatureCollection([north]));
+        expect(tester.hasRunningAnimations, isFalse);
+      });
+
+      testWidgets("moves every marker at once while the system turns animations off", (tester) async {
+        await pumpComponent(
+          tester,
+          sized(
+            const MediaQuery(
+              data: MediaQueryData(disableAnimations: true),
+              child: RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]),
+            ),
+          ),
+        );
+        await tester.pump();
+        final platform = platforms.single..loadStyle();
+        await tester.pumpAndSettle();
+
+        await pumpComponent(
+          tester,
+          sized(
+            const MediaQuery(
+              data: MediaQueryData(disableAnimations: true),
+              child: RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [north]),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(platform.sources["ruvia-markers"], markersFeatureCollection([north]));
+        expect(tester.hasRunningAnimations, isFalse);
+      });
+
+      testWidgets("moves every marker at once without a glide, in one update of the map", (tester) async {
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markers: [vehicle]));
+        final updates = platform.sourceUpdates.where((source) => source == "ruvia-markers").length;
+
+        await moveTo(tester, const [north], markerGlide: Duration.zero);
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(platform.sources["ruvia-markers"], markersFeatureCollection([north]));
+        expect(platform.sourceUpdates.where((source) => source == "ruvia-markers").length - updates, 1);
+      });
+    });
+
     testWidgets("with a frame key, frames the first shapes that come after it showed none", (tester) async {
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles"));
 
