@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.53.0
+
+`RuviaAreaMap` lets a moving vehicle glide across the map instead of jumping.
+
+- A vehicle on the live map moved only when the page fetched its new position, every 15 seconds, and then jumped up to 300 m at once. With the new `markerGlide`, a marker with an id that moves glides from where it shows to its new place, in a straight line at an even pace over that time. A move that comes during a glide glides on from where the marker is then, so the vehicle never jumps back.
+- A move longer than `RuviaAreaMap.glideMaxMetres`, 2 km, still jumps: farther, a straight glide would cross the map where no road goes. Markers without an id, and every marker while the system turns animations off, still jump too.
+- A glide shows its markers' way about ten times a second.
+- `markerGlide` is `Duration.zero` by default, so nothing changes until an app sets it. Nothing is removed.
+
 ## 0.52.0
 
 `RuviaAreaMap` keeps the labels of a trip's stops from running into a vehicle's or each other's.
