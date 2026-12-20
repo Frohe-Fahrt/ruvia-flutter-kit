@@ -11,13 +11,15 @@ import "package:ruvia_kit/presentation/components/map/ruvia_map_attribution.dart
 import "package:ruvia_kit/presentation/components/map/ruvia_map_geojson.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_route_arrow.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_vehicle_badge.dart";
 
 /// A map of OpenFreeMap (Positron, or Fiord in the dark theme), with its names in the
 /// app's language where the map data has them, that draws [areas] as outlines on the
 /// map as it is, with the map around them dimmed (a faulty area as a surface in error,
 /// cutting out nothing; a timed one as a surface in gold with a dashed outline) and the label of each in its middle, [points] as rings and
-/// [markers] as the dots of a trip's pick-up and drop-off and of vehicles (of many, calm,
-/// warning or alert by how each does), each with its label to its right where it has
+/// [markers] as the dots of a trip's pick-up and drop-off and vehicles as badges with a
+/// bus on them, pointed the way each goes where it has a heading (of many, calm, warning
+/// or alert by how each does), each with its label to its right where it has
 /// one (a vehicle's always; of the pick-ups and drop-offs, where they overlap, the
 /// first's), and the signs of stop places below them, with their names where
 /// there is room, [routes] as lines below the markers with arrows that point the way
@@ -155,17 +157,29 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
   static const double _stopPlaceRadius = 9;
   static const double _virtualStopPlaceRadius = 6;
 
-  /// A vehicle among many that runs as planned is a small dot, so 40 of them stay calm;
-  /// one that deviates or is in trouble is the size of a ride's vehicle on a wide halo
-  /// of its colour, which finds the eye among them.
-  static const double _calmVehicleRadius = 5;
-  static const double _vehicleHaloRadius = 14;
+  /// A vehicle is a badge with a bus on it, so it reads as a vehicle among the map's
+  /// places and a trip's stops. Of many, one that runs as planned is the smallest; one
+  /// that deviates or is in trouble is larger, on a wide halo of its colour, which finds
+  /// the eye among them; a ride's own vehicle is the largest.
+  static const double _calmVehicleDiameter = 24;
+  static const double _flaggedVehicleDiameter = 26;
+  static const double _rideVehicleDiameter = 28;
+  static const double _vehicleHaloRadius = 20;
   static const double _vehicleHaloOpacity = 0.28;
+  static const List<RuviaMapMarkerType> _vehicleTypes = [
+    RuviaMapMarkerType.vehicleCalm,
+    RuviaMapMarkerType.vehicle,
+    RuviaMapMarkerType.vehicleWarning,
+    RuviaMapMarkerType.vehicleAlert,
+  ];
 
-  /// A marker that takes taps does so within the radius of a flagged vehicle's halo, so a
-  /// mouse or a finger finds even a calm vehicle's small dot.
+  /// A vehicle's label starts beyond its badge and the badge's tip, wherever it points.
+  static const double _vehicleLabelOffset = 1.7;
+
+  /// A marker that takes taps does so on all of a vehicle's badge with its outline, so a
+  /// mouse or a finger finds it.
   static const String _markerHitsLayer = "ruvia-marker-hits";
-  static const double _markerHitRadius = 14;
+  static const double _markerHitRadius = 16;
 
   /// How far the theme's scrim dims the map outside the areas: enough to set them
   /// apart, little enough to read the places around them. Fiord's navy needs more.
@@ -186,9 +200,10 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
   static const double _straightRouteBandWidth = 7;
 
   /// A route's arrows: arrowheads in the route colour outlined in the surface's, wider
-  /// than the line, every 80 px along it, drawn for screens of up to three pixels a point.
+  /// than the line, every 80 px along it. They and the vehicles' badges are drawn for
+  /// screens of up to three pixels a point.
   static const String _routeArrowImage = "ruvia-route-arrow";
-  static const int _routeArrowPixelRatio = 3;
+  static const int _imagePixelRatio = 3;
   static const double _routeArrowSpacing = 80;
 
   /// A glide shows its markers' way about ten times a second: smooth for a vehicle at
@@ -313,7 +328,6 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
     final green = colors.green.toHexStringRGB();
     final gold = colors.gold.toHexStringRGB();
     final ink = colors.ink.toHexStringRGB();
-    final inkMuted = colors.inkMuted.toHexStringRGB();
     final surface = colors.surface.toHexStringRGB();
     final scrim = colors.scrim.toHexStringRGB();
     final stop = colors.stop.toHexStringRGB();
@@ -462,29 +476,11 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
     );
     // Vehicles come last, so they show above a stop they reach; of many, those that run as
     // planned stay below the trip's vehicle, those that deviate show above it.
-    await controller.addCircleLayer(
-      _markersSource,
-      "ruvia-vehicles-calm",
-      CircleLayerProperties(circleRadius: _calmVehicleRadius, circleColor: inkMuted, circleStrokeColor: surface, circleStrokeWidth: 2),
-      filter: _ofMarkerType(RuviaMapMarkerType.vehicleCalm),
-      enableInteraction: false,
-    );
-    await controller.addCircleLayer(
-      _markersSource,
-      "ruvia-vehicle",
-      CircleLayerProperties(circleRadius: RuviaSize.vehicle / 2, circleColor: gold, circleStrokeColor: surface, circleStrokeWidth: 3),
-      filter: _ofMarkerType(RuviaMapMarkerType.vehicle),
-      enableInteraction: false,
-    );
-    await controller.addCircleLayer(
-      _markersSource,
-      "ruvia-vehicle-centre",
-      CircleLayerProperties(circleRadius: 3, circleColor: ink),
-      filter: _ofMarkerType(RuviaMapMarkerType.vehicle),
-      enableInteraction: false,
-    );
-    await _addFlaggedVehicleLayers(controller, "warning", RuviaMapMarkerType.vehicleWarning, gold, surface);
-    await _addFlaggedVehicleLayers(controller, "alert", RuviaMapMarkerType.vehicleAlert, error, surface);
+    await _addVehicleImages(controller, colors);
+    await _addVehicleLayers(controller, RuviaMapMarkerType.vehicleCalm, "ruvia-vehicles-calm");
+    await _addVehicleLayers(controller, RuviaMapMarkerType.vehicle, "ruvia-vehicle");
+    await _addVehicleLayers(controller, RuviaMapMarkerType.vehicleWarning, "ruvia-vehicles-warning", halo: gold);
+    await _addVehicleLayers(controller, RuviaMapMarkerType.vehicleAlert, "ruvia-vehicles-alert", halo: error);
     // Where the labels of a trip's stops would overlap a vehicle's or each other's, the map
     // leaves out those of later stops until it is zoomed in.
     await controller.addSymbolLayer(
@@ -524,7 +520,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
         textAnchor: "left",
         textOffset: [
           Expressions.literal,
-          [1.1, 0],
+          [_vehicleLabelOffset, 0],
         ],
         // A dispatcher must see every vehicle's plate, even where two vehicles meet; other
         // labels make room for it.
@@ -555,23 +551,75 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
     await controller.setMapLanguage(language);
   }
 
-  // A vehicle that deviates or is in trouble: a dot in [color] on a halo of it.
-  Future<void> _addFlaggedVehicleLayers(MapLibreMapController controller, String name, RuviaMapMarkerType type, String color, String surface) async {
-    await controller.addCircleLayer(
+  // A new style drops the images, so each style gets the badges and buses in its theme's
+  // colours: of each vehicle type a plain badge, a pointed one and its bus.
+  Future<void> _addVehicleImages(MapLibreMapController controller, RuviaColors colors) async {
+    for (final type in _vehicleTypes) {
+      final (:fill, :bus) = vehicleBadgeColors(type, colors);
+      for (final pointed in const [false, true]) {
+        await controller.addImage(
+          _vehicleBadgeImage(type, pointed: pointed),
+          vehicleBadgePng(fill: fill, outline: colors.surface, diameter: _vehicleDiameter(type), pointed: pointed, pixelRatio: _imagePixelRatio),
+          false,
+          _imagePixelRatio.toDouble(),
+        );
+      }
+      await controller.addImage(_vehicleBusImage(type), vehicleBusPng(color: bus, pixelRatio: _imagePixelRatio), false, _imagePixelRatio.toDouble());
+    }
+  }
+
+  // The vehicles of [type] as [layerId]: their badges, each turned the way it goes where
+  // it has a heading, and upright buses above them; with a [halo], on a halo of it.
+  Future<void> _addVehicleLayers(MapLibreMapController controller, RuviaMapMarkerType type, String layerId, {String? halo}) async {
+    if (halo != null) {
+      await controller.addCircleLayer(
+        _markersSource,
+        "$layerId-halo",
+        CircleLayerProperties(circleRadius: _vehicleHaloRadius, circleColor: halo, circleOpacity: _vehicleHaloOpacity),
+        filter: _ofMarkerType(type),
+        enableInteraction: false,
+      );
+    }
+    await controller.addSymbolLayer(
       _markersSource,
-      "ruvia-vehicles-$name-halo",
-      CircleLayerProperties(circleRadius: _vehicleHaloRadius, circleColor: color, circleOpacity: _vehicleHaloOpacity),
+      layerId,
+      SymbolLayerProperties(
+        iconImage: [
+          "case",
+          const ["has", "heading"],
+          _vehicleBadgeImage(type, pointed: true),
+          _vehicleBadgeImage(type, pointed: false),
+        ],
+        iconRotate: const [
+          "coalesce",
+          ["get", "heading"],
+          0,
+        ],
+        iconRotationAlignment: "map",
+        iconAllowOverlap: true,
+        iconIgnorePlacement: true,
+      ),
       filter: _ofMarkerType(type),
       enableInteraction: false,
     );
-    await controller.addCircleLayer(
+    await controller.addSymbolLayer(
       _markersSource,
-      "ruvia-vehicles-$name",
-      CircleLayerProperties(circleRadius: RuviaSize.vehicle / 2, circleColor: color, circleStrokeColor: surface, circleStrokeWidth: 3),
+      "$layerId-bus",
+      SymbolLayerProperties(iconImage: _vehicleBusImage(type), iconAllowOverlap: true, iconIgnorePlacement: true),
       filter: _ofMarkerType(type),
       enableInteraction: false,
     );
   }
+
+  static double _vehicleDiameter(RuviaMapMarkerType type) => switch (type) {
+    RuviaMapMarkerType.vehicle => _rideVehicleDiameter,
+    RuviaMapMarkerType.vehicleWarning || RuviaMapMarkerType.vehicleAlert => _flaggedVehicleDiameter,
+    _ => _calmVehicleDiameter,
+  };
+
+  static String _vehicleBadgeImage(RuviaMapMarkerType type, {required bool pointed}) => "ruvia-${type.name}-badge${pointed ? "-pointed" : ""}";
+
+  static String _vehicleBusImage(RuviaMapMarkerType type) => "ruvia-${type.name}-bus";
 
   Future<void> _showShapes({bool frame = true}) async {
     final controller = _controller!;
@@ -629,9 +677,9 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
     // A new style drops the images, so each style gets the arrow in its theme's colours.
     await controller.addImage(
       _routeArrowImage,
-      routeArrowPng(fill: colors.route, outline: colors.surface, pixelRatio: _routeArrowPixelRatio),
+      routeArrowPng(fill: colors.route, outline: colors.surface, pixelRatio: _imagePixelRatio),
       false,
-      _routeArrowPixelRatio.toDouble(),
+      _imagePixelRatio.toDouble(),
     );
     await controller.addSymbolLayer(
       _routesSource,
@@ -718,6 +766,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
       type: marker.type,
       label: marker.label,
       id: marker.id,
+      heading: marker.heading,
     );
   }
 

@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ruvia_kit/ruvia_kit.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_vehicle_badge.dart";
 import "package:ruvia_kit/testing.dart";
 
 import "../../helpers/screen_test_harness.dart";
@@ -37,29 +38,28 @@ void main() {
         expect(decorationOf(tester, find.byType(Container).first).color, colors.gold);
       });
 
-      testWidgets("is a small muted dot with a thin ring for a vehicle that runs as planned in the $mode theme", (tester) async {
+      testWidgets("is a small badge in primary for a vehicle that runs as planned in the $mode theme", (tester) async {
         await pumpComponent(tester, const RuviaStopDot(type: RuviaMapMarkerType.vehicleCalm), theme: theme);
 
-        expect(tester.getSize(find.byType(RuviaStopDot)), const Size(10, 10));
-        expect(find.byType(Container), findsOneWidget);
-        final dot = decorationOf(tester, find.byType(Container));
-        expect(dot.color, colors.inkMuted);
-        expect(dot.shape, BoxShape.circle);
-        expect(dot.boxShadow, [BoxShadow(color: colors.surface, spreadRadius: 2)]);
+        expect(tester.getSize(find.byType(RuviaStopDot)), const Size(16, 16));
+        final badge = tester.widget<RuviaVehicleBadge>(find.byType(RuviaVehicleBadge));
+        expect(badge.type, RuviaMapMarkerType.vehicleCalm);
+        expect(badge.size, 16);
+        expect(decorationOf(tester, find.byType(Container)).color, colors.primary);
       });
 
       for (final (name, type, color) in [("gold", RuviaMapMarkerType.vehicleWarning, colors.gold), ("error", RuviaMapMarkerType.vehicleAlert, colors.error)]) {
-        testWidgets("is a vehicle's dot in $name on a halo of it for ${type.name} in the $mode theme", (tester) async {
+        testWidgets("is a vehicle's badge in $name on a halo of it for ${type.name} in the $mode theme", (tester) async {
           await pumpComponent(tester, RuviaStopDot(type: type), theme: theme);
 
           expect(tester.getSize(find.byType(RuviaStopDot)), const Size(28, 28));
           final halo = decorationOf(tester, find.byType(Container).first);
           expect(halo.color, color.withValues(alpha: 0.28));
           expect(halo.shape, BoxShape.circle);
-          expect(tester.getSize(find.byType(Container).last), const Size(RuviaSize.vehicle, RuviaSize.vehicle));
-          final dot = decorationOf(tester, find.byType(Container).last);
-          expect(dot.color, color);
-          expect(dot.boxShadow, [BoxShadow(color: colors.surface, spreadRadius: 3)]);
+          final badge = tester.widget<RuviaVehicleBadge>(find.byType(RuviaVehicleBadge));
+          expect(badge.type, type);
+          expect(tester.getSize(find.byType(RuviaVehicleBadge)), const Size(RuviaSize.vehicle, RuviaSize.vehicle));
+          expect(decorationOf(tester, find.byType(Container).last).color, color);
         });
       }
 
