@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.51.0
+
+`RuviaPage` shows each stop of Tab whole, with its ring, up or down (RUVIA Standard 18, WCAG 2.4.7 and 2.4.11).
+
+- Flutter scrolled a stop Tab reached into sight only the way Tab went, and only to its edge. On a phone, Shift+Tab from the pinned action to the last section left that section below the action, Tab round from the action left the first section above the page's top, and a stop at the bottom showed its ring without the lower line. Now the page scrolls the least that shows the stop with the ring the kit draws around it, either way.
+- When Tab passes a field in the same frame as it reaches the next stop, the field no longer scrolls the page back to its caret afterwards: the stop that has the focus once the frame is laid out is the one shown.
+- The passenger app had the same in its own page since its 15th accessibility step; the driver app gets it with this release.
+- Nothing is removed.
+
 ## 0.50.0
 
 `RuviaSegmentedChoice` goes in even rows before one below the other, so the four times of a booking stay two and two on a phone (RUVIA Standard 18).

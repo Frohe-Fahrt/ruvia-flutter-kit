@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
+import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 
 /// A page of a signed-in app: its title and intro, its sections and its main action,
 /// with [leading] above the title, such as a link back.
@@ -9,7 +10,10 @@ import "package:ruvia_kit/config/ruvia_dimensions.dart";
 /// [trailing] scrolls with the sections; in a wider window the action follows the
 /// sections and [trailing] follows the action, in a column of at most
 /// [RuviaSize.contentMaxWidth].
-class RuviaPage extends StatelessWidget {
+///
+/// The page shows each stop the keyboard's focus reaches whole, with the ring drawn around
+/// it, scrolling as little as that needs, up or down.
+class RuviaPage extends StatefulWidget {
   final String title;
   final String? intro;
   final Widget? leading;
@@ -20,7 +24,47 @@ class RuviaPage extends StatelessWidget {
   const RuviaPage({super.key, required this.title, this.intro, this.leading, required this.children, this.action, this.trailing = const []});
 
   @override
+  State<RuviaPage> createState() => _RuviaPageState();
+}
+
+class _RuviaPageState extends State<RuviaPage> {
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_showFocus);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_showFocus);
+    super.dispose();
+  }
+
+  // Flutter scrolls a stop Tab reaches into sight only the way Tab goes, so Shift+Tab from
+  // the pinned action to the last section, scrolled below it, would leave that out of sight,
+  // and only to the stop's edge, which leaves the ring drawn around it half hidden.
+  // After the frame: a field Tab passed starts to scroll back to its caret then, and the
+  // stop that has the focus by then is the one to show.
+  void _showFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final focused = FocusManager.instance.primaryFocus?.context;
+      final box = focused?.findRenderObject();
+      if (focused == null || box is! RenderBox) return;
+      // The field's scroll has only begun: stop it where it is, so it takes the page no further.
+      final position = Scrollable.maybeOf(focused)?.position;
+      if (position != null && position.isScrollingNotifier.value) position.jumpTo(position.pixels);
+      box.showOnScreen(rect: (Offset.zero & box.size).inflate(RuviaFocusRing.outset));
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final title = widget.title;
+    final intro = widget.intro;
+    final leading = widget.leading;
+    final children = widget.children;
+    final action = widget.action;
+    final trailing = widget.trailing;
     final compact = MediaQuery.sizeOf(context).width < RuviaSize.compactWindowMaxWidth;
     final header = _Header(title: title, intro: intro, leading: leading);
 
