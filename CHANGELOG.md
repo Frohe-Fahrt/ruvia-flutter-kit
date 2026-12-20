@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.49.0
+
+The kit's maps take no stop of Tab that shows nothing, in a browser (RUVIA Standard 18, WCAG 2.4.3 and 2.4.7).
+
+- In a browser the map, and the elements that keep clicks on its zoom buttons and its (i) from the map below, are elements of the page, and Flutter gave each a stop of Tab: three stops on every map that showed no ring and did nothing, as on the portal's Live page. `RuviaAreaMap` and `RuviaAreaSketchMap` now leave the map out of the order of Tab, and their zoom buttons and (i) keep those elements behind them, out of it too. The buttons are the stops, with their ring, as before.
+- No key moves the map, as before: its buttons zoom it.
+- Nothing is removed.
+
 ## 0.48.0
 
 A vehicle on the map can be tapped, so a dispatcher opens what it drives from the map.

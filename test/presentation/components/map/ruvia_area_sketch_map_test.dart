@@ -90,6 +90,16 @@ void main() {
       expect(map.initialCameraPosition, const CameraPosition(target: LatLng(51.16, 10.45), zoom: 5));
     });
 
+    testWidgets("takes no stop of Tab itself in a browser, where an element of the page would get one: its buttons are the stops", (tester) async {
+      await pumpComponent(tester, sized(sketchMap(_Calls())));
+
+      expect(
+        find.ancestor(of: find.byType(MapLibreMap), matching: find.byWidgetPredicate((widget) => widget is ExcludeFocus && widget.excluding)),
+        findsOneWidget,
+      );
+      expect(find.ancestor(of: find.byTooltip("Vergrößern"), matching: find.byType(ExcludeFocus)), findsNothing);
+    });
+
     testWidgets("has zoom buttons named in German", (tester) async {
       await pumpComponent(tester, sized(sketchMap(_Calls())));
 

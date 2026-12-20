@@ -125,25 +125,29 @@ class _RuviaAreaSketchMapState extends State<RuviaAreaSketchMap> {
       borderRadius: BorderRadius.circular(RuviaRadius.md),
       child: Stack(
         children: [
-          MapLibreMap(
-            styleString: dark ? RuviaAreaMap.darkStyle : RuviaAreaMap.lightStyle,
-            initialCameraPosition: _germany,
-            minMaxZoomPreference: const MinMaxZoomPreference(null, 18),
-            onMapCreated: _onMapCreated,
-            onStyleLoadedCallback: _onStyleLoaded,
-            onMapClick: (point, latLng) => widget.onMapTap(_point(latLng)),
-            rotateGesturesEnabled: false,
-            tiltGesturesEnabled: false,
-            zoomGesturesEnabled: true,
-            // Points are set with clicks: two quick ones are two points, not a zoom.
-            doubleClickZoomEnabled: false,
-            compassEnabled: false,
-            logoEnabled: false,
-            annotationOrder: const [],
-            // In a browser the kit credits the map itself, folded behind an (i).
-            attributionEnabled: !RuviaAreaSketchMap.debugRunsOnWeb,
-            attributionButtonPosition: AttributionButtonPosition.bottomRight,
-            attributionButtonColor: colors.inkMuted,
+          // In a browser the map is an element of the page, and Flutter would give it a stop of
+          // Tab that shows no ring and does nothing: no key moves the map. Its buttons are the stops.
+          ExcludeFocus(
+            child: MapLibreMap(
+              styleString: dark ? RuviaAreaMap.darkStyle : RuviaAreaMap.lightStyle,
+              initialCameraPosition: _germany,
+              minMaxZoomPreference: const MinMaxZoomPreference(null, 18),
+              onMapCreated: _onMapCreated,
+              onStyleLoadedCallback: _onStyleLoaded,
+              onMapClick: (point, latLng) => widget.onMapTap(_point(latLng)),
+              rotateGesturesEnabled: false,
+              tiltGesturesEnabled: false,
+              zoomGesturesEnabled: true,
+              // Points are set with clicks: two quick ones are two points, not a zoom.
+              doubleClickZoomEnabled: false,
+              compassEnabled: false,
+              logoEnabled: false,
+              annotationOrder: const [],
+              // In a browser the kit credits the map itself, folded behind an (i).
+              attributionEnabled: !RuviaAreaSketchMap.debugRunsOnWeb,
+              attributionButtonPosition: AttributionButtonPosition.bottomRight,
+              attributionButtonColor: colors.inkMuted,
+            ),
           ),
           Positioned(
             top: RuviaSpacing.space3,

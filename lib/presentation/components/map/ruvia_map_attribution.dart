@@ -1,8 +1,8 @@
 import "package:flutter/material.dart";
-import "package:pointer_interceptor/pointer_interceptor.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
 import "package:ruvia_kit/l10n/ruvia_kit_localizations.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_click_shield.dart";
 import "package:ruvia_kit/presentation/components/ruvia_focus_ring.dart";
 import "package:url_launcher/url_launcher.dart";
 
@@ -36,7 +36,8 @@ class _RuviaMapAttributionState extends State<RuviaMapAttribution> {
     final l10n = RuviaKitLocalizations.of(context)!;
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.inkMuted);
 
-    return PointerInterceptor(
+    return RuviaMapClickShield(
+      intercepting: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,

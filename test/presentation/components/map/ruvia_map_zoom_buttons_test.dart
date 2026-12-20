@@ -1,5 +1,5 @@
 import "package:flutter_test/flutter_test.dart";
-import "package:pointer_interceptor/pointer_interceptor.dart";
+import "package:ruvia_kit/presentation/components/map/ruvia_map_click_shield.dart";
 import "package:ruvia_kit/presentation/components/map/ruvia_map_zoom_buttons.dart";
 import "package:ruvia_kit/testing.dart";
 
@@ -29,16 +29,16 @@ void main() {
 
     await pump(tester);
 
-    final shield = find.byType(PointerInterceptor);
+    final shield = find.byType(RuviaMapClickShield);
     expect(find.descendant(of: shield, matching: find.byTooltip("Vergrößern")), findsOneWidget);
     expect(find.descendant(of: shield, matching: find.byTooltip("Verkleinern")), findsOneWidget);
-    expect(tester.widget<PointerInterceptor>(shield).intercepting, isTrue);
+    expect(tester.widget<RuviaMapClickShield>(shield).intercepting, isTrue);
   });
 
   testWidgets("puts no view of its own under the buttons in an app, where Flutter keeps the clicks from the map", (tester) async {
     await pump(tester);
 
-    expect(tester.widget<PointerInterceptor>(find.byType(PointerInterceptor)).intercepting, isFalse);
+    expect(tester.widget<RuviaMapClickShield>(find.byType(RuviaMapClickShield)).intercepting, isFalse);
   });
 
   group("accessibility", () {

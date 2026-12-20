@@ -30,6 +30,16 @@ void main() {
       expect(tester.widget<MapLibreMap>(find.byType(MapLibreMap)).styleString, "https://tiles.openfreemap.org/styles/fiord");
     });
 
+    testWidgets("takes no stop of Tab itself in a browser, where an element of the page would get one: its buttons are the stops", (tester) async {
+      await pumpComponent(tester, sized(const RuviaAreaMap()));
+
+      expect(
+        find.ancestor(of: find.byType(MapLibreMap), matching: find.byWidgetPredicate((widget) => widget is ExcludeFocus && widget.excluding)),
+        findsOneWidget,
+      );
+      expect(find.ancestor(of: find.byTooltip("Vergrößern"), matching: find.byType(ExcludeFocus)), findsNothing);
+    });
+
     testWidgets("keeps the map flat and leaves out MapLibre's logo and compass", (tester) async {
       await pumpComponent(tester, sized(const RuviaAreaMap()));
 
