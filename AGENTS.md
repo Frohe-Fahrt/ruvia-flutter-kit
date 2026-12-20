@@ -30,6 +30,6 @@ flutter gen-l10n          # after editing an ARB file; commit the generated file
 flutter analyze
 dart format --line-length 160 lib test
 flutter test
-flutter test --platform chrome test/logic/services/ruvia_startup_web_test.dart test/config/theme_data_web_test.dart test/presentation/components/map/ruvia_map_geojson_test.dart test/presentation/components/map/ruvia_route_arrow_test.dart   # what only a browser shows, such as the mask clipped with numbers that are doubles there, or the route arrow drawn with its integers
+flutter test --platform chrome test/logic/services/ruvia_startup_web_test.dart test/config/theme_data_web_test.dart test/presentation/components/map/ruvia_map_geojson_test.dart test/presentation/components/map/ruvia_route_arrow_test.dart test/presentation/components/map/ruvia_vehicle_badge_test.dart   # what only a browser shows, such as the mask clipped with numbers that are doubles there, or the route arrow and the vehicle badges drawn with their integers
 cd example && flutter run -d ios                       # local API; --target=lib/main_stg.dart for staging
 ```

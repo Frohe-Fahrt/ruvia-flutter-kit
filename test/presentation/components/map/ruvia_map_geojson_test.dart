@@ -659,6 +659,14 @@ void main() {
         },
       ]);
     });
+
+    test("gives a marker with a heading that heading as a property", () {
+      final collection = markersFeatureCollection([
+        const RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicleWarning, heading: 271.5),
+      ]);
+
+      expect((collection["features"] as List).single["properties"], {"type": "vehicleWarning", "order": 0, "heading": 271.5});
+    });
   });
 
   group("routesFeatureCollection", () {

@@ -51,19 +51,20 @@ enum RuviaMapMarkerType {
   /// Where the trip ends: a dot in ink with a light centre.
   dropOff,
 
-  /// Where the vehicle is: a larger dot in gold with an ink centre, above the stops.
+  /// Where the vehicle of a ride is: the largest badge, in gold with a bus in navy, above
+  /// the stops.
   vehicle,
 
-  /// A vehicle among many that runs as planned: a small dot in the muted ink, below every
-  /// other vehicle, so many of them stay calm.
+  /// A vehicle among many that runs as planned: the smallest badge, in primary with a bus
+  /// in its contrast colour, below every other vehicle.
   vehicleCalm,
 
-  /// A vehicle that deviates, such as one running late or without a position: a dot in
-  /// gold on a halo of gold, above the calm ones.
+  /// A vehicle that deviates, such as one running late or without a position: a badge in
+  /// gold with a bus in navy on a halo of gold, above the calm ones.
   vehicleWarning,
 
   /// A vehicle in trouble, such as one whose driver called for help or that broke down: a
-  /// dot in the error colour on a halo of it, above every other vehicle.
+  /// badge in the error colour on a halo of it, above every other vehicle.
   vehicleAlert,
 
   /// A stop with a sign: a disc in the stop colour with an H, below a trip's ends.
@@ -87,7 +88,11 @@ class RuviaMapMarker extends Equatable {
   /// of the shift a vehicle drives; a marker without one takes no tap.
   final String? id;
 
-  const RuviaMapMarker({required this.latitude, required this.longitude, required this.type, this.label, this.id});
+  /// The way a vehicle goes, in degrees clockwise from north: its badge points it. A
+  /// vehicle without one, such as one standing, has a round badge.
+  final double? heading;
+
+  const RuviaMapMarker({required this.latitude, required this.longitude, required this.type, this.label, this.id, this.heading});
 
   /// The marker of [stopPlace], by its kind, with its name as the label unless it is not
   /// [labelled].
@@ -96,10 +101,11 @@ class RuviaMapMarker extends Equatable {
       longitude = stopPlace.longitude,
       type = stopPlace.kind == StopPlaceKind.virtualStop ? RuviaMapMarkerType.virtualStopPlace : RuviaMapMarkerType.stopPlace,
       label = labelled ? stopPlace.name : null,
-      id = null;
+      id = null,
+      heading = null;
 
   @override
-  List<Object?> get props => [latitude, longitude, type, label, id];
+  List<Object?> get props => [latitude, longitude, type, label, id, heading];
 }
 
 /// How a [RuviaMapRoute] runs.

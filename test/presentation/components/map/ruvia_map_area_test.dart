@@ -112,5 +112,12 @@ void main() {
       expect(first, isNot(second));
       expect(first, const RuviaMapMarker(latitude: 53.30, longitude: 11.53, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1"));
     });
+
+    test("tells apart markers that differ only in their heading", () {
+      const north = RuviaMapMarker(latitude: 53.30, longitude: 11.53, type: RuviaMapMarkerType.vehicleCalm, heading: 0);
+
+      expect(north, isNot(const RuviaMapMarker(latitude: 53.30, longitude: 11.53, type: RuviaMapMarkerType.vehicleCalm, heading: 90)));
+      expect(north, isNot(const RuviaMapMarker(latitude: 53.30, longitude: 11.53, type: RuviaMapMarkerType.vehicleCalm)));
+    });
   });
 }

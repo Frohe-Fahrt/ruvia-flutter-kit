@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.54.0
+
+`RuviaAreaMap` draws every vehicle as a badge with a bus on it, which points the way the vehicle goes.
+
+- A vehicle running as planned was a grey dot of 10 points, hard to tell from a town's dot on the map, and on a tour it vanished at the route's start. Now each vehicle is a round badge with a bus, ringed in the surface colour, with a soft shadow below it: on plan 24 points in primary (navy, mint in the dark theme), deviating 26 in gold with a navy bus, in trouble 26 in the error colour, each of those two on its halo as before, and a ride's own vehicle 28 in gold.
+- A marker's new `heading`, in degrees clockwise from north, turns its badge into a drop whose tip points that way; the bus on it stays upright. A vehicle without one, such as one standing, keeps a round badge. The marker's GeoJSON feature carries it as the property `heading`, and a glide keeps it.
+- `RuviaStopDot` and `RuviaVehicleDot` show the same badges, so a legend matches the map: on plan 16 points, deviating and in trouble 18 on a halo of 28, a ride's vehicle 18. The new `RuviaVehicleBadge` draws one at any size.
+- Vehicles' labels sit further out, at 1.7 ems, beside the larger badges, and a marker with an id takes taps within 16 points of its place, up from 14.
+- Each vehicle type has a badge layer and a bus layer above it, `ruvia-vehicles-calm` and `ruvia-vehicles-calm-bus`, `ruvia-vehicle` and `ruvia-vehicle-bus`, and so on; the halos keep their layers. Nothing is removed.
+
 ## 0.53.0
 
 `RuviaAreaMap` lets a moving vehicle glide across the map instead of jumping.
