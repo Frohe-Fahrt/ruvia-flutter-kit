@@ -139,6 +139,44 @@ void main() {
       expectTextWhole(tester, find.byType(RuviaSegmentedChoice<String>));
     });
 
+    // The track's width that holds [perRow] shares of [share], with the room around them.
+    double trackFor(int perRow, double share) => 2 * RuviaSpacing.space1 + perRow * share + (perRow - 1) * RuviaSpacing.space1;
+
+    testWidgets("sets four options two and two where a label fits half the track but not a quarter, as the times of a booking on a phone", (tester) async {
+      await useRuviaFonts(tester);
+      const labels = ["Jetzt", "Abfahrt", "Ankunft", "Anschluss"];
+      final share = chosenWidth("Anschluss") + 2 * RuviaSpacing.space2;
+      final width = trackFor(2, share) + 1;
+      expect(trackFor(4, share), greaterThan(width));
+
+      await pumpLabels(tester, labels, width: width);
+
+      Rect rect(String label) => tester.getRect(find.byKey(Key(label)));
+      expect(rect("Abfahrt").top, rect("Jetzt").top);
+      expect(rect("Abfahrt").left, rect("Jetzt").right + RuviaSpacing.space1);
+      expect(rect("Ankunft").top, rect("Jetzt").bottom + RuviaSpacing.space1);
+      expect(rect("Ankunft").left, rect("Jetzt").left);
+      expect(rect("Anschluss").top, rect("Ankunft").top);
+      expect(rect("Anschluss").right, rect("Abfahrt").right);
+      expect(rect("Jetzt").width, (width - 2 * RuviaSpacing.space1 - RuviaSpacing.space1) / 2);
+      expectTextWhole(tester, find.byType(RuviaSegmentedChoice<String>));
+    });
+
+    testWidgets("sets five options three and two, not four and one, where four fit a row but five do not", (tester) async {
+      const labels = ["Mo", "Di", "Mi", "Do", "Fr"];
+      final share = chosenWidth("Mo") + 2 * RuviaSpacing.space2;
+      final width = trackFor(4, share) + 1;
+      expect(trackFor(5, share), greaterThan(width));
+
+      await pumpLabels(tester, labels, width: width);
+
+      double top(String label) => tester.getTopLeft(find.byKey(Key(label))).dy;
+      expect([top("Di"), top("Mi")], [top("Mo"), top("Mo")]);
+      expect(top("Do"), greaterThan(top("Mo")));
+      expect(top("Fr"), top("Do"));
+      expect(tester.getSize(find.byKey(const Key("Do"))).width, (width - 2 * RuviaSpacing.space1 - RuviaSpacing.space1) / 2);
+    });
+
     testWidgets("measures the widest label in the chosen weight with the room at its sides: side by side with a pixel to spare, below a pixel short", (
       tester,
     ) async {

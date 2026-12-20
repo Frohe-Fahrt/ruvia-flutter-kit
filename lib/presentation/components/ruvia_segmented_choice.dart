@@ -19,9 +19,9 @@ class RuviaSegmentedChoiceOption<T> {
 }
 
 /// A choice of one of a few [options], side by side on a track, the chosen one raised.
-/// Where a label no longer fits beside the others, as with text at 200 % on a phone,
-/// the options go one below the other, each across the track, and every label shows
-/// whole (WCAG 1.4.4).
+/// Where a label no longer fits beside the others, as four times of a booking on a phone
+/// or text at 200 %, the options go in rows of fewer, as even as they can be, down to one
+/// below the other, each across the track, and every label shows whole (WCAG 1.4.4).
 class RuviaSegmentedChoice<T> extends StatelessWidget {
   /// What the choice is about, for a screen reader.
   final String label;
@@ -80,8 +80,9 @@ class RuviaSegmentedChoice<T> extends StatelessWidget {
   }
 }
 
-/// The segments side by side, each with an equal share of the width, while the widest
-/// fits its share; otherwise one below the other, each across the width. Unlike a
+/// The segments in rows, each with an equal share of its row's width: as many to a row
+/// as the widest fits its share, in rows as even as they can be, so that four that do not
+/// fit side by side go two and two, not three and one. Unlike a
 /// `LayoutBuilder`, it answers its intrinsic sizes, which a page that fills the screen
 /// asks of what it holds.
 class _Segments extends MultiChildRenderObjectWidget {
@@ -128,9 +129,19 @@ class _RenderSegments extends RenderBox
 
   double get _besideWidth => _widest * childCount + _spacing * (childCount - 1);
 
-  double _share(double width) => (width - _spacing * (childCount - 1)) / childCount;
+  double _share(double width, int perRow) => (width - _spacing * (perRow - 1)) / perRow;
 
-  bool _fitsBeside(double width) => _widest <= _share(width) + precisionErrorTolerance;
+  bool _fits(double width, int perRow) => _widest <= _share(width, perRow) + precisionErrorTolerance;
+
+  // As many to a row as fit, then as even as the rows they need can hold them.
+  int _perRow(double width) {
+    var fitting = childCount;
+    while (fitting > 1 && !_fits(width, fitting)) {
+      fitting--;
+    }
+    final rows = (childCount / fitting).ceil();
+    return (childCount / rows).ceil();
+  }
 
   @override
   double computeMinIntrinsicWidth(double height) =>
@@ -157,37 +168,31 @@ class _RenderSegments extends RenderBox
   /// and answers the size they take together.
   Size _arrange(BoxConstraints constraints, {required bool place}) {
     final width = constraints.hasBoundedWidth ? constraints.maxWidth : _besideWidth;
-    return _fitsBeside(width) ? _beside(constraints, width, place: place) : _below(constraints, width, place: place);
+    if (childCount == 0) return constraints.constrain(Size(width, 0));
+
+    final children = getChildrenAsList();
+    final perRow = _perRow(width);
+    var top = 0.0;
+    for (var first = 0; first < children.length; first += perRow) {
+      if (first > 0) top += _spacing;
+      top += _row(children.sublist(first, math.min(first + perRow, children.length)), width: width, top: top, place: place);
+    }
+    return constraints.constrain(Size(width, top));
   }
 
-  // Side by side, each with its share of the width.
-  Size _beside(BoxConstraints constraints, double width, {required bool place}) {
-    final share = _share(width);
+  // One row, each segment with its share of the width; answers the row's height.
+  double _row(List<RenderBox> row, {required double width, required double top, required bool place}) {
+    final share = _share(width, row.length);
     final childConstraints = BoxConstraints.tightFor(width: share);
     var height = 0.0;
-    for (final (index, child) in getChildrenAsList().indexed) {
+    for (final (index, child) in row.indexed) {
       if (place) {
         child.layout(childConstraints, parentUsesSize: true);
-        _put(child, start: index * (share + _spacing), top: 0, childWidth: share, width: width);
+        _put(child, start: index * (share + _spacing), top: top, childWidth: share, width: width);
       }
       height = math.max(height, place ? child.size.height : child.getDryLayout(childConstraints).height);
     }
-    return constraints.constrain(Size(width, height));
-  }
-
-  // One below the other, each across the width.
-  Size _below(BoxConstraints constraints, double width, {required bool place}) {
-    var top = 0.0;
-    for (final (index, child) in getChildrenAsList().indexed) {
-      if (index > 0) top += _spacing;
-      final childConstraints = BoxConstraints.tightFor(width: width);
-      if (place) {
-        child.layout(childConstraints, parentUsesSize: true);
-        _put(child, start: 0, top: top, childWidth: width, width: width);
-      }
-      top += place ? child.size.height : child.getDryLayout(childConstraints).height;
-    }
-    return constraints.constrain(Size(width, top));
+    return height;
   }
 
   /// Places [child] [start] from the start edge of [width], the right one in a
