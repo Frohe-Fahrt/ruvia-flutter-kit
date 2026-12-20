@@ -99,6 +99,149 @@ void main() {
       expect(focused, ["section 1", "section 2", "section 3", "section 4", "action"]);
     });
 
+    String? focusedKey() {
+      String? found;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((element) {
+        final key = element.widget.key;
+        if (key is ValueKey<String> && (key.value.startsWith("section-") || key.value == "pageAction")) {
+          found = key.value;
+          return false;
+        }
+        return true;
+      });
+      return found;
+    }
+
+    // Whether the section with the focus shows whole, with the ring the kit draws around it,
+    // in the part of the page that scrolls, above the pinned action.
+    bool inSight(WidgetTester tester) {
+      final box = FocusManager.instance.primaryFocus!.context!.findRenderObject()! as RenderBox;
+      final rect = (box.localToGlobal(Offset.zero) & box.size).inflate(RuviaFocusRing.outset);
+      final view = tester.getRect(find.byType(SingleChildScrollView));
+      return rect.top >= view.top - 0.5 && rect.bottom <= view.bottom + 0.5;
+    }
+
+    // The stops Tab, or Shift+Tab when [back], reaches from [from] until it leaves the sections.
+    Future<List<String>> walk(WidgetTester tester, String from, {bool back = false}) async {
+      Focus.of(tester.element(find.descendant(of: find.byKey(Key(from)), matching: find.byType(Text)))).requestFocus();
+      await tester.pumpAndSettle();
+      final reached = <String>[];
+      for (var press = 0; press < 40; press++) {
+        if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+        await tester.pumpAndSettle();
+        final key = focusedKey();
+        reached.add(key ?? "?");
+        if (key != "pageAction") expect(inSight(tester), isTrue, reason: "$key in sight");
+        if (key == null || !key.startsWith("section-")) break;
+      }
+      return reached;
+    }
+
+    Widget section(int index, {double height = 120}) => SizedBox(
+      height: height,
+      child: TextButton(key: Key("section-$index"), onPressed: () {}, child: Text("Abschnitt $index")),
+    );
+
+    Future<void> pumpTallPage(WidgetTester tester) => pumpPage(
+      tester,
+      RuviaPage(
+        title: "Tour",
+        action: ElevatedButton(key: const Key("pageAction"), onPressed: () {}, child: const Text("Schicht beenden")),
+        children: [for (var index = 0; index < 20; index++) section(index)],
+      ),
+    );
+
+    testWidgets("shows every section Tab reaches whole, with its ring, also those scrolled below the action", (tester) async {
+      await pumpTallPage(tester);
+
+      final reached = await walk(tester, "section-0");
+
+      expect(reached, [for (var index = 1; index < 20; index++) "section-$index", "pageAction"]);
+    });
+
+    testWidgets("shows every section Shift+Tab reaches from the action whole, the last first", (tester) async {
+      await pumpTallPage(tester);
+
+      final reached = await walk(tester, "pageAction", back: true);
+
+      expect(reached.take(20), [for (var index = 19; index >= 0; index--) "section-$index"]);
+    });
+
+    testWidgets("shows the first section again when Tab goes round from the action to it", (tester) async {
+      await pumpTallPage(tester);
+      await walk(tester, "section-0");
+      expect(focusedKey(), "pageAction");
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(focusedKey(), "section-0");
+      expect(inSight(tester), isTrue);
+    });
+
+    testWidgets("shows the section Tab reaches when Tab passed a field in the same frame, though the field scrolls to its caret after it", (tester) async {
+      await pumpPage(
+        tester,
+        RuviaPage(
+          title: "Tour",
+          children: [
+            section(0),
+            const TextField(key: Key("sectionNote")),
+            // Far below the field, so a page scrolled to the field leaves the next section out of sight.
+            const SizedBox(height: 1200),
+            section(1),
+          ],
+        ),
+      );
+      Focus.of(tester.element(find.text("Abschnitt 0"))).requestFocus();
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(focusedKey(), "section-1");
+      expect(inSight(tester), isTrue);
+    });
+
+    testWidgets("keeps the section Tab reaches in sight when a field Tab passed in the same frame scrolls a little to its caret after it", (tester) async {
+      Future<void> pumpWithGap(double gap) => pumpPage(
+        tester,
+        RuviaPage(
+          title: "Tour",
+          children: [
+            section(0, height: 300),
+            const TextField(key: Key("sectionNote")),
+            SizedBox(height: gap),
+            section(1, height: 60),
+            const SizedBox(height: 2000),
+          ],
+        ),
+      );
+      await pumpWithGap(0);
+      final view = tester.getRect(find.byType(SingleChildScrollView));
+      final field = tester.getRect(find.byKey(const Key("sectionNote")));
+      final spacing = field.top - tester.getRect(find.byKey(const Key("section-0"))).bottom;
+      // The field starts 20 px above the page's top, where it scrolls to its caret, and the next
+      // section ends 8 px above the page's bottom, in sight with its ring until the page moves.
+      await pumpWithGap(view.height - 8 + 20 - field.height - 2 * spacing - 60);
+      Focus.of(tester.element(find.text("Abschnitt 0"))).requestFocus();
+      await tester.pumpAndSettle();
+      final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      position.jumpTo(position.pixels + tester.getRect(find.byKey(const Key("sectionNote"))).top - view.top + 20);
+      await tester.pump();
+      expect(tester.getRect(find.byKey(const Key("section-1"))).bottom, moreOrLessEquals(view.bottom - 8));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(focusedKey(), "section-1");
+      expect(inSight(tester), isTrue);
+    });
+
     testWidgets("is a phone up to 599 px", (tester) async {
       await pumpPage(
         tester,
