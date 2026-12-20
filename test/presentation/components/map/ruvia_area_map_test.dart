@@ -419,9 +419,9 @@ void main() {
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [alert, calm, warning]));
 
       expect((platform.sources["ruvia-markers"]!["features"] as List).map((feature) => feature["properties"]), [
-        {"type": "vehicleAlert", "label": "LUP-RB 214 · Notruf"},
-        {"type": "vehicleCalm"},
-        {"type": "vehicleWarning", "label": "LUP-RB 205 · +9 Min."},
+        {"type": "vehicleAlert", "order": 0, "label": "LUP-RB 214 · Notruf"},
+        {"type": "vehicleCalm", "order": 1},
+        {"type": "vehicleWarning", "order": 2, "label": "LUP-RB 205 · +9 Min."},
       ]);
       List<Object> ofType(String type) => [
         "==",
@@ -460,6 +460,7 @@ void main() {
         "ruvia-vehicles-warning",
         "ruvia-vehicles-alert-halo",
         "ruvia-vehicles-alert",
+        "ruvia-trip-labels",
         "ruvia-marker-labels",
         "ruvia-marker-hits",
       ]);
@@ -469,7 +470,7 @@ void main() {
         [
           "match",
           ["get", "type"],
-          ["stopPlace", "virtualStopPlace"],
+          ["stopPlace", "virtualStopPlace", "pickUp", "dropOff"],
           false,
           true,
         ],
@@ -501,9 +502,9 @@ void main() {
       final platform = await pumpLoadedMap(tester, RuviaAreaMap(markers: markers));
 
       expect((platform.sources["ruvia-markers"]!["features"] as List).map((feature) => feature["properties"]), [
-        {"type": "stopPlace", "label": "Hagenow, Markt"},
-        {"type": "virtualStopPlace", "label": "Lange Straße/Ecke Kirchstraße"},
-        {"type": "pickUp"},
+        {"type": "stopPlace", "order": 0, "label": "Hagenow, Markt"},
+        {"type": "virtualStopPlace", "order": 1, "label": "Lange Straße/Ecke Kirchstraße"},
+        {"type": "pickUp", "order": 2},
       ]);
       final stopPlaces = platform.layers["ruvia-stop-places"]!;
       expect(stopPlaces.sourceId, "ruvia-markers");
@@ -578,7 +579,7 @@ void main() {
 
       final platform = await pumpLoadedMap(tester, RuviaAreaMap(markers: [RuviaMapMarker.atStopPlace(stop, labelled: false)]));
 
-      expect((platform.sources["ruvia-markers"]!["features"] as List).single["properties"], {"type": "stopPlace"});
+      expect((platform.sources["ruvia-markers"]!["features"] as List).single["properties"], {"type": "stopPlace", "order": 0});
     });
 
     testWidgets("frames the vehicle with the trip, and again when it moves", (tester) async {
@@ -620,7 +621,7 @@ void main() {
       ]);
     });
 
-    testWidgets("writes each marker's label to its right in ink on the surface colour, above every marker", (tester) async {
+    testWidgets("writes each vehicle's label to its right in ink on the surface colour, above every marker, and makes other labels give way", (tester) async {
       const vehicle = RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle, label: "LUP-RB 101");
 
       final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [vehicle]));
@@ -633,7 +634,7 @@ void main() {
         [
           "match",
           ["get", "type"],
-          ["stopPlace", "virtualStopPlace"],
+          ["stopPlace", "virtualStopPlace", "pickUp", "dropOff"],
           false,
           true,
         ],
@@ -650,9 +651,47 @@ void main() {
         [1.1, 0],
       ]);
       expect(labels.properties["text-allow-overlap"], isTrue);
-      expect(labels.properties["text-ignore-placement"], isTrue);
+      expect(labels.properties.containsKey("text-ignore-placement"), isFalse);
       final layerIds = platform.layers.keys.toList();
       expect(layerIds.sublist(layerIds.length - 2), ["ruvia-marker-labels", "ruvia-marker-hits"]);
+    });
+
+    testWidgets("writes the labels of a trip's stops below the vehicles', the first stop's where they overlap", (tester) async {
+      const pickUp = RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp, label: "07:30 Uhr");
+      const dropOff = RuviaMapMarker(latitude: 53.3270, longitude: 11.5001, type: RuviaMapMarkerType.dropOff, label: "07:33 Uhr");
+
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(markers: [pickUp, dropOff]));
+
+      final labels = platform.layers["ruvia-trip-labels"]!;
+      expect(labels.sourceId, "ruvia-markers");
+      expect(labels.filter, [
+        "all",
+        ["has", "label"],
+        [
+          "match",
+          ["get", "type"],
+          ["pickUp", "dropOff"],
+          true,
+          false,
+        ],
+      ]);
+      expect(labels.properties["text-field"], ["get", "label"]);
+      expect(labels.properties["text-font"], ["Noto Sans Bold"]);
+      expect(labels.properties["text-size"], 13);
+      expect(labels.properties["text-color"], "#1d2b4f");
+      expect(labels.properties["text-halo-color"], "#f9fafc");
+      expect(labels.properties["text-halo-width"], 2);
+      expect(labels.properties["text-anchor"], "left");
+      expect(labels.properties["text-offset"], [
+        "literal",
+        [1.1, 0],
+      ]);
+      expect(labels.properties["symbol-sort-key"], ["get", "order"]);
+      expect(labels.properties.containsKey("text-allow-overlap"), isFalse);
+      expect(labels.properties.containsKey("text-ignore-placement"), isFalse);
+      final layerIds = platform.layers.keys.toList();
+      expect(layerIds.indexOf("ruvia-vehicles-alert"), lessThan(layerIds.indexOf("ruvia-trip-labels")));
+      expect(layerIds.indexOf("ruvia-trip-labels"), lessThan(layerIds.indexOf("ruvia-marker-labels")));
     });
 
     testWidgets("lets only markers with an id take taps, on one unseen layer above every marker", (tester) async {

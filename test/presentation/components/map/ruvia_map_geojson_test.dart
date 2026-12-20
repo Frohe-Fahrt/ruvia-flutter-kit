@@ -614,7 +614,7 @@ void main() {
   });
 
   group("markersFeatureCollection", () {
-    test("puts each marker into a point with its type and, when it has one, its label", () {
+    test("puts each marker into a point with its type, its place in the list and, when it has one, its label", () {
       final collection = markersFeatureCollection([
         const RuviaMapMarker(latitude: 53.3268, longitude: 11.4999, type: RuviaMapMarkerType.pickUp),
         const RuviaMapMarker(latitude: 53.3000, longitude: 11.5300, type: RuviaMapMarkerType.vehicle, label: "LUP-RB 101"),
@@ -625,7 +625,7 @@ void main() {
         "features": [
           {
             "type": "Feature",
-            "properties": {"type": "pickUp"},
+            "properties": {"type": "pickUp", "order": 0},
             "geometry": {
               "type": "Point",
               "coordinates": [11.4999, 53.3268],
@@ -633,7 +633,7 @@ void main() {
           },
           {
             "type": "Feature",
-            "properties": {"type": "vehicle", "label": "LUP-RB 101"},
+            "properties": {"type": "vehicle", "order": 1, "label": "LUP-RB 101"},
             "geometry": {
               "type": "Point",
               "coordinates": [11.5300, 53.3000],
@@ -651,7 +651,7 @@ void main() {
         {
           "type": "Feature",
           "id": "shift-1",
-          "properties": {"type": "vehicleCalm", "label": "LUP-RB 101", "tappable": true},
+          "properties": {"type": "vehicleCalm", "order": 0, "label": "LUP-RB 101", "tappable": true},
           "geometry": {
             "type": "Point",
             "coordinates": [11.5300, 53.3000],

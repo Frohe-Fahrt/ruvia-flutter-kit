@@ -17,7 +17,8 @@ import "package:ruvia_kit/presentation/components/map/ruvia_route_arrow.dart";
 /// cutting out nothing; a timed one as a surface in gold with a dashed outline) and the label of each in its middle, [points] as rings and
 /// [markers] as the dots of a trip's pick-up and drop-off and of vehicles (of many, calm,
 /// warning or alert by how each does), each with its label to its right where it has
-/// one, and the signs of stop places below them, with their names where
+/// one (a vehicle's always; of the pick-ups and drop-offs, where they overlap, the
+/// first's), and the signs of stop places below them, with their names where
 /// there is room, [routes] as lines below the markers with arrows that point the way
 /// each goes, and frames all of them
 /// above the map data's attribution in its bottom right, again whenever they change, or
@@ -429,6 +430,32 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     );
     await _addFlaggedVehicleLayers(controller, "warning", RuviaMapMarkerType.vehicleWarning, gold, surface);
     await _addFlaggedVehicleLayers(controller, "alert", RuviaMapMarkerType.vehicleAlert, error, surface);
+    // Where the labels of a trip's stops would overlap a vehicle's or each other's, the map
+    // leaves out those of later stops until it is zoomed in.
+    await controller.addSymbolLayer(
+      _markersSource,
+      "ruvia-trip-labels",
+      SymbolLayerProperties(
+        textField: [Expressions.get, "label"],
+        textFont: const [RuviaAreaMap.labelFont],
+        textSize: 13,
+        textColor: ink,
+        textHaloColor: surface,
+        textHaloWidth: 2,
+        textAnchor: "left",
+        textOffset: [
+          Expressions.literal,
+          [1.1, 0],
+        ],
+        symbolSortKey: [Expressions.get, "order"],
+      ),
+      filter: [
+        "all",
+        const [Expressions.has, "label"],
+        _ofMarkerTypes(_tripTypes),
+      ],
+      enableInteraction: false,
+    );
     await controller.addSymbolLayer(
       _markersSource,
       "ruvia-marker-labels",
@@ -444,14 +471,14 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
           Expressions.literal,
           [1.1, 0],
         ],
-        // A dispatcher must see every vehicle's plate, even where two vehicles meet.
+        // A dispatcher must see every vehicle's plate, even where two vehicles meet; other
+        // labels make room for it.
         textAllowOverlap: true,
-        textIgnorePlacement: true,
       ),
       filter: [
         "all",
         const [Expressions.has, "label"],
-        _ofMarkerTypes(_stopPlaceTypes, matching: false),
+        _ofMarkerTypes([..._stopPlaceTypes, ..._tripTypes], matching: false),
       ],
       enableInteraction: false,
     );
@@ -606,6 +633,7 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   ];
 
   static const List<RuviaMapMarkerType> _stopPlaceTypes = [RuviaMapMarkerType.stopPlace, RuviaMapMarkerType.virtualStopPlace];
+  static const List<RuviaMapMarkerType> _tripTypes = [RuviaMapMarkerType.pickUp, RuviaMapMarkerType.dropOff];
 
   /// Whether a marker is one of [types], or with [matching] false, none of them.
   static List<Object> _ofMarkerTypes(List<RuviaMapMarkerType> types, {bool matching = true}) => [

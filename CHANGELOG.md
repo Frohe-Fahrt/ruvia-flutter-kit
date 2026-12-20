@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.52.0
+
+`RuviaAreaMap` keeps the labels of a trip's stops from running into a vehicle's or each other's.
+
+- A vehicle's label was written over whatever lay to the right of its dot. On the live map's tour, a vehicle waiting at its stop showed „LUP-RB 209“ on top of „07:30 Uhr“, and two stops close together, as two addresses in Grabow, showed their times on top of each other. Now a vehicle's label is always written and the other labels make room for it: a pick-up's or drop-off's label that would overlap a vehicle's, or an earlier stop's, is left out until the map is zoomed in. Vehicles' labels still overlap each other, so that every plate shows.
+- Each marker's GeoJSON feature carries its place in `markers` in the new property `order`; the first of a trip's stops wins where two labels meet.
+- The labels of a trip's stops are in the new layer `ruvia-trip-labels`, below `ruvia-marker-labels`, which now holds only the vehicles' labels.
+- Nothing is removed.
+
 ## 0.51.1
 
 `RuviaPage` leaves alone a stop of the keyboard's focus that a page covered from the start holds (RUVIA Standard 18).
