@@ -35,6 +35,7 @@ export "logic/models/session.dart";
 export "logic/models/ruvia_area_sketch.dart";
 export "logic/models/ruvia_place.dart";
 export "logic/models/stop_place.dart";
+export "logic/models/train_station.dart";
 export "logic/models/user.dart";
 export "logic/repos/auth_repo.dart";
 export "logic/repos/legal_text_repo.dart";

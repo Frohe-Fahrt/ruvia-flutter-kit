@@ -34,6 +34,28 @@ void main() {
       expect(stopPlace.isConnectionHub, isTrue);
     });
 
+    test("reads a stop place at a railway station, as the portal asks for it", () {
+      final stopPlace = StopPlace.fromMap({
+        "id": "sp-3",
+        "name": "Ludwigslust, Bahnhof",
+        "kind": "STOP",
+        "latitude": 53.329,
+        "longitude": 11.497,
+        "connectionBufferMinutes": 10,
+        "trainStation": {"evaNumber": "8010216", "name": "Ludwigslust"},
+      });
+
+      expect(stopPlace.trainStation, const TrainStation(evaNumber: "8010216", name: "Ludwigslust"));
+    });
+
+    test("reads no railway station when the stop place carries none, or the query does not ask", () {
+      final asked = StopPlace.fromMap({"id": "sp-4", "name": "Goldberg, Markt", "kind": "STOP", "latitude": 53.59, "longitude": 12.09, "trainStation": null});
+      final notAsked = StopPlace.fromMap({"id": "sp-4", "name": "Goldberg, Markt", "kind": "STOP", "latitude": 53.59, "longitude": 12.09});
+
+      expect(asked.trainStation, isNull);
+      expect(notAsked.trainStation, isNull);
+    });
+
     test("reads a virtual stop without a DHID, at whole degrees", () {
       final stopPlace = StopPlace.fromMap({
         "id": "sp-2",
