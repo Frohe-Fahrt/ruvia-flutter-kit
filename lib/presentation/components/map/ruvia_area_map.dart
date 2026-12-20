@@ -596,6 +596,9 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
           0,
         ],
         iconRotationAlignment: "map",
+        // Every vehicle shows, even where two meet, and the base map keeps its names
+        // beside it: making room for a badge's square would hide most towns where
+        // vehicles drive.
         iconAllowOverlap: true,
         iconIgnorePlacement: true,
       ),
