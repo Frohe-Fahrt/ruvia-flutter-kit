@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.57.1
+
+A disabled button's spinner shows on its grey.
+
+- `RuviaButton` with `loading` and no `onPressed` drew its spinner in its label colour, white on a primary button, on the grey of a disabled button, where it could hardly be seen. It now spins in the muted ink of the disabled label. A loading button that keeps its `onPressed` keeps its colours.
+
 ## 0.57.0
 
 Spinners leave room around them, and a loading button keeps its width.
