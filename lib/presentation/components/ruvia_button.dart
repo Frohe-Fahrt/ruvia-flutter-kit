@@ -16,6 +16,9 @@ class RuviaButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Shows a spinner over the label, which stays unseen in its place, and ignores taps;
+  /// the button keeps its width.
   final bool loading;
   final bool small;
 
@@ -83,12 +86,7 @@ class RuviaButton extends StatelessWidget {
           (states) => border == null || states.contains(WidgetState.disabled) ? BorderSide.none : BorderSide(color: border),
         ),
       ),
-      child: loading
-          ? Semantics(
-              label: semanticsLabel ?? label,
-              child: Spinner.button(color: foreground),
-            )
-          : _label(),
+      child: loading ? _loadingLabel(foreground) : _label(),
     );
 
     return RuviaFocusRing(borderRadius: const BorderRadius.all(Radius.circular(RuviaRadius.md)), child: button);
@@ -103,6 +101,21 @@ class RuviaButton extends StatelessWidget {
       // On-primary reads on error-text in both themes: white on the dark red, navy on the light one.
       RuviaButtonType.emergency => (colors.errorText, colors.onPrimary, null),
     };
+  }
+
+  // The label stays laid out under the spinner, so the buttons beside this one stay
+  // where they are. At opacity 0 it gives no semantics, so it is read only once.
+  Widget _loadingLabel(Color foreground) {
+    return Semantics(
+      label: semanticsLabel ?? label,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Opacity(opacity: 0, child: _label()),
+          Spinner.button(color: foreground),
+        ],
+      ),
+    );
   }
 
   Widget _label() {
