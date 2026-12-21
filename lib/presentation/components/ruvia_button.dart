@@ -86,7 +86,7 @@ class RuviaButton extends StatelessWidget {
           (states) => border == null || states.contains(WidgetState.disabled) ? BorderSide.none : BorderSide(color: border),
         ),
       ),
-      child: loading ? _loadingLabel(foreground) : _label(),
+      child: loading ? _loadingLabel(onPressed == null ? colors.inkMuted : foreground) : _label(),
     );
 
     return RuviaFocusRing(borderRadius: const BorderRadius.all(Radius.circular(RuviaRadius.md)), child: button);

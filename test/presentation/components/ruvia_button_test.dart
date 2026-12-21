@@ -124,6 +124,12 @@ void main() {
       }
     });
 
+    testWidgets("draws its spinner in the muted ink of a disabled button while loading, so it shows on the grey", (tester) async {
+      await pumpComponent(tester, const RuviaButton.primary(label: "Importieren", onPressed: null, loading: true));
+
+      expect(tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).valueColor!.value, colors.inkMuted);
+    });
+
     for (final small in [false, true]) {
       final height = small ? 40.0 : 48.0;
 
