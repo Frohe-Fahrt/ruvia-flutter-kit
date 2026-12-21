@@ -9,8 +9,8 @@ void main() {
   group("Spinner", () {
     for (final (name, spinner, size) in [
       ("page", const Spinner.page(), 24.0),
-      ("button", const Spinner.button(), 29.0),
-      ("inline", const Spinner.inline(), 20.0),
+      ("button", const Spinner.button(), 18.0),
+      ("inline", const Spinner.inline(), 16.0),
     ]) {
       testWidgets("$name is $size square with a 2 px stroke", (tester) async {
         await pumpComponent(tester, spinner);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.57.0
+
+Spinners leave room around them, and a loading button keeps its width.
+
+- A spinner fills its whole square, so at 29 px in a 40 px button of the portal it reached almost to the button's edges. `Spinner.button()` is now 18 px, 11 px clear of a 40 px button's top and bottom, and `Spinner.inline()` is 16 px, the height of a line of body text, beside text, at a field's end and in place of a small icon. `Spinner.page()` stays 24 px.
+- `RuviaButton` keeps its label laid out, unseen, under its spinner while `loading`, so it keeps its width: a button that hugged its label shrank to the spinner, and the buttons beside it moved. Screen readers still read the label once.
+- Nothing is removed.
+
 ## 0.56.0
 
 A stop place may carry the railway station whose trains RUVIA reads.

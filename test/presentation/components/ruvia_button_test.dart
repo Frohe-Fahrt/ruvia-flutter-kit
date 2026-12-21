@@ -103,7 +103,7 @@ void main() {
       var taps = 0;
       await pumpComponent(tester, RuviaButton.primary(label: "Buchen", onPressed: () => taps++, loading: true));
 
-      expect(find.text("Buchen"), findsNothing);
+      expect(tester.widget<Opacity>(find.ancestor(of: find.text("Buchen"), matching: find.byType(Opacity))).opacity, 0);
       expect(find.byType(Spinner), findsOneWidget);
       expect(tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).valueColor!.value, colors.onPrimary);
       expect(find.bySemanticsLabel("Buchen"), findsOneWidget);
@@ -112,6 +112,43 @@ void main() {
       expect(taps, 0);
       semantics.dispose();
     });
+
+    testWidgets("draws its spinner in its label colour while loading", (tester) async {
+      for (final (button, foreground) in [
+        (RuviaButton.secondary(label: "Anrufen", onPressed: () {}, loading: true), colors.ink),
+        (RuviaButton.danger(label: "Stornieren", onPressed: () {}, loading: true), colors.errorText),
+      ]) {
+        await pumpComponent(tester, button);
+
+        expect(tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).valueColor!.value, foreground);
+      }
+    });
+
+    for (final small in [false, true]) {
+      final height = small ? 40.0 : 48.0;
+
+      testWidgets("keeps its width while loading, $height high, so the buttons beside it stay where they are", (tester) async {
+        for (final icon in [null, Icons.event_repeat]) {
+          await pumpComponent(tester, RuviaButton.primary(label: "Neu einplanen", icon: icon, onPressed: () {}, small: small));
+          final width = tester.getSize(find.byType(TextButton)).width;
+
+          await pumpComponent(tester, RuviaButton.primary(label: "Neu einplanen", icon: icon, onPressed: () {}, small: small, loading: true));
+
+          expect(tester.getSize(find.byType(TextButton)), Size(width, height));
+        }
+      });
+
+      testWidgets("leaves room around its spinner while loading, $height high", (tester) async {
+        await pumpComponent(tester, RuviaButton.primary(label: "Neu einplanen", onPressed: () {}, small: small, loading: true));
+
+        final button = tester.getRect(find.byType(TextButton));
+        final spinner = tester.getRect(find.byType(CircularProgressIndicator));
+        expect(spinner.center, button.center);
+        expect(spinner.top - button.top, greaterThanOrEqualTo(11));
+        expect(button.bottom - spinner.bottom, greaterThanOrEqualTo(11));
+        expect(spinner.left - button.left, greaterThan(spinner.width));
+      });
+    }
 
     testWidgets("is named for screen readers by its semantics label, with and without an icon, and while loading", (tester) async {
       final semantics = tester.ensureSemantics();

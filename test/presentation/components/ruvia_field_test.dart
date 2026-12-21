@@ -68,7 +68,7 @@ void main() {
       final spinner = find.descendant(of: find.byType(TextField), matching: find.byType(RuviaFieldSpinner));
       expect(spinner, findsOneWidget);
       expect(find.byKey(const Key("suffix")), findsNothing);
-      expect(tester.getSize(find.descendant(of: spinner, matching: find.byType(CircularProgressIndicator))), const Size(20, 20));
+      expect(tester.getSize(find.descendant(of: spinner, matching: find.byType(CircularProgressIndicator))), const Size(16, 16));
       expect(tester.getCenter(spinner).dy, tester.getCenter(find.byType(TextField)).dy);
       expect(tester.getTopRight(spinner).dx, greaterThan(tester.getCenter(find.byType(TextField)).dx));
       expect(tester.getSize(find.byType(TextField)).height, 48);
