@@ -29,13 +29,20 @@ import "package:ruvia_kit/logic/services/session_store.dart";
 /// not to the next user on the device. Nor does a refresh or a second try of that session
 /// reach the next one.
 ///
+/// The refresh is the one request that outlives [requestTimeout]: the API has already
+/// replaced the tokens, so its late answer holds the only ones that work. The requests
+/// waiting for it give up after [requestTimeout], and it goes on without them.
+///
 /// It sends to [RuviaConstants.apiBaseUrl], which `startRuviaApp` sets before creating it.
 class GraphqlService {
   final SessionStore sessionStore;
 
   /// How long a request waits for its answer before it counts as unanswered; an answer
-  /// that comes later is dropped.
+  /// that comes later is dropped, except a refresh's.
   final Duration requestTimeout;
+
+  /// How long a refresh waits for its answer before the next one may start.
+  final Duration refreshTimeout;
 
   /// How long before the access token expires it is refreshed.
   final Duration refreshMargin;
@@ -53,6 +60,7 @@ class GraphqlService {
   Session? _session;
   int _sessionsEnded = 0;
   Future<void>? _refreshing;
+  Future<void> _lastStorageChange = Future.value();
 
   static const int _queryRetries = 2;
 
@@ -68,6 +76,7 @@ class GraphqlService {
     this.sessionStore = const SessionStore(),
     http.Client? httpClient,
     this.requestTimeout = const Duration(seconds: 15),
+    this.refreshTimeout = const Duration(minutes: 1),
     this.refreshMargin = const Duration(seconds: 30),
     this.retryDelay = const Duration(seconds: 2),
     this.handoverWait = const Duration(seconds: 1),
@@ -98,7 +107,7 @@ class GraphqlService {
   Future<Session?> restoreSession() async {
     final stored = await sessionStore.read();
     if (stored == null || stored.expiresAt.isBefore(_now())) {
-      await sessionStore.delete();
+      await _deleteStoredSession();
       _session = null;
       return null;
     }
@@ -116,7 +125,7 @@ class GraphqlService {
   /// Forgets the session here and in storage.
   Future<void> endSession() async {
     _forgetSession();
-    await sessionStore.delete();
+    await _deleteStoredSession();
     _sessionChanges.add(null);
   }
 
@@ -170,7 +179,7 @@ class GraphqlService {
     final sessionsEnded = _sessionsEnded;
 
     try {
-      return await _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: accessToken);
+      return await _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: accessToken, timeout: requestTimeout);
     } on UnauthenticatedError {
       if (accessToken == null) rethrow;
       // Sent again under the next user's session, the request would act in their account.
@@ -178,7 +187,7 @@ class GraphqlService {
       // Another request may have refreshed the session meanwhile; refresh only when
       // the refused token is still the current one.
       if (_session?.accessToken == accessToken) await _refresh();
-      return _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: _session?.accessToken);
+      return _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: _session?.accessToken, timeout: requestTimeout);
     }
   }
 
@@ -188,8 +197,17 @@ class GraphqlService {
     await _refresh();
   }
 
-  Future<void> _refresh() {
-    return _refreshing ??= _refreshSession().whenComplete(() => _refreshing = null);
+  // A second refresh with the same refresh token would be refused, and end the session,
+  // while the answer to the first is still under way. So the first goes on when the
+  // requests waiting for it time out, and later requests wait for it too.
+  Future<void> _refresh() => (_refreshing ??= _startRefresh()).timeout(requestTimeout, onTimeout: () => throw _noAnswerWithin(requestTimeout));
+
+  Future<void> _startRefresh() {
+    late final Future<void> refresh;
+    return refresh = _refreshSession().timeout(refreshTimeout, onTimeout: () => throw _noAnswerWithin(refreshTimeout)).whenComplete(() {
+      // The next session may be refreshing by now.
+      if (identical(_refreshing, refresh)) _refreshing = null;
+    });
   }
 
   Future<void> _refreshSession() async {
@@ -215,10 +233,13 @@ class GraphqlService {
         operationName: "RefreshSession",
         isMutation: true,
         accessToken: null,
+        timeout: null,
       );
       // The tokens of a session that ended meanwhile would sign its user in again.
       _throwIfEnded(sessionsEnded);
       await _storeSession(Session.fromMap(result.data!["refreshSession"]["session"]).copyWith(signInId: session.signInId));
+      // Ended while it was stored: the requests waiting must not go out in the next one.
+      _throwIfEnded(sessionsEnded);
     } on InvalidRefreshTokenError {
       // A session that ended meanwhile is not the one to end: it may be the next user's.
       _throwIfEnded(sessionsEnded);
@@ -240,20 +261,36 @@ class GraphqlService {
     final session = stored.copyWith(signInId: _newSignInId());
     _session = session;
     try {
-      await sessionStore.write(session);
+      await _writeSession(session);
     } catch (_) {}
     return session;
   }
 
   Future<void> _storeSession(Session session) async {
+    final sessionsEnded = _sessionsEnded;
     _session = session;
-    await sessionStore.write(session);
-    _sessionChanges.add(session);
+    await _writeSession(session);
+    // A session that ended while it was written is nobody's news.
+    if (sessionsEnded == _sessionsEnded) _sessionChanges.add(session);
+  }
+
+  Future<void> _writeSession(Session session) => _changeStorage(() => sessionStore.write(session));
+
+  Future<void> _deleteStoredSession() => _changeStorage(sessionStore.delete);
+
+  // One change after the other: in the browser a write encrypts before it stores, so a
+  // delete that overtook it would leave the session of a user who just signed out.
+  Future<void> _changeStorage(Future<void> Function() change) {
+    final changed = _lastStorageChange.then((_) => change());
+    _lastStorageChange = changed.then((_) {}, onError: (_) {});
+    return changed;
   }
 
   void _forgetSession() {
     _session = null;
     _sessionsEnded++;
+    // The next session does not wait for a refresh of this one.
+    _refreshing = null;
   }
 
   // Already stored by the tab that refreshed it, so only made the current one here.
@@ -308,6 +345,7 @@ class GraphqlService {
     required String? operationName,
     required bool isMutation,
     required String? accessToken,
+    required Duration? timeout,
   }) async {
     final context = Context.fromList([
       HttpLinkHeaders(headers: {if (accessToken != null) "Authorization": "Bearer $accessToken"}),
@@ -320,11 +358,13 @@ class GraphqlService {
         : _client.query(
             QueryOptions(document: gql(document), operationName: operationName, variables: variables, fetchPolicy: FetchPolicy.noCache, context: context),
           );
-    final result = await answer.timeout(requestTimeout, onTimeout: () => throw NetworkError("No answer within ${requestTimeout.inMilliseconds} ms."));
+    final result = await (timeout == null ? answer : answer.timeout(timeout, onTimeout: () => throw _noAnswerWithin(timeout)));
 
     _throwOnError(result);
     return result;
   }
+
+  static NetworkError _noAnswerWithin(Duration timeout) => NetworkError("No answer within ${timeout.inMilliseconds} ms.");
 
   void _throwOnError(QueryResult result) {
     final exception = result.exception;

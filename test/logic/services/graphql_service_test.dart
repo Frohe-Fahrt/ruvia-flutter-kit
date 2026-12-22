@@ -40,6 +40,13 @@ void main() {
 
       expect(standard.requestTimeout, const Duration(seconds: 15));
     });
+
+    test("waits a minute for a refresh unless the app says otherwise", () {
+      final standard = GraphqlService();
+      addTearDown(standard.close);
+
+      expect(standard.refreshTimeout, const Duration(minutes: 1));
+    });
   });
 
   group("performQuery", () {
@@ -472,6 +479,163 @@ void main() {
     });
   });
 
+  group("a refresh without an answer within the request timeout", () {
+    // With the timeouts an app has; the session's access token has run out.
+    GraphqlService startSlow(FakeAsync async) {
+      final slow = GraphqlService(httpClient: MockClient(api.handle), now: () => now);
+      slow.startSession(_session(now, accessToken: "old", refreshToken: "refresh-old", accessTokenValidFor: Duration.zero));
+      async.flushMicrotasks();
+      return slow;
+    }
+
+    http.Response refreshed() => dataResponse({"refreshSession": _sessionPayload(now, accessToken: "new", refreshToken: "refresh-new")});
+
+    test("keeps the session its late answer brings", () {
+      fakeAsync((async) {
+        api.answer("RefreshSession", (_) => Future.delayed(const Duration(seconds: 25), refreshed));
+        final slow = startSlow(async);
+        final changes = <Session?>[];
+        slow.sessionChanges.listen(changes.add);
+        Object? failure;
+        Session? stored;
+
+        slow.performMutation(_signOutMutation).then<void>((_) {}, onError: (Object error) => failure = error);
+        async.elapse(const Duration(seconds: 14));
+        expect(failure, isNull);
+        async.elapse(const Duration(seconds: 2));
+        expect(failure, isA<NetworkError>());
+        expect(slow.session!.accessToken, "old");
+        async.elapse(const Duration(seconds: 10));
+        const SessionStore().read().then((session) => stored = session);
+        async.flushMicrotasks();
+
+        expect(slow.session!.refreshToken, "refresh-new");
+        expect(stored, slow.session);
+        expect(changes, [slow.session]);
+        expect(api.operations, ["RefreshSession"]);
+        slow.close();
+      });
+    });
+
+    test("is not sent a second time while its answer is under way, and later requests wait for it", () {
+      fakeAsync((async) {
+        api.answer("RefreshSession", (_) => Future.delayed(const Duration(seconds: 25), refreshed));
+        api.answer("Me", (_) => dataResponse({"me": _me()}));
+        final slow = startSlow(async);
+        final names = <String>[];
+
+        slow.performQuery(_meQuery).then((answer) => names.add("first ${answer.data!["me"]["id"]}"));
+        async.elapse(const Duration(seconds: 20));
+        slow.performQuery(_meQuery).then((answer) => names.add("second ${answer.data!["me"]["id"]}"));
+        async.elapse(const Duration(seconds: 6));
+
+        expect(names, unorderedEquals(["first u-1", "second u-1"]));
+        expect(api.operations, ["RefreshSession", "Me", "Me"]);
+        expect(api.requests.skip(1).map((request) => request.authorization), ["Bearer new", "Bearer new"]);
+        slow.close();
+      });
+    });
+
+    test("ends the session once its late answer is a refusal, without an error the app cannot catch", () {
+      final uncaught = <Object>[];
+      runZonedGuarded(() {
+        fakeAsync((async) {
+          api.answer("RefreshSession", (_) => Future.delayed(const Duration(seconds: 25), () => errorResponse("InvalidRefreshTokenError")));
+          final slow = startSlow(async);
+          final changes = <Session?>[];
+          slow.sessionChanges.listen(changes.add);
+          Object? failure;
+
+          slow.performMutation(_signOutMutation).then<void>((_) {}, onError: (Object error) => failure = error);
+          async.elapse(const Duration(seconds: 30));
+
+          expect(failure, isA<NetworkError>());
+          expect(slow.session, isNull);
+          expect(changes, [null]);
+          slow.close();
+        });
+      }, (error, _) => uncaught.add(error));
+
+      expect(uncaught, isEmpty);
+    });
+
+    test("gives way to the next one after the refresh timeout", () {
+      fakeAsync((async) {
+        var refreshes = 0;
+        api.answer("RefreshSession", (_) => ++refreshes == 1 ? Completer<http.Response>().future : refreshed());
+        api.answer("SignOut", (_) => dataResponse({"signOut": null}));
+        final slow = startSlow(async);
+        var answers = 0;
+
+        slow.performMutation(_signOutMutation).then<void>((_) {}, onError: (_) {});
+        async.elapse(const Duration(seconds: 59));
+        expect(refreshes, 1);
+        async.elapse(const Duration(seconds: 2));
+        slow.performMutation(_signOutMutation).then((_) => answers++);
+        async.elapse(const Duration(seconds: 1));
+
+        expect(api.operations, ["RefreshSession", "RefreshSession", "SignOut"]);
+        expect(answers, 1);
+        expect(slow.session!.accessToken, "new");
+        slow.close();
+      });
+    });
+
+    test("still saves the session when its answer comes while the next one is refused", () {
+      fakeAsync((async) {
+        var refreshes = 0;
+        api.answer(
+          "RefreshSession",
+          (_) => ++refreshes == 1 ? Future.delayed(const Duration(milliseconds: 61500), refreshed) : errorResponse("InvalidRefreshTokenError"),
+        );
+        api.answer("SignOut", (_) => dataResponse({"signOut": null}));
+        final slow = startSlow(async);
+
+        slow.performMutation(_signOutMutation).then<void>((_) {}, onError: (_) {});
+        async.elapse(const Duration(seconds: 61));
+        slow.performMutation(_signOutMutation);
+        async.elapse(const Duration(seconds: 2));
+
+        expect(slow.session!.accessToken, "new");
+        expect(api.operations, ["RefreshSession", "RefreshSession", "SignOut"]);
+        expect(api.requests.last.authorization, "Bearer new");
+        slow.close();
+      });
+    });
+
+    test("does not hold up the next session, which refreshes on its own and once", () {
+      fakeAsync((async) {
+        api.answer("RefreshSession", (request) {
+          final ofEnded = request.variables["input"]["refreshToken"] == "refresh-old";
+          return Future.delayed(
+            Duration(seconds: ofEnded ? 20 : 12),
+            () => dataResponse({
+              "refreshSession": _sessionPayload(now, accessToken: ofEnded ? "ended" : "next-new", refreshToken: ofEnded ? "refresh-ended" : "refresh-next-new"),
+            }),
+          );
+        });
+        api.answer("Me", (_) => dataResponse({"me": _me()}));
+        final slow = startSlow(async);
+        slow.performMutation(_signOutMutation).then<void>((_) {}, onError: (_) {});
+        async.elapse(const Duration(seconds: 10));
+
+        slow.endSession();
+        slow.startSession(_session(now, accessToken: "next", refreshToken: "refresh-next", accessTokenValidFor: Duration.zero));
+        async.flushMicrotasks();
+        slow.performQuery(_meQuery);
+        // The ended session's refresh answers at 20 s, the next one's at 22 s.
+        async.elapse(const Duration(seconds: 11));
+        slow.performQuery(_meQuery);
+        async.elapse(const Duration(seconds: 2));
+
+        expect(api.operations, ["RefreshSession", "RefreshSession", "Me", "Me"]);
+        expect(api.requests.skip(2).map((request) => request.authorization), ["Bearer next-new", "Bearer next-new"]);
+        expect(slow.session!.accessToken, "next-new");
+        slow.close();
+      });
+    });
+  });
+
   group("restoreSession", () {
     test("loads the stored session", () async {
       final session = _session(now, signInId: "sign-in-1");
@@ -849,6 +1013,66 @@ void main() {
       await subscription.cancel();
     });
 
+    test("leaves nothing stored when a refresh is still storing the session it ends", () async {
+      final store = _SlowWritingStore();
+      final slow = GraphqlService(sessionStore: store, httpClient: MockClient(api.handle), now: () => now);
+      addTearDown(slow.close);
+      api.answer("RefreshSession", (_) => dataResponse({"refreshSession": _sessionPayload(now, accessToken: "access-a2", refreshToken: "refresh-a2")}));
+      await slow.startSession(_session(now, accessToken: "access-a", refreshToken: "refresh-a", accessTokenValidFor: Duration.zero));
+      final changes = <Session?>[];
+      final subscription = slow.sessionChanges.listen(changes.add);
+      final held = store.held = Completer<void>();
+      final dropped = expectLater(slow.performQuery(_meQuery), throwsA(isA<SessionExpiredError>()));
+      await pumpEventQueue();
+
+      final ended = slow.endSession();
+      await pumpEventQueue();
+      held.complete();
+      await ended;
+      await dropped;
+
+      expect(slow.session, isNull);
+      expect(await store.read(), isNull);
+      expect(changes, [null]);
+      expect(api.operations, ["RefreshSession"]);
+      await subscription.cancel();
+    });
+
+    test("keeps the next session stored, and sends nothing in it, when a refresh was still storing the ended one", () async {
+      final store = _SlowWritingStore();
+      final slow = GraphqlService(sessionStore: store, httpClient: MockClient(api.handle), now: () => now);
+      addTearDown(slow.close);
+      api.answer("RefreshSession", (_) => dataResponse({"refreshSession": _sessionPayload(now, accessToken: "access-a2", refreshToken: "refresh-a2")}));
+      await slow.startSession(_session(now, accessToken: "access-a", refreshToken: "refresh-a", accessTokenValidFor: Duration.zero));
+      final held = store.held = Completer<void>();
+      final dropped = expectLater(slow.performMutation(_signOutMutation), throwsA(isA<SessionExpiredError>()));
+      await pumpEventQueue();
+
+      final ended = slow.endSession();
+      final started = slow.startSession(_session(now, accessToken: "access-b", refreshToken: "refresh-b"));
+      held.complete();
+      await Future.wait([ended, started, dropped]);
+
+      expect((await store.read())!.accessToken, "access-b");
+      expect(slow.session!.accessToken, "access-b");
+      expect(api.operations, ["RefreshSession"]);
+    });
+
+    test("deletes the stored session also after a write failed", () async {
+      final store = _SlowWritingStore();
+      final failing = GraphqlService(sessionStore: store, httpClient: MockClient(api.handle), now: () => now);
+      addTearDown(failing.close);
+      await failing.startSession(_session(now));
+      store.held = Completer<void>()..future.ignore();
+      final start = expectLater(failing.startSession(_session(now, accessToken: "access-2")), throwsA(isA<PlatformException>()));
+      store.held!.completeError(PlatformException(code: "write", message: "The storage is full."));
+      await start;
+
+      await failing.endSession();
+
+      expect(await store.read(), isNull);
+    });
+
     test("keeps the next session when a refresh of the ended one answers", () async {
       final refresh = Completer<http.Response>();
       api.answer("RefreshSession", (_) => refresh.future);
@@ -939,6 +1163,18 @@ class _UnreadableSessionStore extends SessionStore {
 
   @override
   Future<Session?> read() => throw PlatformException(code: "read", message: "The keychain is locked.");
+}
+
+/// Stores as the browser does, whose write works first: only once [held] completes,
+/// while a delete takes effect at once.
+class _SlowWritingStore extends SessionStore {
+  Completer<void>? held;
+
+  @override
+  Future<void> write(Session session) async {
+    await held?.future;
+    await super.write(session);
+  }
 }
 
 DateTime _in15Minutes(DateTime now) => now.add(const Duration(minutes: 15)).toLocal();
