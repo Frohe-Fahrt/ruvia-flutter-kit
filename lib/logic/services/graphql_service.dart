@@ -227,10 +227,14 @@ class GraphqlService {
     }
   }
 
+  /// A failed write does not stop the restore: only the handover between tabs needs the
+  /// stored id.
   Future<Session> _restoreAsNewSignIn(Session stored) async {
     final session = stored.copyWith(signInId: _newSignInId());
     _session = session;
-    await sessionStore.write(session);
+    try {
+      await sessionStore.write(session);
+    } catch (_) {}
     return session;
   }
 

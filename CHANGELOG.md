@@ -4,7 +4,7 @@
 
 A tab never takes over the session of someone else.
 
-- `GraphqlService` compared `Session.signInId` to tell a refresh of its own sign-in from another sign-in, and two sessions without one, as kits before 0.57.2 store them, counted as the same. A tab that had restored such a session took over the one another person got by signing in in a tab still on the older kit, and went on under the first person's name with the second one's rights. `restoreSession` now gives a session without an id one and stores it, so a session without never matches: that tab ends its session, and the other one stays stored. Tabs that share an old session hand its refreshes over from then on too.
+- `GraphqlService` compared `Session.signInId` to tell a refresh of its own sign-in from another sign-in, and two sessions without one, as kits before 0.57.2 store them, counted as the same. A tab that had restored such a session took over the one another person got by signing in in a tab still on the older kit, and went on under the first person's name with the second one's rights. `restoreSession` now gives a session without an id one and stores it, so a session without never matches: that tab ends its session, and the other one stays stored. A tab opened after that hands the refreshes of such an old session over too. Of two tabs that restore it at the same moment, one still has to sign in once more, as before 0.57.2.
 - `startSession` gives every session a new `signInId`, also one that already carries one, as only sign-ins start a session.
 - Nothing is removed. Apps go from 0.57.1 straight to this version.
 

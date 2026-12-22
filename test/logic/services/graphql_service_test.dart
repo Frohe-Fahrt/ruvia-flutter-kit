@@ -413,6 +413,17 @@ void main() {
       expect(service.session, restored);
       expect(await const SessionStore().read(), restored);
     });
+
+    test("restores a session without a sign-in id when the one it gets cannot be stored", () async {
+      await const SessionStore().write(_session(now, refreshToken: "refresh-1"));
+      final tab = GraphqlService(sessionStore: const _UnwritableSessionStore(), httpClient: MockClient(api.handle), now: () => now);
+      addTearDown(tab.close);
+
+      final restored = await tab.restoreSession();
+
+      expect(restored!.refreshToken, "refresh-1");
+      expect(tab.session, restored);
+    });
   });
 
   group("startSession", () {
@@ -824,6 +835,13 @@ class _HeldSessionStore extends SessionStore {
     await held?.future;
     return stored;
   }
+}
+
+class _UnwritableSessionStore extends SessionStore {
+  const _UnwritableSessionStore();
+
+  @override
+  Future<void> write(Session session) => throw PlatformException(code: "write", message: "The keychain is locked.");
 }
 
 class _UnreadableSessionStore extends SessionStore {
