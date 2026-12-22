@@ -2,9 +2,11 @@
 
 ## 0.57.4
 
-An answer that comes late no longer throws an error the app cannot catch.
+A slow network no longer signs anybody out, and an answer that comes late no longer throws an error the app cannot catch.
 
 - `GraphqlService` left the request timeout to the graphql package, which keeps listening after its timeout. An answer that came later, say after a laptop woke up or on a slow network, completed a future that had already failed, and the app's zone got `Bad state: Future already completed` as an uncaught error, one per late answer: in the browser console of every app, and in any error reporting. `GraphqlService` now times requests out itself and turns graphql's timeout off, so a late answer is dropped quietly. A query that got no answer is still sent twice more, and throws `NetworkError` as before.
+- A refresh whose answer took longer than the request timeout (15 s) was dropped, and the next request sent the same refresh token again. The API had exchanged it already, refused it, and the user was signed out. The refresh now goes on when the requests waiting for it give up, no second one starts meanwhile, and its late answer is kept: the user stays signed in. After `GraphqlService.refreshTimeout` (1 minute) without an answer the next refresh may start.
+- A session that starts after another one ended no longer waits for a refresh of the ended one.
 - `GraphqlService.requestTimeout` is readable; the constructor takes it as before.
 - Nothing is removed. Apps go from 0.57.3 straight to this version.
 

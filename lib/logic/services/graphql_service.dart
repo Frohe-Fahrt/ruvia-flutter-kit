@@ -29,6 +29,10 @@ import "package:ruvia_kit/logic/services/session_store.dart";
 /// not to the next user on the device. Nor does a refresh or a second try of that session
 /// reach the next one.
 ///
+/// The refresh is the one request that outlives [requestTimeout]: the API has already
+/// replaced the tokens, so its late answer holds the only ones that work. The requests
+/// waiting for it give up after [requestTimeout], and it goes on without them.
+///
 /// It sends to [RuviaConstants.apiBaseUrl], which `startRuviaApp` sets before creating it.
 class GraphqlService {
   final SessionStore sessionStore;
@@ -36,6 +40,9 @@ class GraphqlService {
   /// How long a request waits for its answer before it counts as unanswered; an answer
   /// that comes later is dropped.
   final Duration requestTimeout;
+
+  /// How long a refresh waits for its answer before the next one may start.
+  final Duration refreshTimeout;
 
   /// How long before the access token expires it is refreshed.
   final Duration refreshMargin;
@@ -68,6 +75,7 @@ class GraphqlService {
     this.sessionStore = const SessionStore(),
     http.Client? httpClient,
     this.requestTimeout = const Duration(seconds: 15),
+    this.refreshTimeout = const Duration(minutes: 1),
     this.refreshMargin = const Duration(seconds: 30),
     this.retryDelay = const Duration(seconds: 2),
     this.handoverWait = const Duration(seconds: 1),
@@ -170,7 +178,7 @@ class GraphqlService {
     final sessionsEnded = _sessionsEnded;
 
     try {
-      return await _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: accessToken);
+      return await _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: accessToken, timeout: requestTimeout);
     } on UnauthenticatedError {
       if (accessToken == null) rethrow;
       // Sent again under the next user's session, the request would act in their account.
@@ -178,7 +186,7 @@ class GraphqlService {
       // Another request may have refreshed the session meanwhile; refresh only when
       // the refused token is still the current one.
       if (_session?.accessToken == accessToken) await _refresh();
-      return _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: _session?.accessToken);
+      return _execute(document, variables, operationName: operationName, isMutation: isMutation, accessToken: _session?.accessToken, timeout: requestTimeout);
     }
   }
 
@@ -188,8 +196,17 @@ class GraphqlService {
     await _refresh();
   }
 
-  Future<void> _refresh() {
-    return _refreshing ??= _refreshSession().whenComplete(() => _refreshing = null);
+  // A second refresh with the same refresh token would be refused, and end the session,
+  // while the answer to the first is still under way. So the first goes on when the
+  // requests waiting for it time out, and later requests wait for it too.
+  Future<void> _refresh() => (_refreshing ??= _startRefresh()).timeout(requestTimeout, onTimeout: () => throw _noAnswerWithin(requestTimeout));
+
+  Future<void> _startRefresh() {
+    late final Future<void> refresh;
+    return refresh = _refreshSession().timeout(refreshTimeout, onTimeout: () => throw _noAnswerWithin(refreshTimeout)).whenComplete(() {
+      // The next session may be refreshing by now.
+      if (identical(_refreshing, refresh)) _refreshing = null;
+    });
   }
 
   Future<void> _refreshSession() async {
@@ -215,6 +232,7 @@ class GraphqlService {
         operationName: "RefreshSession",
         isMutation: true,
         accessToken: null,
+        timeout: null,
       );
       // The tokens of a session that ended meanwhile would sign its user in again.
       _throwIfEnded(sessionsEnded);
@@ -254,6 +272,8 @@ class GraphqlService {
   void _forgetSession() {
     _session = null;
     _sessionsEnded++;
+    // The next session does not wait for a refresh of this one.
+    _refreshing = null;
   }
 
   // Already stored by the tab that refreshed it, so only made the current one here.
@@ -308,6 +328,7 @@ class GraphqlService {
     required String? operationName,
     required bool isMutation,
     required String? accessToken,
+    required Duration? timeout,
   }) async {
     final context = Context.fromList([
       HttpLinkHeaders(headers: {if (accessToken != null) "Authorization": "Bearer $accessToken"}),
@@ -320,11 +341,13 @@ class GraphqlService {
         : _client.query(
             QueryOptions(document: gql(document), operationName: operationName, variables: variables, fetchPolicy: FetchPolicy.noCache, context: context),
           );
-    final result = await answer.timeout(requestTimeout, onTimeout: () => throw NetworkError("No answer within ${requestTimeout.inMilliseconds} ms."));
+    final result = await (timeout == null ? answer : answer.timeout(timeout, onTimeout: () => throw _noAnswerWithin(timeout)));
 
     _throwOnError(result);
     return result;
   }
+
+  static NetworkError _noAnswerWithin(Duration timeout) => NetworkError("No answer within ${timeout.inMilliseconds} ms.");
 
   void _throwOnError(QueryResult result) {
     final exception = result.exception;
