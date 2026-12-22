@@ -12,6 +12,10 @@ void main() {
       expect(session.accessTokenExpiresAt.isUtc, isFalse);
       expect(session.expiresAt, DateTime.utc(2027, 2, 8, 9).toLocal());
     });
+
+    test("reads no sign-in id from the API's session, which has none", () {
+      expect(Session.fromMap(_sessionMap()).signInId, isNull);
+    });
   });
 
   group("toMap", () {
@@ -19,6 +23,16 @@ void main() {
       final session = Session.fromMap(_sessionMap());
 
       expect(Session.fromMap(session.toMap()), session);
+    });
+
+    test("round-trips the sign-in id", () {
+      final session = Session.fromMap(_sessionMap()).copyWith(signInId: "sign-in-1");
+
+      expect(Session.fromMap(session.toMap()).signInId, "sign-in-1");
+    });
+
+    test("leaves out a sign-in id the session has not", () {
+      expect(Session.fromMap(_sessionMap()).toMap().containsKey("signInId"), isFalse);
     });
   });
 

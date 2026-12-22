@@ -20,7 +20,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     api = FakeApi();
     RuviaConstants.apiBaseUrl = "http://localhost:4000/api/passenger";
-    service = GraphqlService(httpClient: MockClient(api.handle), retryDelay: Duration.zero, now: () => now);
+    service = GraphqlService(httpClient: MockClient(api.handle), retryDelay: Duration.zero, handoverWait: Duration.zero, now: () => now);
   });
 
   tearDown(() => service.close());
@@ -416,6 +416,145 @@ void main() {
       expect(changes, [session]);
       await subscription.cancel();
     });
+
+    test("gives a session from a sign-in a sign-in id, which its refreshes keep", () async {
+      api.answer("RefreshSession", (_) => dataResponse({"refreshSession": _sessionPayload(now, accessToken: "access-2", refreshToken: "refresh-2")}));
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.startSession(_session(now, accessTokenValidFor: Duration.zero, signInId: null));
+      final signInId = service.session!.signInId;
+      await service.performQuery(_meQuery);
+
+      expect(signInId, isNotNull);
+      expect(service.session!.refreshToken, "refresh-2");
+      expect(service.session!.signInId, signInId);
+      expect((await const SessionStore().read())!.signInId, signInId);
+    });
+
+    test("gives each sign-in a sign-in id of its own", () async {
+      await service.startSession(_session(now, signInId: null));
+      final first = service.session!.signInId;
+      await service.endSession();
+      await service.startSession(_session(now, signInId: null));
+
+      expect(service.session!.signInId, isNot(first));
+    });
+  });
+
+  group("tabs of one browser", () {
+    test("take over the session another tab refreshed instead of refreshing it again", () async {
+      await service.startSession(_session(now, accessToken: "access-1", refreshToken: "refresh-1", accessTokenValidFor: const Duration(seconds: 10)));
+      final refreshed = _session(now, accessToken: "access-2", refreshToken: "refresh-2");
+      await const SessionStore().write(refreshed);
+      final changes = <Session?>[];
+      final subscription = service.sessionChanges.listen(changes.add);
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.performQuery(_meQuery);
+      await pumpEventQueue();
+
+      expect(api.operations, ["Me"]);
+      expect(api.requests.single.authorization, "Bearer access-2");
+      expect(service.session, refreshed);
+      expect(changes, [refreshed]);
+      await subscription.cancel();
+    });
+
+    test("take over the session another tab refreshed when the API refuses the access token it replaced", () async {
+      await service.startSession(_session(now, accessToken: "access-1", refreshToken: "refresh-1"));
+      await const SessionStore().write(_session(now, accessToken: "access-2", refreshToken: "refresh-2"));
+      api.answer("Me", (request) => request.authorization == "Bearer access-2" ? dataResponse({"me": _me()}) : errorResponse("UnauthenticatedError"));
+
+      final result = await service.performQuery(_meQuery);
+
+      expect(result.data!["me"]["id"], "u-1");
+      expect(api.operations, ["Me", "Me"]);
+    });
+
+    test("refresh with the stored refresh token when the session they take over expires too", () async {
+      await service.startSession(_session(now, accessToken: "access-1", refreshToken: "refresh-1", accessTokenValidFor: Duration.zero));
+      await const SessionStore().write(_session(now, accessToken: "access-2", refreshToken: "refresh-2", accessTokenValidFor: const Duration(seconds: 10)));
+      api.answer("RefreshSession", (_) => dataResponse({"refreshSession": _sessionPayload(now, accessToken: "access-3", refreshToken: "refresh-3")}));
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.performQuery(_meQuery);
+
+      expect(api.operations, ["RefreshSession", "Me"]);
+      expect(api.requests.first.variables, {
+        "input": {"refreshToken": "refresh-2"},
+      });
+      expect(api.requests.last.authorization, "Bearer access-3");
+      expect(service.session!.signInId, "sign-in-1");
+    });
+
+    test("take over the session another tab stored while their own refresh was refused", () async {
+      await service.startSession(_session(now, accessToken: "access-1", refreshToken: "refresh-1", accessTokenValidFor: Duration.zero));
+      api.answer("RefreshSession", (_) async {
+        await const SessionStore().write(_session(now, accessToken: "access-2", refreshToken: "refresh-2"));
+        return errorResponse("InvalidRefreshTokenError");
+      });
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.performQuery(_meQuery);
+
+      expect(api.operations, ["RefreshSession", "Me"]);
+      expect(api.requests.last.authorization, "Bearer access-2");
+      expect(service.session!.refreshToken, "refresh-2");
+    });
+
+    test("wait for another tab that is still storing the session it refreshed at the same time", () async {
+      final waiting = GraphqlService(
+        httpClient: MockClient(api.handle),
+        retryDelay: Duration.zero,
+        handoverWait: const Duration(milliseconds: 500),
+        now: () => now,
+      );
+      addTearDown(waiting.close);
+      await waiting.startSession(_session(now, accessToken: "access-1", refreshToken: "refresh-1", accessTokenValidFor: Duration.zero));
+      api.answer("RefreshSession", (_) {
+        Timer(const Duration(milliseconds: 20), () => const SessionStore().write(_session(now, accessToken: "access-2", refreshToken: "refresh-2")));
+        return errorResponse("InvalidRefreshTokenError");
+      });
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await waiting.performQuery(_meQuery);
+
+      expect(api.operations, ["RefreshSession", "Me"]);
+      expect(api.requests.last.authorization, "Bearer access-2");
+    });
+
+    test("end their own session, but keep stored the one another tab signed in", () async {
+      await service.startSession(_session(now, refreshToken: "refresh-1", accessTokenValidFor: Duration.zero));
+      final other = _session(now, accessToken: "access-other", refreshToken: "refresh-other", signInId: "sign-in-2");
+      await const SessionStore().write(other);
+      final changes = <Session?>[];
+      final subscription = service.sessionChanges.listen(changes.add);
+      api.answer("RefreshSession", (_) => errorResponse("InvalidRefreshTokenError"));
+
+      await expectLater(service.performQuery(_meQuery), throwsA(isA<SessionExpiredError>()));
+      await pumpEventQueue();
+
+      expect(api.operations, ["RefreshSession"]);
+      expect(api.requests.single.variables, {
+        "input": {"refreshToken": "refresh-1"},
+      });
+      expect(service.session, isNull);
+      expect(changes, [null]);
+      expect(await const SessionStore().read(), other);
+      await subscription.cancel();
+    });
+
+    test("take over a session without a sign-in id from one without, as kits before 0.57.2 stored them", () async {
+      await const SessionStore().write(_session(now, accessToken: "access-1", refreshToken: "refresh-1", accessTokenValidFor: Duration.zero, signInId: null));
+      await service.restoreSession();
+      await const SessionStore().write(_session(now, accessToken: "access-2", refreshToken: "refresh-2", signInId: null));
+      api.answer("Me", (_) => dataResponse({"me": _me()}));
+
+      await service.performQuery(_meQuery);
+
+      expect(api.operations, ["Me"]);
+      expect(api.requests.single.authorization, "Bearer access-2");
+    });
   });
 
   group("endSession", () {
@@ -604,9 +743,11 @@ Session _session(
   String refreshToken = "refresh",
   Duration accessTokenValidFor = const Duration(minutes: 15),
   Duration validFor = const Duration(days: 60),
+  String? signInId = "sign-in-1",
 }) => Session(
   accessToken: accessToken,
   accessTokenExpiresAt: now.add(accessTokenValidFor).toLocal(),
   refreshToken: refreshToken,
   expiresAt: now.add(validFor).toLocal(),
+  signInId: signInId,
 );
