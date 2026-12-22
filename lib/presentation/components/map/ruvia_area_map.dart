@@ -1,8 +1,8 @@
+import "dart:async";
 import "dart:math";
 
 import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
-import "package:flutter/scheduler.dart";
 import "package:maplibre_gl/maplibre_gl.dart";
 import "package:ruvia_kit/config/ruvia_colors.dart";
 import "package:ruvia_kit/config/ruvia_dimensions.dart";
@@ -111,7 +111,7 @@ class RuviaAreaMap extends StatefulWidget {
 }
 
 /// A marker's way from where it showed to where it is, started at [startedAt] of the
-/// glide ticker's time.
+/// glide timer's time.
 class _Glide {
   final double fromLatitude;
   final double fromLongitude;
@@ -128,7 +128,7 @@ class _Glide {
   bool endsTo(double latitude, double longitude) => toLatitude == latitude && toLongitude == longitude;
 }
 
-class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderStateMixin {
+class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const String _maskSource = "ruvia-areas-mask";
   static const String _areasSource = "ruvia-areas";
   static const String _outlinesSource = "ruvia-area-outlines";
@@ -207,7 +207,9 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
   static const double _routeArrowSpacing = 80;
 
   /// A glide shows its markers' way about ten times a second: smooth for a vehicle at
-  /// street level, and no more work for the browser than that needs.
+  /// street level, and no more work for the browser than that needs. A timer steps it,
+  /// not a ticker: a ticker has Flutter draw the whole page anew at every frame of the
+  /// screen, up to 120 times a second, while only the map's markers move.
   static const Duration _glideStep = Duration(milliseconds: 100);
 
   MapLibreMapController? _controller;
@@ -215,16 +217,9 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
   bool _framed = false;
   Brightness? _brightness;
 
-  late final Ticker _glideTicker;
+  Timer? _glideTimer;
   final Map<String, _Glide> _glides = {};
   Duration _glideElapsed = Duration.zero;
-  Duration _glideShownAt = Duration.zero;
-
-  @override
-  void initState() {
-    super.initState();
-    _glideTicker = createTicker(_onGlideTick);
-  }
 
   @override
   void didChangeDependencies() {
@@ -237,17 +232,21 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
 
   @override
   void dispose() {
-    _glideTicker.dispose();
+    _glideTimer?.cancel();
     super.dispose();
   }
 
   @override
   void didUpdateWidget(RuviaAreaMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _glideMarkers(oldWidget.markers);
+    final glideEnded = _glideMarkers(oldWidget.markers);
     final changed = _shapesChanged(oldWidget.areas, oldWidget.points, oldWidget.markers, oldWidget.routes);
     final reframe = widget.frameKey == null ? changed : widget.frameKey != oldWidget.frameKey;
-    if (_styleLoaded && (changed || reframe)) _showShapes(frame: reframe);
+    if (_styleLoaded && (changed || reframe)) {
+      _showShapes(frame: reframe);
+    } else if (glideEnded) {
+      _showMarkers();
+    }
   }
 
   @override
@@ -703,7 +702,9 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
 
   /// Starts a glide for each marker with an id that moved from where it shows in [oldMarkers]:
   /// a glide on its way to the same place goes on, and a marker that jumps has none.
-  void _glideMarkers(List<RuviaMapMarker> oldMarkers) {
+  /// Answers whether the glides ended here, as none is left, so the markers jump to where
+  /// they are.
+  bool _glideMarkers(List<RuviaMapMarker> oldMarkers) {
     final glides = <String, _Glide>{};
     if (widget.markerGlide > Duration.zero && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       final shown = {for (final marker in oldMarkers) ?marker.id: _shownAt(marker)};
@@ -728,26 +729,31 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> with SingleTickerProviderSt
     _glides
       ..clear()
       ..addAll(glides);
-    // A ticker left with no glide ends at its next tick.
-    if (_glides.isNotEmpty && !_glideTicker.isActive) {
-      _glideShownAt = Duration.zero;
-      _glideTicker.start();
-    }
+    if (_glides.isEmpty) return _stopGliding();
+    _glideTimer ??= Timer.periodic(_glideStep, _onGlideStep);
+    return false;
   }
 
-  void _onGlideTick(Duration elapsed) {
-    _glideElapsed = elapsed;
-    final over = _glides.values.every((glide) => glide.shareAt(elapsed, widget.markerGlide) == 1);
-    final sinceShown = elapsed - _glideShownAt;
-    if (!over && sinceShown < _glideStep) return;
-    // On a grid of steps, so frames that come late do not stretch the steps.
-    _glideShownAt = elapsed - Duration(microseconds: sinceShown.inMicroseconds % _glideStep.inMicroseconds);
+  // A timer that falls behind, as in a tab in the background, counts the steps it
+  // missed, so the glide keeps its pace and ends on time.
+  void _onGlideStep(Timer timer) {
+    _glideElapsed = _glideStep * timer.tick;
+    final over = _glides.values.every((glide) => glide.shareAt(_glideElapsed, widget.markerGlide) == 1);
     if (over) {
       _glides.clear();
-      _glideTicker.stop();
-      _glideElapsed = Duration.zero;
+      _stopGliding();
     }
     _showMarkers();
+  }
+
+  /// Stops the timer; answers whether it was running.
+  bool _stopGliding() {
+    final timer = _glideTimer;
+    if (timer == null) return false;
+    timer.cancel();
+    _glideTimer = null;
+    _glideElapsed = Duration.zero;
+    return true;
   }
 
   Future<void> _showMarkers() async {

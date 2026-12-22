@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.57.2
+
+A gliding vehicle no longer has Flutter draw the whole page at every frame of the screen.
+
+- `RuviaAreaMap` stepped its glides with a ticker. A ticker asks Flutter for a frame at every frame of the screen, up to 120 a second, and each frame draws the whole page anew, though only the map's markers move. With the portal's 15-second glide, a vehicle glides nearly all the time, so the live page kept the browser busy for as long as it was open. A timer now steps the glides, ten times a second as before, and Flutter draws nothing between the steps.
+- In a browser stand-in for the live page, 40 vehicles gliding, the main thread spent 0.56 s a second in scripts before and 0.08 s after.
+- Nothing is removed.
+
 ## 0.57.1
 
 A disabled button's spinner shows on its grey.

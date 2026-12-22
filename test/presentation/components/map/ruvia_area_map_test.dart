@@ -960,6 +960,19 @@ void main() {
         await tester.pump(glide);
       });
 
+      testWidgets("asks Flutter for no frame while a vehicle glides, as only the map's markers move", (tester) async {
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
+        await moveTo(tester, const [north]);
+        final updates = platform.sourceUpdates.where((source) => source == "ruvia-markers").length;
+
+        await tester.pump(const Duration(milliseconds: 250));
+
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(platform.sourceUpdates.where((source) => source == "ruvia-markers").length - updates, 2);
+        await tester.pump(glide);
+      });
+
       testWidgets("glides on from where the vehicle shows when it moves again during a glide", (tester) async {
         final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
         await moveTo(tester, const [north]);
