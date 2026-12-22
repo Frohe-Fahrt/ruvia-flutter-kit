@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:fake_async/fake_async.dart";
 import "package:flutter/services.dart";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -31,6 +32,13 @@ void main() {
       RuviaConstants.apiBaseUrl = null;
 
       expect(() => GraphqlService(), throwsA(isA<StateError>().having((error) => error.message, "message", contains("RuviaConstants.apiBaseUrl"))));
+    });
+
+    test("waits 15 s for an answer unless the app says otherwise", () {
+      final standard = GraphqlService();
+      addTearDown(standard.close);
+
+      expect(standard.requestTimeout, const Duration(seconds: 15));
     });
   });
 
@@ -105,6 +113,56 @@ void main() {
       await expectLater(service.performQuery(_meQuery), throwsA(isA<ForbiddenError>()));
       expect(api.requests, hasLength(1));
     });
+
+    test("waits for an answer as long as the request timeout, past graphql's own default of 5 s", () {
+      fakeAsync((async) {
+        api.answer("Me", (_) => Future.delayed(const Duration(seconds: 20), () => dataResponse({"me": _me()})));
+        final patient = GraphqlService(httpClient: MockClient(api.handle), requestTimeout: const Duration(seconds: 30), now: () => now);
+        Map<String, dynamic>? data;
+
+        patient.performQuery(_meQuery).then((answer) => data = answer.data);
+        async.elapse(const Duration(seconds: 21));
+
+        expect(data?["me"]["id"], "u-1");
+        expect(api.requests, hasLength(1));
+        patient.close();
+      });
+    });
+
+    test("sends a query whose answer takes longer than the request timeout twice more, then throws NetworkError", () async {
+      final answer = Completer<http.Response>();
+      api.answer("Me", (_) => answer.future);
+      final slow = GraphqlService(
+        httpClient: MockClient(api.handle),
+        requestTimeout: const Duration(milliseconds: 20),
+        retryDelay: Duration.zero,
+        now: () => now,
+      );
+      addTearDown(slow.close);
+
+      await expectLater(slow.performQuery(_meQuery), throwsA(isA<NetworkError>()));
+      expect(api.requests, hasLength(3));
+    });
+
+    test("drops the answers that come after the request timeout without an error", () async {
+      final answer = Completer<http.Response>();
+      api.answer("Me", (_) => answer.future);
+      final slow = GraphqlService(
+        httpClient: MockClient(api.handle),
+        requestTimeout: const Duration(milliseconds: 20),
+        retryDelay: Duration.zero,
+        now: () => now,
+      );
+      addTearDown(slow.close);
+
+      final uncaught = await _uncaughtErrorsOf(() async {
+        await expectLater(slow.performQuery(_meQuery), throwsA(isA<NetworkError>()));
+        answer.complete(dataResponse({"me": _me()}));
+        await pumpEventQueue();
+      });
+
+      expect(uncaught, isEmpty);
+    });
   });
 
   group("performMutation", () {
@@ -112,6 +170,38 @@ void main() {
       api.answer("SignOut", (_) => throw http.ClientException("offline"));
 
       await expectLater(service.performMutation(_signOutMutation), throwsA(isA<NetworkError>()));
+      expect(api.requests, hasLength(1));
+    });
+
+    test("throws NetworkError once the request timeout has passed without an answer, not before", () {
+      fakeAsync((async) {
+        api.answer("SignOut", (_) => Completer<http.Response>().future);
+        final waiting = GraphqlService(httpClient: MockClient(api.handle), requestTimeout: const Duration(seconds: 10), now: () => now);
+        Object? failure;
+
+        waiting.performMutation(_signOutMutation).then<void>((_) {}, onError: (Object error) => failure = error);
+        async.elapse(const Duration(milliseconds: 9900));
+        expect(failure, isNull);
+        async.elapse(const Duration(milliseconds: 200));
+
+        expect(failure, isA<NetworkError>());
+        waiting.close();
+      });
+    });
+
+    test("drops the answer that comes after the request timeout without an error", () async {
+      final answer = Completer<http.Response>();
+      api.answer("SignOut", (_) => answer.future);
+      final slow = GraphqlService(httpClient: MockClient(api.handle), requestTimeout: const Duration(milliseconds: 20), now: () => now);
+      addTearDown(slow.close);
+
+      final uncaught = await _uncaughtErrorsOf(() async {
+        await expectLater(slow.performMutation(_signOutMutation), throwsA(isA<NetworkError>()));
+        answer.complete(dataResponse({"signOut": null}));
+        await pumpEventQueue();
+      });
+
+      expect(uncaught, isEmpty);
       expect(api.requests, hasLength(1));
     });
 
@@ -878,3 +968,12 @@ Session _session(
   expiresAt: now.add(validFor).toLocal(),
   signInId: signInId,
 );
+
+/// The errors [body] leaves uncaught, as the app's zone would receive them.
+Future<List<Object>> _uncaughtErrorsOf(Future<void> Function() body) async {
+  final uncaught = <Object>[];
+  final done = Completer<void>();
+  unawaited(runZonedGuarded(() => body().whenComplete(done.complete), (error, _) => uncaught.add(error)));
+  await done.future;
+  return uncaught;
+}

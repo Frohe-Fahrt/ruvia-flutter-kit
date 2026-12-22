@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.57.4
+
+An answer that comes late no longer throws an error the app cannot catch.
+
+- `GraphqlService` left the request timeout to the graphql package, which keeps listening after its timeout. An answer that came later, say after a laptop woke up or on a slow network, completed a future that had already failed, and the app's zone got `Bad state: Future already completed` as an uncaught error, one per late answer: in the browser console of every app, and in any error reporting. `GraphqlService` now times requests out itself and turns graphql's timeout off, so a late answer is dropped quietly. A query that got no answer is still sent twice more, and throws `NetworkError` as before.
+- `GraphqlService.requestTimeout` is readable; the constructor takes it as before.
+- Nothing is removed. Apps go from 0.57.3 straight to this version.
+
 ## 0.57.3
 
 A tab never takes over the session of someone else.

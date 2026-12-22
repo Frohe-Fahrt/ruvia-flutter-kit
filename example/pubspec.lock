@@ -675,7 +675,7 @@ packages:
       path: ".."
       relative: true
     source: path
-    version: "0.57.3"
+    version: "0.57.4"
   rxdart:
     dependency: transitive
     description:
