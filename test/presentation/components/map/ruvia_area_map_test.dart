@@ -960,6 +960,19 @@ void main() {
         await tester.pump(glide);
       });
 
+      testWidgets("asks Flutter for no frame while a vehicle glides, as only the map's markers move", (tester) async {
+        final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
+        await moveTo(tester, const [north]);
+        final updates = platform.sourceUpdates.where((source) => source == "ruvia-markers").length;
+
+        await tester.pump(const Duration(milliseconds: 250));
+
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(platform.sourceUpdates.where((source) => source == "ruvia-markers").length - updates, 2);
+        await tester.pump(glide);
+      });
+
       testWidgets("glides on from where the vehicle shows when it moves again during a glide", (tester) async {
         final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", markerGlide: glide, markers: [vehicle]));
         await moveTo(tester, const [north]);
@@ -1368,6 +1381,55 @@ void main() {
       expect(platform.sources["ruvia-points"]!["features"], hasLength(1));
       expect((platform.sources["ruvia-area-outlines"]!["features"] as List).single["properties"], {"type": "faulty"});
       expect((platform.cameraMoves.last[1] as List).first, [closeTo(53.38, 1e-9), closeTo(11.98, 1e-9)]);
+    });
+
+    testWidgets("sends only the markers again when a vehicle moves, not the areas, points and routes", (tester) async {
+      const vehicle = RuviaMapMarker(latitude: 53.42, longitude: 11.85, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1");
+      const moved = RuviaMapMarker(latitude: 53.43, longitude: 11.86, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1");
+      const route = RuviaMapRoute(path: [RuviaMapPoint(latitude: 53.41, longitude: 11.80), RuviaMapPoint(latitude: 53.45, longitude: 11.88)]);
+      final platform = await pumpLoadedMap(
+        tester,
+        const RuviaAreaMap(frameKey: "vehicles", areas: [parchim], points: [crossing], markers: [vehicle], routes: [route]),
+      );
+      final updates = platform.sourceUpdates.length;
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(frameKey: "vehicles", areas: [parchim], points: [crossing], markers: [moved], routes: [route])));
+      await tester.pumpAndSettle();
+
+      expect(platform.sourceUpdates.skip(updates), ["ruvia-markers"]);
+      expect(platform.sources["ruvia-markers"], markersFeatureCollection([moved]));
+    });
+
+    testWidgets("sends the areas again when they change, and leaves the markers be", (tester) async {
+      const vehicle = RuviaMapMarker(latitude: 53.42, longitude: 11.85, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1");
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", areas: [parchim], markers: [vehicle]));
+      final updates = platform.sourceUpdates.length;
+
+      await pumpComponent(tester, sized(const RuviaAreaMap(frameKey: "vehicles", areas: [parchim, bowTie], markers: [vehicle])));
+      await tester.pumpAndSettle();
+
+      expect(platform.sourceUpdates.skip(updates), ["ruvia-areas-mask", "ruvia-areas", "ruvia-area-outlines", "ruvia-area-labels"]);
+      expect(platform.sources["ruvia-areas"], areasFeatureCollection([parchim, bowTie]));
+    });
+
+    testWidgets("sends nothing again when the same shapes come anew", (tester) async {
+      const vehicle = RuviaMapMarker(latitude: 53.42, longitude: 11.85, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1");
+      final platform = await pumpLoadedMap(tester, const RuviaAreaMap(frameKey: "vehicles", areas: [parchim], markers: [vehicle]));
+      final updates = platform.sourceUpdates.length;
+
+      await pumpComponent(
+        tester,
+        sized(
+          RuviaAreaMap(
+            frameKey: "vehicles",
+            areas: [RuviaMapArea(geometry: Map.of(parchim.geometry))],
+            markers: const [RuviaMapMarker(latitude: 53.42, longitude: 11.85, type: RuviaMapMarkerType.vehicleCalm, id: "shift-1")],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(platform.sourceUpdates.skip(updates), isEmpty);
     });
 
     testWidgets("shows areas that come while the style's layers are being added", (tester) async {

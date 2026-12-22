@@ -1,4 +1,6 @@
 import "dart:async";
+import "dart:convert";
+import "dart:math";
 
 import "package:graphql/client.dart";
 import "package:http/http.dart" as http;
@@ -16,6 +18,12 @@ import "package:ruvia_kit/logic/services/session_store.dart";
 /// the refresh token, the session ends: [sessionChanges] emits null and the request
 /// throws [SessionExpiredError].
 ///
+/// Tabs of one browser share the stored session, and a refresh token works only once.
+/// So before it refreshes, and once more when the API refuses its refresh token, the
+/// service looks at the stored session: one that another tab refreshed from the same
+/// sign-in ([Session.signInId]) it takes over, and a second tab no longer signs the
+/// first one out. A session another tab signed in stays stored when this one ends.
+///
 /// A request sent in a session that ends before its answer comes throws
 /// [SessionExpiredError] too, whatever the answer: it belongs to whoever was signed in,
 /// not to the next user on the device. Nor does a refresh or a second try of that session
@@ -30,6 +38,10 @@ class GraphqlService {
 
   /// The pause before a query that got no answer is sent again.
   final Duration retryDelay;
+
+  /// How long a refused refresh waits for another tab to store the session it
+  /// refreshed at the same time, before the session ends.
+  final Duration handoverWait;
 
   final DateTime Function() _now;
   final StreamController<Session?> _sessionChanges = StreamController<Session?>.broadcast();
@@ -54,6 +66,7 @@ class GraphqlService {
     Duration requestTimeout = const Duration(seconds: 15),
     this.refreshMargin = const Duration(seconds: 30),
     this.retryDelay = const Duration(seconds: 2),
+    this.handoverWait = const Duration(seconds: 1),
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
     final apiBaseUrl = RuviaConstants.apiBaseUrl;
@@ -85,17 +98,13 @@ class GraphqlService {
     return stored;
   }
 
-  /// Makes [session] the current one and stores it.
-  Future<void> startSession(Session session) async {
-    _session = session;
-    await sessionStore.write(session);
-    _sessionChanges.add(session);
-  }
+  /// Makes [session] the current one and stores it. A session from a sign-in, which
+  /// has no [Session.signInId] yet, gets one.
+  Future<void> startSession(Session session) => _storeSession(session.signInId == null ? session.copyWith(signInId: _newSignInId()) : session);
 
   /// Forgets the session here and in storage.
   Future<void> endSession() async {
-    _session = null;
-    _sessionsEnded++;
+    _forgetSession();
     await sessionStore.delete();
     _sessionChanges.add(null);
   }
@@ -173,10 +182,19 @@ class GraphqlService {
   }
 
   Future<void> _refreshSession() async {
-    final session = _session;
+    var session = _session;
     if (session == null) throw const SessionExpiredError("There is no session to refresh.");
 
     final sessionsEnded = _sessionsEnded;
+    final refreshed = await _refreshedInAnotherTab(session);
+    _throwIfEnded(sessionsEnded);
+    if (refreshed != null) {
+      _takeOver(refreshed);
+      if (refreshed.accessTokenExpiresAt.isAfter(_now().add(refreshMargin))) return;
+      // Taken over late, as after a sleep: its refresh token is the one that works.
+      session = refreshed;
+    }
+
     try {
       final result = await _execute(
         _refreshSessionMutation,
@@ -189,13 +207,77 @@ class GraphqlService {
       );
       // The tokens of a session that ended meanwhile would sign its user in again.
       _throwIfEnded(sessionsEnded);
-      await startSession(Session.fromMap(result.data!["refreshSession"]["session"]));
+      await _storeSession(Session.fromMap(result.data!["refreshSession"]["session"]).copyWith(signInId: session.signInId));
     } on InvalidRefreshTokenError {
       // A session that ended meanwhile is not the one to end: it may be the next user's.
       _throwIfEnded(sessionsEnded);
-      await endSession();
+      final refreshed = await _refreshedInAnotherTab(session, wait: handoverWait);
+      _throwIfEnded(sessionsEnded);
+      if (refreshed != null) {
+        _takeOver(refreshed);
+        return;
+      }
+
+      await _endRefusedSession(session);
       throw const SessionExpiredError("The session has ended; sign in again.");
     }
+  }
+
+  Future<void> _storeSession(Session session) async {
+    _session = session;
+    await sessionStore.write(session);
+    _sessionChanges.add(session);
+  }
+
+  void _forgetSession() {
+    _session = null;
+    _sessionsEnded++;
+  }
+
+  // Already stored by the tab that refreshed it, so only made the current one here.
+  void _takeOver(Session session) {
+    _session = session;
+    _sessionChanges.add(session);
+  }
+
+  /// The stored session, when another tab refreshed it from [session]'s sign-in and it
+  /// can still be refreshed. With [wait], looks once more after it: a tab that refreshed
+  /// at the same time may still be storing its session.
+  Future<Session?> _refreshedInAnotherTab(Session session, {Duration? wait}) async {
+    var stored = await _readStoredSession();
+    if (wait != null && !_refreshedFrom(stored, session)) {
+      await Future<void>.delayed(wait);
+      stored = await _readStoredSession();
+    }
+    return _refreshedFrom(stored, session) ? stored : null;
+  }
+
+  bool _refreshedFrom(Session? stored, Session session) {
+    return stored != null && stored.signInId == session.signInId && stored.refreshToken != session.refreshToken && stored.expiresAt.isAfter(_now());
+  }
+
+  // A session another tab signed in meanwhile is that tab's, and stays stored.
+  Future<void> _endRefusedSession(Session refused) async {
+    final stored = await _readStoredSession();
+    if (stored == null || stored.signInId == refused.signInId) return endSession();
+
+    _forgetSession();
+    _sessionChanges.add(null);
+  }
+
+  // Taking over is a help, not a must: storage that cannot be read hands over nothing,
+  // and the refresh goes on as it did before tabs shared it.
+  Future<Session?> _readStoredSession() async {
+    try {
+      return await sessionStore.read();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _newSignInId() {
+    final random = Random.secure();
+    return base64Url.encode([for (var i = 0; i < 16; i++) random.nextInt(256)]);
   }
 
   Future<QueryResult> _execute(

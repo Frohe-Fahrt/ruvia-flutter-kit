@@ -99,7 +99,7 @@ OneTimePasswordScreen(
 - With `onSignedInWithPassword`, `LoginScreen` offers "With email" and "With username". With the username it asks for the username and the password from the control centre, signs in at once, loads the viewer, marks the app signed in and calls `onSignedInWithPassword`. Only the driver API takes passwords, so only the driver app passes it. A wrong username or password says so under the password; a username locked by wrong passwords says how long to wait, in minutes up to an hour and in hours beyond, from the API's `retryAfter`. `LoginCubit.state.usesPassword` keeps the way chosen while the app runs.
 - `OneTimePasswordCubit.state.codeExpiresAt` is set when a code is sent and cleared once signed in: the app's router opens the code route only while it is set, as `example/lib/config/go_router.dart` does.
 - Each app talks to its own API: `/api/portal`, `/api/driver` or `/api/passenger`. A user who may not use that API gets "This code does not match", as the API refuses the sign-in.
-- When the API refuses to refresh the session, `GraphqlService` ends it and `sessionChanges` emits null; the app's `MainCubit` signs out, and the login says the session has ended.
+- When the API refuses to refresh the session, and no other tab of the browser stored a refresh of it, `GraphqlService` ends it and `sessionChanges` emits null; the app's `MainCubit` signs out, and the login says the session has ended.
 
 ## Starting an app
 
@@ -271,9 +271,13 @@ sequenceDiagram
   participant API as RUVIA API
   App->>Service: performQuery(me)
   alt access token expires within 30 s
-    Service->>API: refreshSession(refreshToken)
-    API-->>Service: new access and refresh token
-    Service->>Service: store the session, emit it on sessionChanges
+    alt another tab stored a refresh of this sign-in
+      Service->>Service: take it over, emit it on sessionChanges
+    else
+      Service->>API: refreshSession(refreshToken)
+      API-->>Service: new access and refresh token
+      Service->>Service: store the session, emit it on sessionChanges
+    end
   end
   Service->>API: me, Authorization: Bearer access token
   alt UnauthenticatedError
@@ -286,6 +290,7 @@ sequenceDiagram
 
 - One refresh runs at a time; requests that need it wait for it. Refresh tokens are single-use, so two refreshes at once would end the session.
 - `InvalidRefreshTokenError` on a refresh ends the session: it is removed from storage, `sessionChanges` emits null and the request throws `SessionExpiredError`.
+- Tabs of one browser share the stored session, and when one refreshes, the other's refresh token stops working. So before a refresh, and once more `handoverWait` (1 s) after a refused one, the service reads the stored session: one that another tab refreshed from the same sign-in, `Session.signInId`, it takes over without asking the API, and the tabs stay signed in. A tab refused while another sign-in is stored ends its own session and leaves that one stored. `startSession` gives a session from a sign-in its `signInId`; refreshes keep it.
 - A request sent with a session whose answer comes after that session ended, by `endSession` or a refused refresh, throws `SessionExpiredError` in place of its data or its error: the answer belongs to whoever was signed in, so the next user on the device never sees it, even after signing in meanwhile. A request sent without a session, such as a sign-in, keeps its answer.
 - What a session that ended leaves running does not reach the next session either: a refresh that answers afterwards starts no session and ends none, and a request refused afterwards is not sent again with the next user's token.
 - A query that gets no answer is sent twice more, two seconds apart, then throws `NetworkError`. A mutation is sent once: sending a code twice is not harmless.
