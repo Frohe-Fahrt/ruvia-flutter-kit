@@ -38,7 +38,7 @@ class GraphqlService {
   final SessionStore sessionStore;
 
   /// How long a request waits for its answer before it counts as unanswered; an answer
-  /// that comes later is dropped.
+  /// that comes later is dropped, except a refresh's.
   final Duration requestTimeout;
 
   /// How long a refresh waits for its answer before the next one may start.
@@ -60,6 +60,7 @@ class GraphqlService {
   Session? _session;
   int _sessionsEnded = 0;
   Future<void>? _refreshing;
+  Future<void> _lastStorageChange = Future.value();
 
   static const int _queryRetries = 2;
 
@@ -106,7 +107,7 @@ class GraphqlService {
   Future<Session?> restoreSession() async {
     final stored = await sessionStore.read();
     if (stored == null || stored.expiresAt.isBefore(_now())) {
-      await sessionStore.delete();
+      await _deleteStoredSession();
       _session = null;
       return null;
     }
@@ -124,7 +125,7 @@ class GraphqlService {
   /// Forgets the session here and in storage.
   Future<void> endSession() async {
     _forgetSession();
-    await sessionStore.delete();
+    await _deleteStoredSession();
     _sessionChanges.add(null);
   }
 
@@ -237,6 +238,8 @@ class GraphqlService {
       // The tokens of a session that ended meanwhile would sign its user in again.
       _throwIfEnded(sessionsEnded);
       await _storeSession(Session.fromMap(result.data!["refreshSession"]["session"]).copyWith(signInId: session.signInId));
+      // Ended while it was stored: the requests waiting must not go out in the next one.
+      _throwIfEnded(sessionsEnded);
     } on InvalidRefreshTokenError {
       // A session that ended meanwhile is not the one to end: it may be the next user's.
       _throwIfEnded(sessionsEnded);
@@ -258,15 +261,29 @@ class GraphqlService {
     final session = stored.copyWith(signInId: _newSignInId());
     _session = session;
     try {
-      await sessionStore.write(session);
+      await _writeSession(session);
     } catch (_) {}
     return session;
   }
 
   Future<void> _storeSession(Session session) async {
+    final sessionsEnded = _sessionsEnded;
     _session = session;
-    await sessionStore.write(session);
-    _sessionChanges.add(session);
+    await _writeSession(session);
+    // A session that ended while it was written is nobody's news.
+    if (sessionsEnded == _sessionsEnded) _sessionChanges.add(session);
+  }
+
+  Future<void> _writeSession(Session session) => _changeStorage(() => sessionStore.write(session));
+
+  Future<void> _deleteStoredSession() => _changeStorage(sessionStore.delete);
+
+  // One change after the other: in the browser a write encrypts before it stores, so a
+  // delete that overtook it would leave the session of a user who just signed out.
+  Future<void> _changeStorage(Future<void> Function() change) {
+    final changed = _lastStorageChange.then((_) => change());
+    _lastStorageChange = changed.then((_) {}, onError: (_) {});
+    return changed;
   }
 
   void _forgetSession() {
