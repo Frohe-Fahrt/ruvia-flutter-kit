@@ -85,7 +85,9 @@ class GraphqlService {
   /// Emits the new session after a sign-in or a refresh, and null when it ends.
   Stream<Session?> get sessionChanges => _sessionChanges.stream;
 
-  /// Loads the stored session. One that can no longer be refreshed is dropped.
+  /// Loads the stored session. One that can no longer be refreshed is dropped. One
+  /// without a [Session.signInId], as a kit before 0.57.2 stored it, gets one, so that
+  /// two such sessions never count as the same sign-in.
   Future<Session?> restoreSession() async {
     final stored = await sessionStore.read();
     if (stored == null || stored.expiresAt.isBefore(_now())) {
@@ -94,13 +96,15 @@ class GraphqlService {
       return null;
     }
 
+    if (stored.signInId == null) return _restoreAsNewSignIn(stored);
+
     _session = stored;
     return stored;
   }
 
-  /// Makes [session] the current one and stores it. A session from a sign-in, which
-  /// has no [Session.signInId] yet, gets one.
-  Future<void> startSession(Session session) => _storeSession(session.signInId == null ? session.copyWith(signInId: _newSignInId()) : session);
+  /// Makes [session], fresh from a sign-in, the current one with a [Session.signInId] of
+  /// its own, and stores it.
+  Future<void> startSession(Session session) => _storeSession(session.copyWith(signInId: _newSignInId()));
 
   /// Forgets the session here and in storage.
   Future<void> endSession() async {
@@ -223,6 +227,17 @@ class GraphqlService {
     }
   }
 
+  /// A failed write does not stop the restore: only the handover between tabs needs the
+  /// stored id.
+  Future<Session> _restoreAsNewSignIn(Session stored) async {
+    final session = stored.copyWith(signInId: _newSignInId());
+    _session = session;
+    try {
+      await sessionStore.write(session);
+    } catch (_) {}
+    return session;
+  }
+
   Future<void> _storeSession(Session session) async {
     _session = session;
     await sessionStore.write(session);
@@ -240,9 +255,9 @@ class GraphqlService {
     _sessionChanges.add(session);
   }
 
-  /// The stored session, when another tab refreshed it from [session]'s sign-in and it
-  /// can still be refreshed. With [wait], looks once more after it: a tab that refreshed
-  /// at the same time may still be storing its session.
+  /// The stored session, when another tab refreshed it from [session]'s sign-in. With
+  /// [wait], looks once more after it: a tab that refreshed at the same time may still
+  /// be storing its session.
   Future<Session?> _refreshedInAnotherTab(Session session, {Duration? wait}) async {
     var stored = await _readStoredSession();
     if (wait != null && !_refreshedFrom(stored, session)) {
@@ -253,7 +268,7 @@ class GraphqlService {
   }
 
   bool _refreshedFrom(Session? stored, Session session) {
-    return stored != null && stored.signInId == session.signInId && stored.refreshToken != session.refreshToken && stored.expiresAt.isAfter(_now());
+    return stored != null && stored.signInId == session.signInId && stored.refreshToken != session.refreshToken;
   }
 
   // A session another tab signed in meanwhile is that tab's, and stays stored.
