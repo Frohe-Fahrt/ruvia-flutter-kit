@@ -33,6 +33,10 @@ import "package:ruvia_kit/logic/services/session_store.dart";
 class GraphqlService {
   final SessionStore sessionStore;
 
+  /// How long a request waits for its answer before it counts as unanswered; an answer
+  /// that comes later is dropped.
+  final Duration requestTimeout;
+
   /// How long before the access token expires it is refreshed.
   final Duration refreshMargin;
 
@@ -63,7 +67,7 @@ class GraphqlService {
   GraphqlService({
     this.sessionStore = const SessionStore(),
     http.Client? httpClient,
-    Duration requestTimeout = const Duration(seconds: 15),
+    this.requestTimeout = const Duration(seconds: 15),
     this.refreshMargin = const Duration(seconds: 30),
     this.retryDelay = const Duration(seconds: 2),
     this.handoverWait = const Duration(seconds: 1),
@@ -75,7 +79,10 @@ class GraphqlService {
     _client = GraphQLClient(
       link: HttpLink(apiBaseUrl, httpClient: httpClient),
       cache: GraphQLCache(),
-      queryRequestTimeout: requestTimeout,
+      // The kit times requests out itself, in _execute: graphql's own timeout keeps
+      // listening, and an answer after it completes a finished future, an error the
+      // app's zone catches as uncaught.
+      queryRequestTimeout: null,
     );
   }
 
@@ -306,13 +313,14 @@ class GraphqlService {
       HttpLinkHeaders(headers: {if (accessToken != null) "Authorization": "Bearer $accessToken"}),
     ]);
 
-    final result = isMutation
-        ? await _client.mutate(
+    final answer = isMutation
+        ? _client.mutate(
             MutationOptions(document: gql(document), operationName: operationName, variables: variables, fetchPolicy: FetchPolicy.noCache, context: context),
           )
-        : await _client.query(
+        : _client.query(
             QueryOptions(document: gql(document), operationName: operationName, variables: variables, fetchPolicy: FetchPolicy.noCache, context: context),
           );
+    final result = await answer.timeout(requestTimeout, onTimeout: () => throw NetworkError("No answer within ${requestTimeout.inMilliseconds} ms."));
 
     _throwOnError(result);
     return result;
