@@ -2,9 +2,10 @@
 
 ## 0.57.2
 
-A gliding vehicle no longer has Flutter draw the whole page at every frame of the screen, and a second tab no longer signs the first one out.
+The area map does less while vehicles move, and a second tab no longer signs the first one out.
 
 - `RuviaAreaMap` stepped its glides with a ticker. A ticker asks Flutter for a frame at every frame of the screen, up to 120 a second, and each frame draws the whole page anew, though only the map's markers move. With the portal's 15-second glide, a vehicle glides nearly all the time, so the live page kept the browser busy for as long as it was open. A timer now steps the glides, ten times a second as before, and Flutter draws nothing between the steps. In a browser stand-in for the live page, 40 vehicles gliding, the main thread spent 0.56 s a second in scripts before and 0.08 s after.
+- `RuviaAreaMap` sent all its shapes to MapLibre again when any of them changed, so every poll that moved a vehicle sent the areas' polygons too, much the largest shapes, for MapLibre to cut into tiles anew. It now sends only the kinds that changed: areas, points, markers or routes. In the stand-in with a service area of 4000 corners, that is about 150 ms less work in one piece on the main thread at each poll.
 - Tabs of one browser share the stored session, and a refresh token works once: when one tab refreshed, the other's next refresh was refused, and that tab ended the session and deleted it from storage, so both were signed out. `GraphqlService` now looks at the stored session before it refreshes, and once more, after `handoverWait` (1 s), when the API refuses its refresh token: a session another tab refreshed from the same sign-in it takes over. A refused tab whose stored session is another sign-in's ends its own and leaves that one stored.
 - `Session.signInId` names the sign-in a session comes from. `GraphqlService.startSession` gives a session that has none an id, and refreshes keep it. A session stored by an older kit has none; tabs that share one take it over from each other all the same, and the next sign-in gets an id.
 - Nothing is removed.

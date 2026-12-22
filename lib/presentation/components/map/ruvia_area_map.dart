@@ -128,6 +128,9 @@ class _Glide {
   bool endsTo(double latitude, double longitude) => toLatitude == latitude && toLongitude == longitude;
 }
 
+/// What the map shows, each kind in sources of its own.
+enum _ShapeKind { areas, points, markers, routes }
+
 class _RuviaAreaMapState extends State<RuviaAreaMap> {
   static const String _maskSource = "ruvia-areas-mask";
   static const String _areasSource = "ruvia-areas";
@@ -240,13 +243,10 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
   void didUpdateWidget(RuviaAreaMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     final glideEnded = _glideMarkers(oldWidget.markers);
-    final changed = _shapesChanged(oldWidget.areas, oldWidget.points, oldWidget.markers, oldWidget.routes);
-    final reframe = widget.frameKey == null ? changed : widget.frameKey != oldWidget.frameKey;
-    if (_styleLoaded && (changed || reframe)) {
-      _showShapes(frame: reframe);
-    } else if (glideEnded) {
-      _showMarkers();
-    }
+    final changed = _changedShapes(oldWidget.areas, oldWidget.points, oldWidget.markers, oldWidget.routes);
+    final reframe = widget.frameKey == null ? changed.isNotEmpty : widget.frameKey != oldWidget.frameKey;
+    if (glideEnded) changed.add(_ShapeKind.markers);
+    if (_styleLoaded && (changed.isNotEmpty || reframe)) _showShapes(changed, frame: reframe);
   }
 
   @override
@@ -543,8 +543,8 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     if (!mounted) return;
     _styleLoaded = true;
     // Shapes that came while the layers were being added are shown now.
-    final changed = _shapesChanged(areas, points, markers, routes);
-    await (changed ? _showShapes() : _frame(controller));
+    final changed = _changedShapes(areas, points, markers, routes);
+    await (changed.isNotEmpty ? _showShapes(changed) : _frame(controller));
     // The styles write names in English where the data has them, such as „Germany“.
     // Last, so that the shapes show even where a map could not change its names.
     await controller.setMapLanguage(language);
@@ -623,15 +623,20 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
 
   static String _vehicleCarImage(RuviaMapMarkerType type) => "ruvia-${type.name}-car";
 
-  Future<void> _showShapes({bool frame = true}) async {
+  // Only the kinds that changed: a vehicle that moved would otherwise send the areas'
+  // polygons, much the largest shapes, again at every poll, for MapLibre to cut into
+  // tiles anew.
+  Future<void> _showShapes(Set<_ShapeKind> kinds, {bool frame = true}) async {
     final controller = _controller!;
-    await controller.setGeoJsonSource(_maskSource, maskFeatureCollection(widget.areas));
-    await controller.setGeoJsonSource(_areasSource, areasFeatureCollection(widget.areas));
-    await controller.setGeoJsonSource(_outlinesSource, outlinesFeatureCollection(widget.areas));
-    await controller.setGeoJsonSource(_areaLabelsSource, areaLabelsFeatureCollection(widget.areas));
-    await controller.setGeoJsonSource(_pointsSource, pointsFeatureCollection(widget.points));
-    await controller.setGeoJsonSource(_markersSource, markersFeatureCollection(_shownMarkers()));
-    await controller.setGeoJsonSource(_routesSource, routesFeatureCollection(widget.routes));
+    if (kinds.contains(_ShapeKind.areas)) {
+      await controller.setGeoJsonSource(_maskSource, maskFeatureCollection(widget.areas));
+      await controller.setGeoJsonSource(_areasSource, areasFeatureCollection(widget.areas));
+      await controller.setGeoJsonSource(_outlinesSource, outlinesFeatureCollection(widget.areas));
+      await controller.setGeoJsonSource(_areaLabelsSource, areaLabelsFeatureCollection(widget.areas));
+    }
+    if (kinds.contains(_ShapeKind.points)) await controller.setGeoJsonSource(_pointsSource, pointsFeatureCollection(widget.points));
+    if (kinds.contains(_ShapeKind.markers)) await controller.setGeoJsonSource(_markersSource, markersFeatureCollection(_shownMarkers()));
+    if (kinds.contains(_ShapeKind.routes)) await controller.setGeoJsonSource(_routesSource, routesFeatureCollection(widget.routes));
     if (frame || !_framed) await _frame(controller);
   }
 
@@ -787,8 +792,12 @@ class _RuviaAreaMapState extends State<RuviaAreaMap> {
     return sqrt(north * north + east * east);
   }
 
-  bool _shapesChanged(List<RuviaMapArea> areas, List<RuviaMapPoint> points, List<RuviaMapMarker> markers, List<RuviaMapRoute> routes) =>
-      !listEquals(areas, widget.areas) || !listEquals(points, widget.points) || !listEquals(markers, widget.markers) || !listEquals(routes, widget.routes);
+  Set<_ShapeKind> _changedShapes(List<RuviaMapArea> areas, List<RuviaMapPoint> points, List<RuviaMapMarker> markers, List<RuviaMapRoute> routes) => {
+    if (!listEquals(areas, widget.areas)) _ShapeKind.areas,
+    if (!listEquals(points, widget.points)) _ShapeKind.points,
+    if (!listEquals(markers, widget.markers)) _ShapeKind.markers,
+    if (!listEquals(routes, widget.routes)) _ShapeKind.routes,
+  };
 
   // The longest label decides, so a stop name framed at the right edge stays whole.
   static double _labelRoom(List<RuviaMapMarker> markers) {
