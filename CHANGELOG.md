@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.58.0
+
+An address field brings its suggestions back, and an app can start a phone call.
+
+- `RuviaAddressField` looks its text up again once it takes the focus back while no place is chosen. Before, text that was typed and left without a choice, such as after the form said "Bitte ein Ziel aus den Vorschlägen wählen", showed no suggestions on a click into the field: one had to change the text. A field whose place is chosen asks for nothing on focus.
+- New `RuviaPhoneService`: `dialUri(phone)` gives the `tel:` address of a number as people write it, and `call(phone)` asks the device to dial it and answers false when it started nothing. Tests replace `RuviaPhoneService.debugOpenLink`. The driver app has the same service as `PhoneService` and can move to this one.
+- Nothing is removed. Apps go from 0.57.4 straight to this version.
+
 ## 0.57.4
 
 A session refresh that is answered late no longer signs the user out, and an answer that comes late no longer throws an error the app cannot catch.

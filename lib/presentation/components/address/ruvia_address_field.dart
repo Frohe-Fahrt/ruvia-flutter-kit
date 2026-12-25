@@ -19,7 +19,8 @@ import "package:ruvia_kit/presentation/screens/address/ruvia_place_picker.dart";
 ///
 /// Only a suggestion or a place from the map is a place. Text typed after one was
 /// chosen takes the choice back, until the next one is chosen. Enter takes the first
-/// suggestion.
+/// suggestion. Text left without a choice is looked up again once the field takes the
+/// focus back.
 class RuviaAddressField extends StatefulWidget {
   /// The longest text the address search takes.
   static const int textMaxLength = 200;
@@ -105,6 +106,11 @@ class _RuviaAddressFieldState extends State<RuviaAddressField> {
     _searchCubit.searchFor(text);
   }
 
+  /// Text that was left without a choice gets its suggestions back with the focus.
+  void _searchAgain() {
+    if (_chosen == null) _searchCubit.searchFor(_controller.text);
+  }
+
   void _choose(RuviaPlace place) {
     _chosen = place;
     _controller.value = TextEditingValue(
@@ -135,11 +141,12 @@ class _RuviaAddressFieldState extends State<RuviaAddressField> {
     final subtext = error ?? widget.helperText;
     final mapTitle = widget.mapTitle;
 
-    // The suggestions close once the focus leaves the field and its list.
+    // The suggestions close once the focus leaves the field and its list, and come
+    // back with it.
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
-      onFocusChange: (hasFocus) => hasFocus ? null : _searchCubit.clear(),
+      onFocusChange: (hasFocus) => hasFocus ? _searchAgain() : _searchCubit.clear(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

@@ -206,6 +206,35 @@ void main() {
       expect(changes, [null]);
     });
 
+    testWidgets("suggests again for text left without a choice once the field takes the focus back", (tester) async {
+      when(() => search.addressSuggestions("Bahnhof")).thenAnswer((_) async => [station, square]);
+      await pumpField(tester, field());
+
+      await type(tester, "Bahnhof");
+      tester.binding.focusManager.primaryFocus!.unfocus();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key("addressSuggestions")), findsNothing);
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump(AddressSearchCubit.typingPause);
+      await tester.pumpAndSettle();
+
+      expect(find.text("Bahnhofstraße 1, 19288 Ludwigslust"), findsOneWidget);
+      expect(find.text("Bahnhofsplatz, 19300 Grabow"), findsOneWidget);
+      expect(changes, isEmpty);
+    });
+
+    testWidgets("suggests nothing when a field with a place chosen takes the focus", (tester) async {
+      await pumpField(tester, field(place: castle));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump(AddressSearchCubit.typingPause);
+      await tester.pumpAndSettle();
+
+      verifyNever(() => search.addressSuggestions(any()));
+      expect(find.byKey(const Key("addressSuggestions")), findsNothing);
+    });
+
     testWidgets("says when no address matches", (tester) async {
       when(() => search.addressSuggestions("Bahnhfo")).thenAnswer((_) async => []);
       await pumpField(tester, field());
