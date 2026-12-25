@@ -43,6 +43,7 @@ export "logic/repos/stop_place_repo.dart";
 export "logic/repos/viewer_repo.dart";
 export "logic/services/graphql_service.dart";
 export "logic/services/ruvia_address_search.dart";
+export "logic/services/ruvia_phone_service.dart";
 export "logic/services/ruvia_startup.dart";
 export "logic/services/session_store.dart";
 export "logic/services/theme_mode_store.dart";
